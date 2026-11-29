@@ -23,9 +23,10 @@ from typing import Any, Dict, List, Optional, Tuple
 VERSION = "0.4.0"
 
 try:  # imported as tools.phone
-    from . import adb, checks, connect, connect_text, extra, profiles, protected, silence, ui
+    from . import adb, brand_text, checks, connect, connect_text, extra, profiles, protected, silence, ui
 except ImportError:  # run as tools/phone.py
     import adb  # type: ignore
+    import brand_text  # type: ignore
     import checks  # type: ignore
     import connect  # type: ignore
     import connect_text  # type: ignore
@@ -194,7 +195,8 @@ def disable_one(
     result = adb.adb_run(["shell", f"pm disable-user --user 0 {package}"], serial=serial)
     output = (result.stdout + "\n" + result.stderr).strip()
     if "SecurityException" in output or re.search(r"(?im)^\s*(error|exception)", output):
-        ui.die(f"pm disable-user refused {package}: {output or 'no output'}")
+        ui.die(f"pm disable-user refused {package}: {output or 'no output'}"
+               + brand_text.refusal_hint_for(serial, output))
 
     # Record before the post-check. If adb succeeds and the next query fails, restore must still
     # know that this package may have been disabled.
@@ -396,6 +398,12 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         warnings.append("Only documented profiles match. Use `plan` and ask before every package; no auto-apply.")
     elif matches and not auto:
         warnings.append("An exact profile exists but not for this build. Use `plan` and disable one by one.")
+    try:
+        brand_props = {brand_text.XIAOMI_PROP: adb.getprop(serial, brand_text.XIAOMI_PROP)}
+    except adb.AdbError:
+        brand_props = {}
+    for hint in brand_text.brand_hints(probe, brand_props):
+        print(f"HINT: {hint['message']} Next: {hint['next']}")
     if warnings:
         print("")
         for warning in warnings:

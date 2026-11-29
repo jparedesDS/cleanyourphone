@@ -13,9 +13,10 @@ import sys
 from typing import Any, Dict, List, Optional, Set
 
 try:  # imported as tools.silence
-    from . import adb, profiles, protected, ui
+    from . import adb, brand_text, profiles, protected, ui
 except ImportError:  # run from tools/
     import adb  # type: ignore
+    import brand_text  # type: ignore
     import profiles  # type: ignore
     import protected  # type: ignore
     import ui  # type: ignore
@@ -76,12 +77,6 @@ def _output(result: Any) -> str:
 
 def _refused(output: str) -> bool:
     return "SecurityException" in output or bool(re.search(r"(?im)^\s*(error|exception)", output))
-
-
-def _xiaomi_hint(output: str) -> str:
-    if "SecurityException" in output:
-        return " On Xiaomi, turn on Developer options > USB debugging (Security settings), then retry."
-    return ""
 
 
 def silence_one(
@@ -150,7 +145,7 @@ def silence_one(
         print(f"SKIP {package}: nothing to silence")
         return False
     if _refused(output) or result.returncode != 0:
-        ui.die(f"pm revoke refused {package}: {output or 'no output'}.{_xiaomi_hint(output)}")
+        ui.die(f"pm revoke refused {package}: {output or 'no output'}.{brand_text.refusal_hint_for(serial, output)}")
 
     # Record before the read-back: if the next query fails, restore must still grant it back.
     applied.setdefault("silenced", {})[package] = {
@@ -172,7 +167,7 @@ def grant(serial: str, package: str) -> None:
     result = adb.adb_run(["shell", f"pm grant {package} {adb.POST_NOTIFICATIONS}"], serial=serial)
     output = _output(result)
     if _refused(output) or result.returncode != 0:
-        ui.die(f"pm grant refused {package}: {output or 'no output'}.{_xiaomi_hint(output)}")
+        ui.die(f"pm grant refused {package}: {output or 'no output'}.{brand_text.refusal_hint_for(serial, output)}")
 
 
 def unsilence_one(serial: str, package: str, applied: Dict[str, Any], record: bool = True) -> bool:

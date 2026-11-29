@@ -44,7 +44,7 @@ words. With `--json` each line is one event `{"event", "message", "next", ...}`.
 
 | Event | What it means | What you do |
 |---|---|---|
-| `connected` | Done; `adb devices` shows `device`. | Go to Step 3. |
+| `connected` | Done; `adb devices` shows `device`. The JSON event also carries `hints`: a list of `{code, message, next}` (empty for most phones; `xiaomi_security_settings` when Xiaomi's second switch is off). | Go to Step 3. If `hints` is not empty, tell the person its `next` step first. |
 | `adb_missing` | No ADB on this computer. | Ask consent, run the printed install command (`install` field), then run `connect` again. |
 | `adb_too_old` | ADB older than 31.0.0; Wi-Fi pairing needs 31.0.0+. | Update with the printed command, or use `--usb`. |
 | `multiple_devices` | More than one phone is connected. | Ask the person **by model** which phone; then `cleanyourphone --serial <serial> <command>` for every command after (`--serial` goes before the command). |

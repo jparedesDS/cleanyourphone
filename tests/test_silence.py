@@ -206,7 +206,7 @@ class SilenceTests(unittest.TestCase):
             code, out, err = sim.run_cli(device, "silence", MUSIC, WELLBEING)
             self.assertEqual(code, 2)
             self.assertIn("pm revoke refused", err)
-            self.assertIn("Xiaomi", err)
+            self.assertNotIn("Security settings", err)  # brand hint only on Xiaomi/Oppo-family phones
             self.assertTrue(device.notifications[MUSIC])
             self.assertEqual(journal(device.serial).get("silenced", {}), {})
 
