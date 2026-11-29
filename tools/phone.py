@@ -48,6 +48,15 @@ def _bisect():
     return bisect_search
 
 
+def _upkeep():
+    """`upkeep` imports this module too; imported on first use for the same reason as `_bisect`."""
+    try:  # imported as tools.phone
+        from . import upkeep
+    except ImportError:  # run as tools/phone.py
+        import upkeep  # type: ignore
+    return upkeep
+
+
 def load_applied(serial: str) -> Dict[str, Any]:
     return adb.load_applied(serial)
 
@@ -248,17 +257,22 @@ def apply_rows(
     rows: List[Dict[str, str]],
     meta: Dict[str, Any],
     batch_size: int = 5,
+    journal_baseline: bool = False,
+    never: Optional[set] = None,
 ) -> int:
     """Disable rows in small batches, re-check roles and verify after every batch.
 
-    Shared by `apply` and `wizard` so both paths keep the same rollback and verification rules.
+    Shared by `apply`, `wizard` and `reapply` so every path keeps the same rollback and
+    verification rules. `reapply` passes `journal_baseline=True` (rows come from the journal), the
+    never list of every matching profile, and a `profile` per row to keep the journal's own.
     """
     if batch_size < 1:
         ui.die("batch size must be at least 1")
     if batch_size > 5:
         ui.die("batch size cannot exceed 5: verify the phone between batches")
     applied = load_applied(serial)
-    never = profiles.never_packages(profile)
+    if never is None:
+        never = profiles.never_packages(profile)
     for start in range(0, len(rows), batch_size):
         batch = rows[start : start + batch_size]
         # Roles can move between batches; re-read them before every batch.
@@ -273,11 +287,12 @@ def apply_rows(
                     meta,
                     applied,
                     why=row.get("why", ""),
-                    profile=profile.get("id"),
+                    profile=row.get("profile") or profile.get("id"),
                     holders=holders,
                     ime=ime,
                     never=never,
                     done=done,
+                    journal_baseline=journal_baseline,
                 )
             result = checks.verify_checks(serial)
             checks.print_checks(result)
@@ -362,6 +377,12 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         search = f"unreadable ({exc})"
     if search:
         print(f"Bisect ...... {search}")
+    try:
+        came_back = _upkeep().doctor_lines(serial, probe)
+    except (adb.AdbError, adb.StateError) as exc:
+        came_back = [f"Turned on .. unreadable ({exc})"]
+    for line in came_back:
+        print(line)
 
     profile_error = ""
     try:
@@ -1399,6 +1420,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     extra.add_subparsers(sub)
     _bisect().add_subparsers(sub)
+    _upkeep().add_subparsers(sub)
     return parser
 
 
