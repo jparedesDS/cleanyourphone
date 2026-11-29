@@ -37,6 +37,15 @@ except ImportError:  # run as tools/phone.py
     import ui  # type: ignore
 
 
+def _bisect():
+    """`bisect_search` imports this module, so it is imported on first use, not at the top."""
+    try:  # imported as tools.phone
+        from . import bisect_search
+    except ImportError:  # run as tools/phone.py
+        import bisect_search  # type: ignore
+    return bisect_search
+
+
 def load_applied(serial: str) -> Dict[str, Any]:
     return adb.load_applied(serial)
 
@@ -345,6 +354,12 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     except adb.UnknownDeviceError:
         folder, meta = None, None
         print("Backup ...... unknown (cannot identify this phone over Wi-Fi; connect by USB once)")
+    try:
+        search = _bisect().doctor_line(serial)
+    except (adb.AdbError, adb.StateError) as exc:
+        search = f"unreadable ({exc})"
+    if search:
+        print(f"Bisect ...... {search}")
 
     profile_error = ""
     try:
@@ -385,6 +400,8 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             warnings.append("The newest backup has no build fingerprint. Run `backup` again before changing packages.")
         elif recorded_fingerprint != probe["fingerprint"]:
             warnings.append("The newest backup is from a different build. Run `backup` again before changing packages.")
+    if search:
+        warnings.append("A search for what broke is in progress. Resume: `bisect status`; stop: `bisect abort`.")
     if probe["sdk"] < 26:
         warnings.append("Android is older than 8. Role commands may not exist; be extra careful.")
     if probe["flash_locked"] == "0" or probe["verified_boot"] not in ("green", ""):
@@ -958,6 +975,7 @@ def _restore_from_backup(
             "and enable these packages."
         )
         return 0
+    _bisect().end_by_restore(serial)
 
     try:
         applied: Optional[Dict[str, Any]] = load_applied(serial)
@@ -1061,6 +1079,7 @@ def cmd_restore(args: argparse.Namespace) -> int:
     if args.dry_run:
         print("Dry run. Nothing changed.")
         return 0
+    _bisect().end_by_restore(serial)
 
     silenced_records = applied.get("silenced", {})
     applied["silenced"] = {package: silenced_records[package] for package in still_off + keep}
@@ -1374,6 +1393,7 @@ def build_parser() -> argparse.ArgumentParser:
     verify.set_defaults(func=cmd_verify)
 
     extra.add_subparsers(sub)
+    _bisect().add_subparsers(sub)
     return parser
 
 
