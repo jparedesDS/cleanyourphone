@@ -88,13 +88,30 @@ def in_progress(serial: str) -> Optional[Dict[str, Any]]:
     return entry if entry and entry.get("state") == "testing" else None
 
 
-def end_by_restore(serial: str) -> None:
-    """`restore` put everything back: a search in progress is over (state `aborted`)."""
+def end_by_restore(serial: str, applied: Optional[Dict[str, Any]] = None) -> None:
+    """`restore` put everything back: a search in progress is over (state `aborted`).
+
+    A `found` step that did not finish never concluded, so its `kept` entry is dropped. With
+    `applied` (the journal `restore` is about to save), the entry is dropped from it in place.
+    """
     try:
         entry = in_progress(serial)
     except (adb.AdbError, adb.StateError):
         return
     if entry:
+        pending = entry.get("pending")
+        culprit = ((pending or {}).get("next") or {}).get("culprit") if isinstance(pending, dict) else None
+        if culprit:
+            journal = applied
+            try:
+                if journal is None:
+                    journal = phone.load_applied(serial)
+                if _found_kept(journal, culprit):
+                    journal["kept"].pop(culprit["package"], None)
+                    if applied is None:
+                        phone.save_applied(serial, journal)
+            except adb.AdbError:
+                pass
         entry.update(state="aborted", ended_by="restore", testing=[], undone=[], pending=None)
         save_search(serial, entry)
         print("NOTE: the search for what broke was stopped; restore put everything back.")
@@ -273,8 +290,9 @@ def describe(entry: Optional[Dict[str, Any]], names: Names) -> str:
         kind = "turning off its notifications" if culprit["kind"] == "silenced" else "turning it off"
         return (
             f"Found it: {_label(culprit, names)}. The problem came from {kind}.\n"
-            "It stays on. Every other change is back in place. CleanYourPhone will not change it again\n"
-            "on its own; it is noted as kept (\"found by bisect\")."
+            "Every other change is back in place.\n"
+            "It stays on. CleanYourPhone will not offer it again in `ads`; if you disable it by hand later, "
+            "the problem may come back."
         )
     if state == "not_caused":
         together = _together(entry)
@@ -380,9 +398,11 @@ class Phone:
         package = item["package"]
         section = self.applied.setdefault(JOURNAL_SECTION[item["kind"]], {})
         kept = _found_kept(self.applied, item)
-        if package not in section and kept and isinstance(kept.get("record"), dict):
-            # A found culprit going back (abort after an unfinished `found` step): restore its entry.
-            section[package] = kept["record"]
+        if kept:
+            # A found culprit going back (abort after an unfinished `found` step): it is no longer
+            # kept, and its journal entry comes back when the `kept` record has it.
+            if package not in section and isinstance(kept.get("record"), dict):
+                section[package] = kept["record"]
             self.applied["kept"].pop(package, None)
             phone.save_applied(self.serial, self.applied)
         record = section.get(package) or {}
@@ -399,10 +419,11 @@ class Phone:
         )
         if changed:
             return True
-        state = adb.notification_grant(self.serial, package)
-        if state is not False:
-            print(f"SKIP {package}: its notifications could not be turned off again; they stay on")
-        return state is not True
+        if adb.notification_grant(self.serial, package) is False:
+            return True  # already silenced
+        # Still on, or unreadable: unknown, so it does not count as re-applied.
+        print(f"SKIP {package}: its notifications could not be turned off again; they stay on")
+        return False
 
 
 def prune(ph: Phone, entry: Dict[str, Any]) -> List[Dict[str, str]]:
@@ -499,12 +520,10 @@ def keep_culprit(ph: Phone, culprit: Dict[str, str]) -> None:
     if culprit["package"] not in section and _found_kept(ph.applied, culprit):
         return
     record = section.pop(culprit["package"], None)
-    ph.applied.setdefault("kept", {})[culprit["package"]] = {
-        "at": adb.now(),
-        "reason": FOUND_REASON,
-        "kind": culprit["kind"],
-        "record": record,
-    }
+    kept = {"at": adb.now(), "reason": FOUND_REASON, "kind": culprit["kind"]}
+    if isinstance(record, dict):
+        kept["record"] = record
+    ph.applied.setdefault("kept", {})[culprit["package"]] = kept
     phone.save_applied(ph.serial, ph.applied)
 
 
@@ -531,15 +550,17 @@ def _run_step(ph: Phone, entry: Dict[str, Any], keep_going: bool = False) -> Non
     pending = entry["pending"]
     following = pending["next"]
     reconcile(ph, entry, pending["target"], keep_going=keep_going)
-    if pending["answer"] == "abort":
-        still = ph.undone_now(entry["suspects"])
-        if still:
-            entry["undone"] = still
-            save_search(ph.serial, entry)
-            ui.die(
-                "not everything is back in place; still on: " + ", ".join(i["package"] for i in still)
-                + ". Run `cleanyourphone bisect abort` again, or `cleanyourphone restore` to undo every change."
-            )
+    # Never report a clean result while something beyond this step's target is still undone.
+    undone = ph.undone_now(entry["suspects"])
+    still = _without(undone, pending["target"])
+    if still:
+        entry["undone"] = undone
+        save_search(ph.serial, entry)
+        ui.die(
+            "not everything is back in place; still on: " + ", ".join(_label(i, ph.names) for i in still)
+            + ". Run `cleanyourphone restore` to undo every change, or try the same answer again: "
+            f"`cleanyourphone bisect {pending['answer']}`."
+        )
     if following.get("culprit"):
         keep_culprit(ph, following["culprit"])
     entry.update(following)

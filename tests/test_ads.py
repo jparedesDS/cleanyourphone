@@ -58,6 +58,17 @@ class AdsTests(unittest.TestCase):
         self.assertEqual(set(packages[MSA]), {"package", "kind", "action", "name", "what", "breaks"})
         self.assertEqual(packages[MIPICKS]["action"], "silence")  # no Play Store on this phone
 
+    def test_kept_by_bisect_is_dropped(self):
+        device = xiaomi()
+        with sim.simulated(device, backup=False):
+            adb.save_applied(device.serial, {"packages": {}, "kept": {
+                MSA: {"at": "2026-11-29T10:00:00+00:00", "reason": "found by bisect", "kind": "disabled"}}})
+            code, out, err = ads(device)
+        self.assertEqual(code, 0, err)
+        packages = {row["package"] for row in json.loads(out)["rows"]}
+        self.assertNotIn(MSA, packages)
+        self.assertIn(MIPICKS, packages)
+
     def test_ime_and_never_are_dropped(self):
         device = xiaomi()
         device.ime = MSA

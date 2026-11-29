@@ -487,27 +487,144 @@ class ResumeAndHonestyTests(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn(f"SKIP {refused}: it could not be changed again", out)
             self.assertIn("cleanyourphone restore", out)
-            self.assertIn(f"still on: {refused}", err)
+            self.assertIn("still on: ", err)
+            self.assertIn(refused, err)
             self.assertEqual([i for i in items if is_undone(device, i)], [items[0]])
             self.assertEqual(bisect(device, "status")[1]["pending"], "abort")
             code, out, err = sim.run_cli(device, "restore")
             self.assertEqual(code, 0, out + err)
             self.assertEqual(bisect(device, "status")[1]["state"], "aborted")
 
-    def test_silence_refused_on_reapply_is_a_skip(self):
+    def test_silence_refused_on_reapply_keeps_the_step_pending(self):
         items = suspects(5)  # T = 2 disabled + gm (silenced)
         gm = SILENCE[0]
         with sim.simulated(ts.pixel(), backup=False) as device:
             make_changes(device, items)
             self.assertEqual(bisect(device, "start")[0], 0)
             with mock.patch.object(bisect_search.silence, "silence_one", return_value=False):
-                code, data, out, err = bisect(device, "still-broken")
-            self.assertEqual(code, 0, out + err)
-            self.assertIn(f"SKIP {gm}: its notifications could not be turned off again", err)
-            self.assertNotIn(f"SILENCED {gm}", err)
+                code, out, err = sim.run_cli(device, "bisect", "still-broken")
+            self.assertEqual(code, 2)
+            self.assertIn(f"SKIP {gm}: its notifications could not be turned off again", out)
+            self.assertNotIn(f"SILENCED {gm}", out)
+            self.assertIn(f"still on: Gmail preload ({gm})", err)
+            self.assertIn("cleanyourphone restore", err)
             self.assertTrue(device.notifications[gm])
-            self.assertIn(("silenced", gm), [(i["kind"], i["package"]) for i in bisect_search.load_search(device.serial)["undone"]])
+            self.assertEqual(bisect(device, "status")[1]["pending"], "still-broken")
+            # Once the phone accepts it, the same answer finishes the step.
+            code, data, out, err = bisect(device, "still-broken")
+            self.assertEqual(code, 0, out + err)
+            self.assertIsNone(data["pending"])
+            self.assertFalse(device.notifications[gm])
 
+    def test_unreadable_grant_after_a_refused_silence_is_a_skip(self):
+        items = suspects(5)
+        gm = SILENCE[0]
+        with sim.simulated(ts.pixel(), backup=False) as device:
+            make_changes(device, items)
+            self.assertEqual(bisect(device, "start")[0], 0)
+            ph = bisect_search.Phone(device.serial)
+            with mock.patch.object(bisect_search.silence, "silence_one", return_value=False), \
+                    mock.patch.object(adb, "notification_grant", return_value=None):
+                result, out, err = ts.call(ph.reapply, {"kind": "silenced", "package": gm}, {}, "")
+            self.assertFalse(result)
+            self.assertIn(f"SKIP {gm}: its notifications could not be turned off again", out)
+
+    def drive_to_last_question(self, device, culprit):
+        """Answer until the next `fixed` ends the search as `found`."""
+        code, data, out, err = bisect(device, "start")
+        while not (is_undone(device, culprit) and len(data["testing"]) == 1):
+            answer = "fixed" if is_undone(device, culprit) else "still-broken"
+            code, data, out, err = bisect(device, answer)
+            self.assertEqual(code, 0, out + err)
+        return data
+
+    def test_found_step_with_an_app_still_on_is_not_reported_clean(self):
+        items = suspects(5)  # 2 disabled, 3 silenced
+        culprit = items[0]
+        for drifted, patch in ((items[1], ("phone", "disable_one")), (items[2], ("silence", "silence_one"))):
+            with self.subTest(drifted=drifted), sim.simulated(ts.pixel(), backup=False) as device:
+                make_changes(device, items)
+                self.drive_to_last_question(device, culprit)
+                # The app comes back on by itself before the last answer; re-applying it then fails.
+                kind, package = drifted
+                if kind == "disabled":
+                    device.disabled.discard(package)
+                    device.enabled.add(package)
+                else:
+                    device.notifications[package] = True
+                module = getattr(bisect_search, patch[0])
+                with mock.patch.object(module, patch[1], return_value=False):
+                    code, out, err = sim.run_cli(device, "bisect", "fixed")
+                self.assertEqual(code, 2, out + err)
+                self.assertIn("still on: ", err)
+                self.assertIn(package, err)
+                self.assertIn("try the same answer again", err)
+                self.assertNotIn("back in place", out)
+                self.assertNotIn("Found it", out)
+                status = bisect(device, "status")[1]
+                self.assertEqual((status["state"], status["pending"]), ("testing", "fixed"))
+                self.assertNotIn("kept", adb.load_applied(device.serial))
+                code, data, out, err = bisect(device, "fixed")
+                self.assertEqual(code, 0, out + err)
+                self.assertEqual(data["state"], "found")
+                self.assertEqual([i for i in items if is_undone(device, i)], [culprit])
+
+    def test_found_words_point_to_ads(self):
+        items = suspects(1)
+        with sim.simulated(ts.pixel(), backup=False) as device:
+            make_changes(device, items)
+            self.assertEqual(bisect(device, "start")[0], 0)
+            code, out, err = sim.run_cli(device, "bisect", "fixed")
+            self.assertEqual(code, 0, out + err)
+            self.assertIn("It stays on. CleanYourPhone will not offer it again in `ads`; if you disable it by "
+                          "hand later, the problem may come back.", out)
+
+    def test_keep_culprit_without_journal_entry_has_no_null_record(self):
+        with sim.simulated(ts.pixel(), backup=False) as device:
+            make_changes(device, suspects(1))
+            ph = bisect_search.Phone(device.serial)
+            item = {"kind": "silenced", "package": SILENCE[1]}  # not in the journal
+            ts.call(bisect_search.keep_culprit, ph, item)
+            kept = adb.load_applied(device.serial).get("kept", {}).get(SILENCE[1], {})
+            self.assertNotIn("record", kept)
+
+    def test_abort_cleans_a_stale_kept_entry(self):
+        items = suspects(1)
+        package = items[0][1]
+        with sim.simulated(ts.pixel(), backup=False) as device:
+            make_changes(device, items)
+            self.assertEqual(bisect(device, "start")[0], 0)
+            applied = adb.load_applied(device.serial)
+            # A kept entry without its record while the journal still has the package.
+            applied["kept"] = {package: {"at": "x", "reason": "found by bisect", "kind": "disabled"}}
+            adb.save_applied(device.serial, applied)
+            code, data, out, err = bisect(device, "abort")
+            self.assertEqual(code, 0, out + err)
+            applied = adb.load_applied(device.serial)
+            self.assertNotIn(package, applied.get("kept", {}))
+            self.assertIn(package, applied["packages"])
+            self.assertFalse(is_undone(device, items[0]))
+
+    def test_restore_after_an_unfinished_found_step_drops_the_kept_entry(self):
+        items = suspects(1)
+        package = items[0][1]
+        real_keep = bisect_search.keep_culprit
+
+        def killed(ph, culprit):
+            real_keep(ph, culprit)
+            raise KeyboardInterrupt
+
+        with sim.simulated(ts.pixel(), backup=False) as device:
+            make_changes(device, items)
+            self.assertEqual(bisect(device, "start")[0], 0)
+            with mock.patch.object(bisect_search, "keep_culprit", killed):
+                self.assertEqual(sim.run_cli(device, "bisect", "fixed")[0], 130)
+            self.assertIn(package, adb.load_applied(device.serial)["kept"])
+            code, out, err = sim.run_cli(device, "restore")
+            self.assertEqual(code, 0, out + err)
+            self.assertNotIn(package, adb.load_applied(device.serial).get("kept", {}))
+            self.assertEqual(bisect(device, "status")[1]["state"], "aborted")
+            self.assertTrue(is_undone(device, items[0]))
 
 if __name__ == "__main__":
     unittest.main()

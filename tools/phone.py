@@ -1039,6 +1039,9 @@ def cmd_restore(args: argparse.Namespace) -> int:
             "If you made changes in an older session or over another connection, run "
             "`cleanyourphone restore --from-backup <backup-folder>`."
         )
+        if not args.dry_run:
+            # A search can still be open with an empty journal (its culprit moved to `kept`).
+            _bisect().end_by_restore(serial)
         extra.restore_dns(serial)
         return 0
     # Notifications first, then packages: a disabled app's permission can still be granted back.
@@ -1081,7 +1084,7 @@ def cmd_restore(args: argparse.Namespace) -> int:
     if args.dry_run:
         print("Dry run. Nothing changed.")
         return 0
-    _bisect().end_by_restore(serial)
+    _bisect().end_by_restore(serial, applied)
 
     silenced_records = applied.get("silenced", {})
     applied["silenced"] = {package: silenced_records[package] for package in still_off + keep}

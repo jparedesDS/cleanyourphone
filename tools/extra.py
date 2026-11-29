@@ -510,11 +510,17 @@ def cmd_ads(args: argparse.Namespace) -> int:
         package for role in ("DIALER", "SMS", "HOME", "EMERGENCY") for package in holders.get(role, [])
     }
     never = profiles.never_for_phone(probe)
+    try:
+        kept = adb.load_applied(serial).get("kept") or {}
+    except adb.UnknownDeviceError:
+        kept = {}  # read-only: without the journal nothing is known to be kept
 
     def blocked(package: str):
         why = protected.reason(package)
         if why:
             return why
+        if package in kept:
+            return "kept on: turning it off broke something (found by bisect)"
         if package in role_apps:
             return "holds a phone role"
         if package == ime:
