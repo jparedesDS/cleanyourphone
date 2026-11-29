@@ -12,7 +12,7 @@ except ImportError:  # run from tools/
     from _vendor import qrcodegen  # type: ignore
 
 _ALPHABET = string.ascii_letters + string.digits
-_FORBIDDEN = set(';:\,"')
+_FORBIDDEN = set(';:\\,"')
 
 
 def new_pairing_secret() -> Tuple[str, str]:
