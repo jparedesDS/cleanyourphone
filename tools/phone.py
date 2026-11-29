@@ -3,7 +3,8 @@
 
 A stdlib-only wrapper around adb. It never installs anything on the phone and never uninstalls a
 package: the only state changes are `pm disable-user --user 0 <package>` and its undo,
-`pm enable <package>`.
+`pm enable <package>`, and on Android 13+ `pm revoke`/`pm grant` of the notification permission
+(`silence`/`unsilence`, see silence.py).
 
 Run `python tools/phone.py --help` for the commands.
 """
@@ -22,7 +23,7 @@ from typing import Any, Dict, List, Optional
 VERSION = "0.4.0"
 
 try:  # imported as tools.phone
-    from . import adb, checks, connect, connect_text, extra, profiles, protected, ui
+    from . import adb, checks, connect, connect_text, extra, profiles, protected, silence, ui
 except ImportError:  # run as tools/phone.py
     import adb  # type: ignore
     import checks  # type: ignore
@@ -31,6 +32,7 @@ except ImportError:  # run as tools/phone.py
     import extra  # type: ignore
     import profiles  # type: ignore
     import protected  # type: ignore
+    import silence  # type: ignore
     import ui  # type: ignore
 
 
@@ -160,7 +162,8 @@ def disable_one(
 
     `journal_baseline=True` (bisect, reapply): a package already in the journal was enabled before
     this tool first disabled it, so its journal entry is the baseline and the "enabled in the
-    backup" check is skipped. Every other guard still applies.
+    backup" check is skipped. The package must still be in the backup (enabled or disabled), so a
+    stale entry for a reinstalled package is refused. Every other guard still applies.
     """
     if not adb.valid_package(package):
         ui.die(f"invalid package name: {package!r}")
@@ -171,7 +174,9 @@ def disable_one(
         ui.die(f"refusing {package}: the matching profile marks it as never-touch.")
 
     previous = applied.get("packages", {}).get(package)
-    from_journal = journal_baseline and isinstance(previous, dict)
+    in_backup = package in set(meta.get("enabled", [])) | set(meta.get("disabled", []))
+    # A stale journal entry (package uninstalled and reinstalled since the backup) is no baseline.
+    from_journal = journal_baseline and isinstance(previous, dict) and in_backup
     if not from_journal and package not in set(meta.get("enabled", [])):
         if package in set(meta.get("disabled", [])):
             print(f"SKIP {package}: already disabled at backup time")
@@ -462,6 +467,11 @@ def cmd_backup(args: argparse.Namespace) -> int:
     # a backup made over USB still counts after reconnecting over Wi-Fi.
     device_key = adb.device_key(serial)
     probe = adb.probe_device(serial)
+    # Read the journal before writing anything, so a corrupt journal leaves no partial backup.
+    # Packages this tool had changed at backup time: `restore --from-backup` still treats them as ours.
+    journal = load_applied(serial)
+    journal_disabled = sorted(journal.get("packages", {}))
+    journal_silenced = sorted(journal.get("silenced", {}))
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     folder = adb.BACKUP_DIR / f"{stamp}_{adb.slug(probe['brand'] + '-' + probe['model'])}"
     folder.mkdir(parents=True, exist_ok=True)
@@ -511,13 +521,18 @@ def cmd_backup(args: argparse.Namespace) -> int:
     except adb.AdbError:
         dns = None
     # One `dumpsys package` read (large output); a failure must not stop the backup.
+    sdk = int(probe.get("sdk") or 0)
     try:
-        notifications = adb.notification_grants(serial, sdk=int(probe.get("sdk") or 0))
+        notifications = adb.notification_grants(serial, sdk=sdk)
     except adb.AdbError as exc:
         notifications = {}
         ui.warn(f"cannot read notification permissions ({exc}); this backup does not record them")
-    # Packages this tool had disabled at backup time: `restore --from-backup` still treats them as ours.
-    journal_disabled = sorted(load_applied(serial).get("packages", {}))
+    else:
+        if sdk >= silence.MIN_SDK and not notifications:
+            ui.warn(
+                "`dumpsys package` listed no notification permission for any app; this backup does "
+                "not record them, so `silence` will ask for a new backup"
+            )
     meta = {
         "timestamp": stamp,
         "serial": serial,
@@ -535,6 +550,7 @@ def cmd_backup(args: argparse.Namespace) -> int:
         "dns": dns,
         "notifications": notifications,
         "journal_disabled": journal_disabled,
+        "journal_silenced": journal_silenced,
     }
     adb.write_json(folder / "meta.json", meta)
 
@@ -775,6 +791,56 @@ def cmd_disable(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_silence(args: argparse.Namespace) -> int:
+    """Revoke the notification permission (Android 13+) with the same guards as `disable`."""
+    if len(args.packages) > 5:
+        ui.die("at most 5 packages per batch. Run `verify` between batches.")
+    for package in args.packages:
+        if not adb.valid_package(package):
+            ui.die(f"invalid package name: {package!r}")
+    serial = adb.pick_serial(args.serial)
+    probe = guard_writable(serial)
+    if int(probe.get("sdk") or 0) < silence.MIN_SDK:
+        ui.die(silence.unsupported_message(args.packages[0]))
+    holders, ime = guard_roles(serial, probe)
+    _, meta = require_backup(serial, probe)
+    applied = load_applied(serial)
+    batch = list(dict.fromkeys(args.packages))
+    done: List[str] = []
+    failed = ""
+    try:
+        for package in batch:
+            silence.silence_one(serial, package, meta, applied, holders=holders, ime=ime, done=done)
+        if done:
+            granted = silence.still_granted(serial, done)
+            if granted:
+                failed = "notifications are still on for " + ", ".join(granted)
+            else:
+                result = checks.verify_checks(serial)
+                checks.print_checks(result)
+                if checks.has_failures(result):
+                    failed = "verification failed after the batch"
+    except BaseException:
+        silence.rollback_silence(serial, done, applied)
+        raise
+    if failed:
+        silence.rollback_silence(serial, done, applied)
+        ui.die(f"{failed}; the batch was granted back. Stop and investigate.")
+    if done:
+        print(f"Done. {len(done)} app(s) silenced. Undo: cleanyourphone unsilence <package> or cleanyourphone restore")
+    return 0
+
+
+def cmd_unsilence(args: argparse.Namespace) -> int:
+    serial = adb.pick_serial(args.serial)
+    if silence.phone_sdk(serial) < silence.MIN_SDK:
+        ui.die(silence.unsupported_message(args.packages[0]))
+    applied = load_applied(serial)
+    for package in dict.fromkeys(args.packages):
+        silence.unsilence_one(serial, package, applied)
+    return 0
+
+
 def cmd_enable(args: argparse.Namespace) -> int:
     serial = adb.pick_serial(args.serial)
     applied = load_applied(serial)
@@ -793,6 +859,21 @@ def _restore_backup_dns(serial: str, meta: Dict[str, Any]) -> None:
         extra.restore_dns(serial)
     except adb.UnknownDeviceError:
         print("This backup has no Private DNS state and the DNS record cannot be read; leaving Private DNS alone.")
+
+
+def _backup_regrant_candidates(serial: str, meta: Dict[str, Any], probe: Dict[str, Any]) -> List[str]:
+    """Apps whose notifications were on at backup time (or silenced by this tool) and are off now."""
+    if int(probe.get("sdk") or 0) < silence.MIN_SDK:
+        return []
+    recorded = meta.get("notifications")
+    ours = meta.get("journal_silenced")
+    granted_then = {pkg for pkg, value in recorded.items() if value is True} if isinstance(recorded, dict) else set()
+    if isinstance(ours, list):
+        granted_then |= {pkg for pkg in ours if isinstance(pkg, str)}
+    if not granted_then:
+        return []
+    current = adb.notification_grants(serial, sdk=int(probe["sdk"]))
+    return sorted(pkg for pkg in granted_then if current.get(pkg) is False and adb.valid_package(pkg))
 
 
 def _restore_from_backup(
@@ -823,21 +904,30 @@ def _restore_from_backup(
         baseline = [package for package in baseline if package not in set(ours)]
     current = adb.package_set(serial, "-d")
     candidates = sorted(current - set(baseline))
+    regrant = _backup_regrant_candidates(serial, meta, probe)
     print(f"Backup: {backup}")
     print(f"Phone:  {probe['brand']} {probe['model']} ({probe['device']})")
     print(f"Baseline disabled: {len(baseline)} package(s)")
-    if not candidates:
+    if not candidates and not regrant:
         print("No package is disabled now that was enabled at backup time.")
         if not dry_run and confirmed:
             _restore_backup_dns(serial, meta)
         return 0
 
-    print("Packages disabled now but not at backup time:")
-    for package in candidates:
-        print(f"  {package}")
+    if regrant:
+        print("Apps with notifications off now but on at backup time:")
+        for package in regrant:
+            print(f"  {package}")
+    if candidates:
+        print("Packages disabled now but not at backup time:")
+        for package in candidates:
+            print(f"  {package}")
     print("")
     if dry_run or not confirmed:
-        print("Dry run. Review the list, then re-run with --yes to enable these packages.")
+        print(
+            "Dry run. Review the list, then re-run with --yes to turn these notifications back on "
+            "and enable these packages."
+        )
         return 0
 
     try:
@@ -848,11 +938,16 @@ def _restore_from_backup(
             "Notice: this phone cannot be identified over Wi-Fi, so the re-enabled packages are not "
             "recorded in the undo journal. The phone itself is restored."
         )
+    for package in regrant:
+        silence.unsilence_one(serial, package, applied if applied is not None else {}, record=applied is not None)
     for package in candidates:
         if applied is None:
             enable_one(serial, package, {}, record=False)
         else:
             enable_one(serial, package, applied)
+    still_off = silence.still_silenced(serial, regrant) if regrant else []
+    if still_off:
+        ui.die("restore from backup is incomplete; still silenced: " + ", ".join(still_off) + ". Re-run it.")
     still_disabled = sorted(package for package in candidates if package in adb.package_set(serial, "-d"))
     if still_disabled:
         ui.die(
@@ -878,7 +973,8 @@ def cmd_restore(args: argparse.Namespace) -> int:
         )
     applied = load_applied(serial)
     packages = sorted(applied.get("packages", {}))
-    if not packages:
+    silenced = sorted(applied.get("silenced", {}))
+    if not packages and not silenced:
         print("Nothing to restore: no package was disabled by this tool.")
         print(
             "If you made changes in an older session or over another connection, run "
@@ -886,6 +982,17 @@ def cmd_restore(args: argparse.Namespace) -> int:
         )
         extra.restore_dns(serial)
         return 0
+    # Notifications first, then packages: a disabled app's permission can still be granted back.
+    if silenced:
+        current = adb.notification_grants(serial)
+        for package in silenced:
+            if current.get(package) is not False:
+                print(f"SKIP {package}: not silenced")
+                continue
+            if args.dry_run:
+                print(f"WOULD UNSILENCE {package}")
+                continue
+            silence.unsilence_one(serial, package, applied, record=False)
     disabled = adb.package_set(serial, "-d")
     for package in packages:
         if package not in disabled:
@@ -899,6 +1006,13 @@ def cmd_restore(args: argparse.Namespace) -> int:
         print("Dry run. Nothing changed.")
         return 0
 
+    still_off = silence.still_silenced(serial, silenced) if silenced else []
+    if still_off:
+        ui.die(
+            "restore is incomplete; still silenced: "
+            + ", ".join(still_off)
+            + ". The record was kept. Re-run restore or run `cleanyourphone unsilence`, then verify."
+        )
     still_disabled = sorted(package for package in packages if package in adb.package_set(serial, "-d"))
     if still_disabled:
         ui.die(
@@ -908,6 +1022,7 @@ def cmd_restore(args: argparse.Namespace) -> int:
         )
     extra.restore_dns(serial)
     applied["packages"] = {}
+    applied["silenced"] = {}
     applied["restored_at"] = adb.now()
     save_applied(serial, applied)
     print("Restore complete. Run `python tools/phone.py verify` and test calls, SMS, keyboard and Home.")
@@ -1168,11 +1283,21 @@ def build_parser() -> argparse.ArgumentParser:
     disable.add_argument("packages", nargs="+")
     disable.set_defaults(func=cmd_disable)
 
+    silence_cmd = sub.add_parser(
+        "silence", help="turn off an app's notifications (Android 13+; checks protected list and roles)"
+    )
+    silence_cmd.add_argument("packages", nargs="+")
+    silence_cmd.set_defaults(func=cmd_silence)
+
+    unsilence_cmd = sub.add_parser("unsilence", help="turn an app's notifications back on")
+    unsilence_cmd.add_argument("packages", nargs="+")
+    unsilence_cmd.set_defaults(func=cmd_unsilence)
+
     enable = sub.add_parser("enable", help="re-enable one or more packages")
     enable.add_argument("packages", nargs="+")
     enable.set_defaults(func=cmd_enable)
 
-    restore = sub.add_parser("restore", help="re-enable everything this tool disabled")
+    restore = sub.add_parser("restore", help="undo everything this tool silenced or disabled")
     restore.add_argument("--dry-run", action="store_true")
     restore.add_argument(
         "--from-backup",

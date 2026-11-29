@@ -64,6 +64,37 @@ class FakeDevice:
         self.dangerous = []
         # Output of `dumpsys package` (notification grants); None makes the command fail.
         self.dumpsys_package = ""
+        # POST_NOTIFICATIONS per package (Android 13+). When a dict, `dumpsys package` is rendered
+        # from it and `pm revoke`/`pm grant` change it; a package absent never requested it.
+        self.notifications = None
+        self.grant_ignored = set()  # `pm grant`/`pm revoke` "succeeds" but changes nothing
+
+    def render_dumpsys_package(self):
+        lines = ["Packages:"]
+        for package in sorted(self.installed):
+            lines.append(f"  Package [{package}] (1a2b3c):")
+            lines.append("    User 0: installed=true")
+            lines.append("      runtime permissions:")
+            if package in self.notifications:
+                state = "true" if self.notifications[package] else "false"
+                lines.append(f"        android.permission.POST_NOTIFICATIONS: granted={state}, flags=[ USER_SET ]")
+        return "\n".join(lines) + "\n"
+
+    def permission(self, verb, parts):
+        package = parts[2] if len(parts) > 2 else ""
+        permission = parts[3] if len(parts) > 3 else ""
+        failed = f"Exception occurred while executing '{verb}':\n"
+        if package not in self.installed:
+            return self.result(255, err=failed + f"java.lang.IllegalArgumentException: Unknown package: {package}\n")
+        if permission != "android.permission.POST_NOTIFICATIONS":
+            self.unknown.append(" ".join(parts))
+            return self.result(255, err=failed + f"java.lang.IllegalArgumentException: Unknown permission: {permission}\n")
+        if self.notifications is None or package not in self.notifications:
+            return self.result(255, err=failed + f"java.lang.SecurityException: Package {package} has not requested "
+                               f"permission {permission}\n")
+        if package not in self.grant_ignored:
+            self.notifications[package] = verb == "grant"
+        return self.result(out="")
 
     @property
     def installed(self):
@@ -117,6 +148,8 @@ class FakeDevice:
                 out = "Device Owner: none\nProfile Owner: none\n"
             return self.result(out=out)
         if command == "dumpsys package":
+            if self.notifications is not None:
+                return self.result(out=self.render_dumpsys_package())
             if self.dumpsys_package is None:
                 return self.result(1, err="Can't find service: package\n")
             return self.result(out=self.dumpsys_package)
@@ -133,6 +166,8 @@ class FakeDevice:
             self.enabled.discard(package)
             self.disabled.add(package)
             return self.result(out=f"Package {package} new state: disabled-user\n")
+        if parts[:2] in (["pm", "revoke"], ["pm", "grant"]):
+            return self.permission(parts[1], parts)
         if command.startswith("pm enable "):
             package = parts[-1]
             if package not in self.installed:

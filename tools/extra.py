@@ -332,6 +332,15 @@ def cmd_report(args: argparse.Namespace) -> int:
     else:
         lines.append("(none)")
 
+    lines += ["", "## Notifications silenced by this tool", ""]
+    silenced = applied.get("silenced", {})
+    if silenced:
+        lines += ["| Package | Why | When |", "|---|---|---|"]
+        for package, record in sorted(silenced.items()):
+            lines.append(f"| `{package}` | {record.get('why', '')} | {record.get('at', '')} |")
+    else:
+        lines.append("(none)")
+
     lines += ["", "## Verification", "", "| Check | Status | Detail |", "|---|---|---|"]
     for check in result:
         lines.append(f"| {check['check']} | {check['status']} | {check['detail']} |")
@@ -353,7 +362,9 @@ def cmd_report(args: argparse.Namespace) -> int:
     path.write_text("\n".join(lines), encoding="utf-8")
     print(f"Report written to {path}")
     if args.json:
-        ui.print_json({"path": str(path), "packages": packages, "checks": result, "dns": dns})
+        ui.print_json(
+            {"path": str(path), "packages": packages, "silenced": silenced, "checks": result, "dns": dns}
+        )
     return 1 if checks.has_failures(result) else 0
 
 

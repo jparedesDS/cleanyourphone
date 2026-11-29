@@ -766,6 +766,9 @@ def _merge_applied(current: Any, older: Any) -> Any:
         raise StateError(f"state file {APPLIED_PATH} is corrupt: packages for this phone must be an object")
     merged = {**older, **current}
     merged["packages"] = {**older.get("packages", {}), **packages}
+    older_silenced, silenced = older.get("silenced", {}), current.get("silenced", {})
+    if isinstance(older_silenced, dict) and isinstance(silenced, dict) and (older_silenced or silenced):
+        merged["silenced"] = {**older_silenced, **silenced}
     return merged
 
 
@@ -814,6 +817,10 @@ def load_applied(serial: str) -> Dict[str, Any]:
     if not isinstance(packages, dict):
         raise StateError(f"state file {APPLIED_PATH} is corrupt: packages for this phone must be an object")
     device["packages"] = packages
+    silenced = device.get("silenced", {})
+    if not isinstance(silenced, dict):
+        raise StateError(f"state file {APPLIED_PATH} is corrupt: silenced apps for this phone must be an object")
+    device["silenced"] = silenced
     return device
 
 
