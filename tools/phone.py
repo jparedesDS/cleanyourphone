@@ -154,7 +154,14 @@ def disable_one(
     ime: Optional[str] = None,
     never: Optional[set] = None,
     done: Optional[List[str]] = None,
+    journal_baseline: bool = False,
 ) -> bool:
+    """Disable one package after the guards; journal it before the post-check.
+
+    `journal_baseline=True` (bisect, reapply): a package already in the journal was enabled before
+    this tool first disabled it, so its journal entry is the baseline and the "enabled in the
+    backup" check is skipped. Every other guard still applies.
+    """
     if not adb.valid_package(package):
         ui.die(f"invalid package name: {package!r}")
     protected_reason = protected.reason(package)
@@ -163,7 +170,9 @@ def disable_one(
     if never and package in never:
         ui.die(f"refusing {package}: the matching profile marks it as never-touch.")
 
-    if package not in set(meta.get("enabled", [])):
+    previous = applied.get("packages", {}).get(package)
+    from_journal = journal_baseline and isinstance(previous, dict)
+    if not from_journal and package not in set(meta.get("enabled", [])):
         if package in set(meta.get("disabled", [])):
             print(f"SKIP {package}: already disabled at backup time")
             return False
@@ -188,7 +197,8 @@ def disable_one(
         "at": adb.now(),
         "why": why,
         "profile": profile or "",
-        "backup": str(meta.get("timestamp", "")),
+        # A journal baseline keeps the backup of the session that first disabled the package.
+        "backup": str(previous.get("backup", "")) if from_journal else str(meta.get("timestamp", "")),
     }
     save_applied(serial, applied)
     if done is not None:
@@ -500,6 +510,14 @@ def cmd_backup(args: argparse.Namespace) -> int:
         dns = adb.dns_status(serial)
     except adb.AdbError:
         dns = None
+    # One `dumpsys package` read (large output); a failure must not stop the backup.
+    try:
+        notifications = adb.notification_grants(serial, sdk=int(probe.get("sdk") or 0))
+    except adb.AdbError as exc:
+        notifications = {}
+        ui.warn(f"cannot read notification permissions ({exc}); this backup does not record them")
+    # Packages this tool had disabled at backup time: `restore --from-backup` still treats them as ours.
+    journal_disabled = sorted(load_applied(serial).get("packages", {}))
     meta = {
         "timestamp": stamp,
         "serial": serial,
@@ -515,6 +533,8 @@ def cmd_backup(args: argparse.Namespace) -> int:
         "home": adb.home_activities(serial),
         "managed": probe["managed"],
         "dns": dns,
+        "notifications": notifications,
+        "journal_disabled": journal_disabled,
     }
     adb.write_json(folder / "meta.json", meta)
 
@@ -797,6 +817,10 @@ def _restore_from_backup(
     if backup_fingerprint != str(probe.get("fingerprint", "")).strip():
         ui.die("this backup is from a different build or phone; refusing to restore from it")
 
+    # Packages this tool had disabled when the backup was made are ours to enable, not baseline.
+    ours = meta.get("journal_disabled")
+    if isinstance(ours, list):
+        baseline = [package for package in baseline if package not in set(ours)]
     current = adb.package_set(serial, "-d")
     candidates = sorted(current - set(baseline))
     print(f"Backup: {backup}")

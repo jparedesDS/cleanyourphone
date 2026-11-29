@@ -62,6 +62,8 @@ class FakeDevice:
         self.ime = ime
         self.unknown = []
         self.dangerous = []
+        # Output of `dumpsys package` (notification grants); None makes the command fail.
+        self.dumpsys_package = ""
 
     @property
     def installed(self):
@@ -114,6 +116,10 @@ class FakeDevice:
             else:
                 out = "Device Owner: none\nProfile Owner: none\n"
             return self.result(out=out)
+        if command == "dumpsys package":
+            if self.dumpsys_package is None:
+                return self.result(1, err="Can't find service: package\n")
+            return self.result(out=self.dumpsys_package)
         if command == "pm list users":
             return self.result(out="Users:\n\tUserInfo{0:Owner:c13} running\n")
         if command == "dumpsys activity activities":
