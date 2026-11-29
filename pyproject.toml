@@ -46,3 +46,4 @@ version = { attr = "cleanyourphone.phone.VERSION" }
 
 [tool.setuptools.data-files]
 "share/cleanyourphone/profiles" = ["profiles/*/*.json"]
+"share/cleanyourphone/catalog" = ["catalog/*.json"]

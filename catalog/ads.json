@@ -1,0 +1,1872 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "package": "com.miui.msa.global",
+      "brands": [
+        "xiaomi"
+      ],
+      "kind": "ads",
+      "name": {
+        "en": "MIUI System Ads (MSA)",
+        "es": "Anuncios del sistema MIUI (MSA)"
+      },
+      "what": {
+        "en": "The service that puts ads inside Xiaomi's own apps, such as Security, Downloads and Themes.",
+        "es": "El servicio que pone anuncios dentro de las apps de Xiaomi, como Seguridad, Descargas y Temas."
+      },
+      "breaks": {
+        "en": "Nothing you use. On a few MIUI versions the Security app may complain once; turning MSA back on fixes it.",
+        "es": "Nada que uses. En algunas versiones de MIUI la app Seguridad puede quejarse una vez; si pasa, se vuelve a activar."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/xiaomi/hyperos.json",
+        "https://www.xatakandroid.com/tutoriales/como-limpiar-a-fondo-tu-xiaomi-elimina-aplicaciones-acaba-bloatware"
+      ]
+    },
+    {
+      "package": "com.miui.systemAdSolution",
+      "brands": [
+        "xiaomi"
+      ],
+      "kind": "ads",
+      "name": {
+        "en": "System ad slots",
+        "es": "Espacios de anuncios del sistema"
+      },
+      "what": {
+        "en": "Keeps the spaces where Xiaomi shows ads, like splash screens when an app opens.",
+        "es": "Reserva los huecos donde Xiaomi muestra anuncios, como la pantalla que aparece al abrir una app."
+      },
+      "breaks": {
+        "en": "Nothing you use.",
+        "es": "Nada que uses."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/xiaomi/hyperos.json"
+      ]
+    },
+    {
+      "package": "com.miui.analytics",
+      "brands": [
+        "xiaomi"
+      ],
+      "kind": "ads",
+      "name": {
+        "en": "MIUI analytics",
+        "es": "Análisis de uso de MIUI"
+      },
+      "what": {
+        "en": "Sends Xiaomi reports about how you use the phone. These reports help choose which ads you see.",
+        "es": "Envía a Xiaomi informes sobre cómo usas el teléfono. Esos informes sirven para elegir qué anuncios te muestran."
+      },
+      "breaks": {
+        "en": "Nothing you use.",
+        "es": "Nada que uses."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/xiaomi/hyperos.json",
+        "https://www.xatakandroid.com/tutoriales/como-limpiar-a-fondo-tu-xiaomi-elimina-aplicaciones-acaba-bloatware"
+      ]
+    },
+    {
+      "package": "com.xiaomi.ugd",
+      "brands": [
+        "xiaomi"
+      ],
+      "kind": "recommendations",
+      "name": {
+        "en": "Xiaomi promotions service",
+        "es": "Servicio de promociones de Xiaomi"
+      },
+      "what": {
+        "en": "Pushes offers and suggested apps to get you to install or use more things.",
+        "es": "Muestra ofertas y apps sugeridas para que instales o uses más cosas."
+      },
+      "breaks": {
+        "en": "Nothing you use.",
+        "es": "Nada que uses."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/poco/poco-f5.json"
+      ]
+    },
+    {
+      "package": "com.miui.thirdappassistant",
+      "brands": [
+        "xiaomi"
+      ],
+      "kind": "recommendations",
+      "name": {
+        "en": "App suggestions assistant",
+        "es": "Asistente de apps sugeridas"
+      },
+      "what": {
+        "en": "Suggests other apps to install while you use the phone.",
+        "es": "Te sugiere otras apps para instalar mientras usas el teléfono."
+      },
+      "breaks": {
+        "en": "Nothing you use.",
+        "es": "Nada que uses."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/poco/poco-f5.json"
+      ]
+    },
+    {
+      "package": "com.miui.hybrid",
+      "brands": [
+        "xiaomi"
+      ],
+      "kind": "recommendations",
+      "name": {
+        "en": "Quick content pages",
+        "es": "Páginas de contenido rápido"
+      },
+      "what": {
+        "en": "Shows small web pages and promoted content inside some system screens.",
+        "es": "Muestra pequeñas páginas web y contenido promocionado dentro de algunas pantallas del sistema."
+      },
+      "breaks": {
+        "en": "A few system pages with news or offers may not open.",
+        "es": "Algunas páginas del sistema con noticias u ofertas pueden dejar de abrirse."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/xiaomi/hyperos.json"
+      ]
+    },
+    {
+      "package": "com.mi.globalminusscreen",
+      "brands": [
+        "xiaomi"
+      ],
+      "kind": "recommendations",
+      "name": {
+        "en": "App Vault",
+        "es": "Bóveda de aplicaciones (App Vault)"
+      },
+      "what": {
+        "en": "The page to the left of the home screen with cards, news and suggested apps.",
+        "es": "La página a la izquierda de la pantalla de inicio, con tarjetas, noticias y apps sugeridas."
+      },
+      "breaks": {
+        "en": "That left page and its cards (steps, calendar, notes) disappear.",
+        "es": "Desaparece esa página de la izquierda y sus tarjetas (pasos, calendario, notas)."
+      },
+      "default": "disable",
+      "sources": [
+        "https://sysapps.bayton.org/packages/com.mi.globalminusscreen",
+        "https://www.xatakandroid.com/tutoriales/notificaciones-no-deseadas-inundaban-mi-xiaomi-asi-acabe-ellas-publicidad"
+      ]
+    },
+    {
+      "package": "com.miui.cleaner",
+      "brands": [
+        "xiaomi"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Xiaomi Cleaner",
+        "es": "Limpiador de Xiaomi"
+      },
+      "what": {
+        "en": "The cleaner that sends frequent \"your phone is full\" warnings and shows ads after cleaning.",
+        "es": "El limpiador que avisa a menudo de que el teléfono está lleno y muestra anuncios al terminar."
+      },
+      "breaks": {
+        "en": "The \"Cleaner\" button in the Security app stops working.",
+        "es": "El botón «Limpiador» de la app Seguridad deja de funcionar."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/poco/poco-c31.json"
+      ]
+    },
+    {
+      "package": "com.miui.cleanmaster",
+      "brands": [
+        "xiaomi"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Clean Master (preinstalled)",
+        "es": "Clean Master (preinstalado)"
+      },
+      "what": {
+        "en": "A preinstalled cleaner and \"booster\" that sends warnings and offers.",
+        "es": "Un limpiador y «acelerador» preinstalado que envía avisos y ofertas."
+      },
+      "breaks": {
+        "en": "Its cleaning shortcuts stop working.",
+        "es": "Dejan de funcionar sus accesos directos de limpieza."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/xiaomi/hyperos.json"
+      ]
+    },
+    {
+      "package": "com.xiaomi.mipicks",
+      "brands": [
+        "xiaomi"
+      ],
+      "kind": "store",
+      "name": {
+        "en": "GetApps",
+        "es": "GetApps"
+      },
+      "what": {
+        "en": "Xiaomi's app store. It sends many notifications to install games and apps.",
+        "es": "La tienda de apps de Xiaomi. Envía muchos avisos para que instales juegos y apps."
+      },
+      "breaks": {
+        "en": "Some Xiaomi apps stop getting updates through it. Google Play keeps working.",
+        "es": "Algunas apps de Xiaomi dejan de actualizarse por esta tienda. Google Play sigue funcionando."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/xiaomi/hyperos.json",
+        "https://www.xatakandroid.com/tutoriales/notificaciones-no-deseadas-inundaban-mi-xiaomi-asi-acabe-ellas-publicidad"
+      ]
+    },
+    {
+      "package": "com.xiaomi.glgm",
+      "brands": [
+        "xiaomi"
+      ],
+      "kind": "store",
+      "name": {
+        "en": "Game Center",
+        "es": "Centro de juegos"
+      },
+      "what": {
+        "en": "Xiaomi's game store with game suggestions and offers.",
+        "es": "La tienda de juegos de Xiaomi, con juegos sugeridos y ofertas."
+      },
+      "breaks": {
+        "en": "Games you got from it keep working; you can't download new ones from it.",
+        "es": "Los juegos que ya tienes siguen funcionando; no podrás descargar otros desde ahí."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/xiaomi/hyperos.json"
+      ]
+    },
+    {
+      "package": "com.mi.globalbrowser",
+      "brands": [
+        "xiaomi"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Mi Browser",
+        "es": "Navegador Mi"
+      },
+      "what": {
+        "en": "Xiaomi's web browser. It sends news and offers as notifications.",
+        "es": "El navegador de Xiaomi. Envía noticias y ofertas como avisos."
+      },
+      "breaks": {
+        "en": "Silencing: you keep the browser but get no more notices from it. Disabling: the browser closes for good; use another one like Chrome.",
+        "es": "Si lo silencias, sigues usando el navegador sin sus avisos. Si lo desactivas, deja de abrirse; usa otro, como Chrome."
+      },
+      "default": "silence",
+      "sources": [
+        "https://sysapps.bayton.org/packages/com.mi.globalbrowser",
+        "https://www.xatakandroid.com/tutoriales/notificaciones-no-deseadas-inundaban-mi-xiaomi-asi-acabe-ellas-publicidad"
+      ]
+    },
+    {
+      "package": "com.miui.videoplayer",
+      "brands": [
+        "xiaomi"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Mi Video",
+        "es": "Mi Video"
+      },
+      "what": {
+        "en": "Xiaomi's video player. It sends suggested videos and offers.",
+        "es": "El reproductor de vídeo de Xiaomi. Envía vídeos sugeridos y ofertas."
+      },
+      "breaks": {
+        "en": "Silencing: videos still play, without its notices. Disabling: open videos with the Gallery or another player.",
+        "es": "Si lo silencias, los vídeos se siguen viendo, sin sus avisos. Si lo desactivas, abre los vídeos con la Galería u otro reproductor."
+      },
+      "default": "silence",
+      "sources": [
+        "profiles/xiaomi/hyperos.json",
+        "https://www.xatakandroid.com/tutoriales/notificaciones-no-deseadas-inundaban-mi-xiaomi-asi-acabe-ellas-publicidad"
+      ]
+    },
+    {
+      "package": "com.miui.player",
+      "brands": [
+        "xiaomi"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Mi Music",
+        "es": "Mi Música"
+      },
+      "what": {
+        "en": "Xiaomi's music player. It can show ads and suggested songs.",
+        "es": "El reproductor de música de Xiaomi. Puede mostrar anuncios y canciones sugeridas."
+      },
+      "breaks": {
+        "en": "Silencing: music still plays, without its notices. Disabling: you need another music app.",
+        "es": "Si lo silencias, la música sigue sonando, sin sus avisos. Si lo desactivas, necesitarás otra app de música."
+      },
+      "default": "silence",
+      "sources": [
+        "profiles/xiaomi/hyperos.json"
+      ]
+    },
+    {
+      "package": "com.android.thememanager",
+      "brands": [
+        "xiaomi"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Themes",
+        "es": "Temas"
+      },
+      "what": {
+        "en": "Xiaomi's theme and wallpaper store. It sends offers for paid themes.",
+        "es": "La tienda de temas y fondos de Xiaomi. Envía ofertas de temas de pago."
+      },
+      "breaks": {
+        "en": "Silencing: you can still change wallpaper and theme. Disabling: changing wallpaper or theme may stop working.",
+        "es": "Si lo silencias, puedes seguir cambiando fondo y tema. Si lo desactivas, cambiar el fondo o el tema puede dejar de funcionar."
+      },
+      "default": "silence",
+      "sources": [
+        "https://sysapps.bayton.org/packages/com.android.thememanager",
+        "https://www.gizmochina.com/2026/02/17/how-to-turn-off-ads-in-xiaomis-hyperos-system-apps/"
+      ]
+    },
+    {
+      "package": "com.miui.weather2",
+      "brands": [
+        "xiaomi"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Mi Weather",
+        "es": "El Tiempo de Xiaomi"
+      },
+      "what": {
+        "en": "Xiaomi's weather app. Besides the forecast it can send news and offers.",
+        "es": "La app del tiempo de Xiaomi. Además del pronóstico, puede enviar noticias y ofertas."
+      },
+      "breaks": {
+        "en": "Silencing: the weather widget keeps working. Disabling: the weather app and widget stop.",
+        "es": "Si la silencias, el widget del tiempo sigue funcionando. Si la desactivas, dejan de funcionar la app y el widget del tiempo."
+      },
+      "default": "silence",
+      "sources": [
+        "profiles/xiaomi/hyperos.json"
+      ]
+    },
+    {
+      "package": "com.samsung.android.app.spage",
+      "brands": [
+        "samsung"
+      ],
+      "kind": "recommendations",
+      "name": {
+        "en": "Samsung Free",
+        "es": "Samsung Free"
+      },
+      "what": {
+        "en": "The page to the left of the home screen with news, games and promotions.",
+        "es": "La página a la izquierda de la pantalla de inicio, con noticias, juegos y promociones."
+      },
+      "breaks": {
+        "en": "That left page disappears. You can also turn it off yourself: see the Samsung guide.",
+        "es": "Desaparece esa página de la izquierda. También puedes apagarla tú mismo: mira la guía de Samsung."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/samsung/sm-a065f.json",
+        "https://www.samsung.com/au/support/apps-services/disable-samsung-free"
+      ]
+    },
+    {
+      "package": "com.samsung.android.rubin.app",
+      "brands": [
+        "samsung"
+      ],
+      "kind": "recommendations",
+      "name": {
+        "en": "Customization Service",
+        "es": "Servicio de personalización"
+      },
+      "what": {
+        "en": "Learns from how you use the phone to tailor suggestions and Samsung offers.",
+        "es": "Aprende de cómo usas el teléfono para ajustar sugerencias y ofertas de Samsung."
+      },
+      "breaks": {
+        "en": "Some smart suggestions, such as places or routines the phone proposes, stop appearing.",
+        "es": "Dejan de aparecer algunas sugerencias inteligentes, como lugares o rutinas que el teléfono te propone."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/samsung/sm-a065f.json",
+        "https://www.ctrl.blog/entry/samsung-oneui-customization-service/"
+      ]
+    },
+    {
+      "package": "com.samsung.android.app.tips",
+      "brands": [
+        "samsung"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Samsung Tips",
+        "es": "Consejos de Samsung"
+      },
+      "what": {
+        "en": "Sends tips and feature cards as notifications.",
+        "es": "Envía consejos y tarjetas de funciones como avisos."
+      },
+      "breaks": {
+        "en": "The Tips app and its cards.",
+        "es": "La app Consejos y sus tarjetas."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/samsung/sm-a065f.json"
+      ]
+    },
+    {
+      "package": "com.sec.android.app.samsungapps",
+      "brands": [
+        "samsung"
+      ],
+      "kind": "store",
+      "name": {
+        "en": "Galaxy Store",
+        "es": "Galaxy Store"
+      },
+      "what": {
+        "en": "Samsung's app store. It sends offers and app suggestions.",
+        "es": "La tienda de apps de Samsung. Envía ofertas y apps sugeridas."
+      },
+      "breaks": {
+        "en": "Silencing: updates keep coming, without its offers. Disabling: Samsung apps stop updating from it.",
+        "es": "Si la silencias, siguen llegando actualizaciones, sin sus ofertas. Si la desactivas, las apps de Samsung dejan de actualizarse por ahí."
+      },
+      "default": "silence",
+      "sources": [
+        "profiles/samsung/sm-a065f.json"
+      ]
+    },
+    {
+      "package": "com.samsung.android.themestore",
+      "brands": [
+        "samsung"
+      ],
+      "kind": "store",
+      "name": {
+        "en": "Galaxy Themes",
+        "es": "Galaxy Themes (temas)"
+      },
+      "what": {
+        "en": "Samsung's theme and wallpaper store. It sends offers for paid themes.",
+        "es": "La tienda de temas y fondos de Samsung. Envía ofertas de temas de pago."
+      },
+      "breaks": {
+        "en": "Silencing: you keep your theme. Disabling: you can't download new themes.",
+        "es": "Si la silencias, conservas tu tema. Si la desactivas, no podrás descargar temas nuevos."
+      },
+      "default": "silence",
+      "sources": [
+        "profiles/samsung/sm-a065f.json"
+      ]
+    },
+    {
+      "package": "com.samsung.android.game.gamehome",
+      "brands": [
+        "samsung"
+      ],
+      "kind": "recommendations",
+      "name": {
+        "en": "Game Launcher",
+        "es": "Game Launcher"
+      },
+      "what": {
+        "en": "Groups your games and suggests new ones to install.",
+        "es": "Agrupa tus juegos y te sugiere otros para instalar."
+      },
+      "breaks": {
+        "en": "Silencing: games keep working. Disabling: the game folder and in-game tools go away.",
+        "es": "Si lo silencias, los juegos siguen funcionando. Si lo desactivas, desaparecen la carpeta de juegos y sus herramientas."
+      },
+      "default": "silence",
+      "sources": [
+        "profiles/samsung/sm-a065f.json"
+      ]
+    },
+    {
+      "package": "com.sec.android.app.sbrowser",
+      "brands": [
+        "samsung"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Samsung Internet",
+        "es": "Samsung Internet"
+      },
+      "what": {
+        "en": "Samsung's web browser. It can send news and offers.",
+        "es": "El navegador de Samsung. Puede enviar noticias y ofertas."
+      },
+      "breaks": {
+        "en": "Silencing: you keep the browser without its notices. Disabling: use another browser like Chrome.",
+        "es": "Si lo silencias, sigues usando el navegador sin sus avisos. Si lo desactivas, usa otro, como Chrome."
+      },
+      "default": "silence",
+      "sources": [
+        "profiles/samsung/sm-a065f.json"
+      ]
+    },
+    {
+      "package": "com.heytap.market",
+      "brands": [
+        "oplus"
+      ],
+      "kind": "store",
+      "name": {
+        "en": "App Market",
+        "es": "App Market (tienda de apps)"
+      },
+      "what": {
+        "en": "The Oppo/Realme/OnePlus app store. It is the main source of app suggestions and download offers.",
+        "es": "La tienda de apps de Oppo, Realme y OnePlus. Es la fuente principal de apps sugeridas y ofertas de descarga."
+      },
+      "breaks": {
+        "en": "Some brand apps stop updating from it. Google Play keeps working.",
+        "es": "Algunas apps de la marca dejan de actualizarse por ahí. Google Play sigue funcionando."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/oneplus/oneplus-cph2487.json",
+        "https://sysapps.bayton.org/devices/301",
+        "https://realme.com/in/support/kw/doc/2059686"
+      ]
+    },
+    {
+      "package": "com.heytap.quicksearchbox",
+      "brands": [
+        "oplus"
+      ],
+      "kind": "recommendations",
+      "name": {
+        "en": "Quick Search (HeyTap)",
+        "es": "Búsqueda rápida (HeyTap)"
+      },
+      "what": {
+        "en": "The search you get by swiping down on the home screen. It fills up with suggested apps.",
+        "es": "La búsqueda que aparece al deslizar hacia abajo en la pantalla de inicio. Se llena de apps sugeridas."
+      },
+      "breaks": {
+        "en": "That search screen stops opening. Google search keeps working.",
+        "es": "Esa pantalla de búsqueda deja de abrirse. La búsqueda de Google sigue funcionando."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/oneplus/oneplus-cph2487.json"
+      ]
+    },
+    {
+      "package": "com.oppo.quicksearchbox",
+      "brands": [
+        "oplus"
+      ],
+      "kind": "recommendations",
+      "name": {
+        "en": "Quick Search (Oppo)",
+        "es": "Búsqueda rápida (Oppo)"
+      },
+      "what": {
+        "en": "Older version of the home screen search, with suggested apps.",
+        "es": "Versión antigua de la búsqueda de la pantalla de inicio, con apps sugeridas."
+      },
+      "breaks": {
+        "en": "That search screen stops opening. Google search keeps working.",
+        "es": "Esa pantalla de búsqueda deja de abrirse. La búsqueda de Google sigue funcionando."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/oneplus/oneplus-cph2487.json",
+        "https://sysapps.bayton.org/devices/301"
+      ]
+    },
+    {
+      "package": "com.heytap.pictorial",
+      "brands": [
+        "oplus"
+      ],
+      "kind": "recommendations",
+      "name": {
+        "en": "Lock screen magazine",
+        "es": "Revista de la pantalla de bloqueo"
+      },
+      "what": {
+        "en": "Changes the lock screen picture and adds stories and promoted content to it.",
+        "es": "Cambia la imagen de la pantalla de bloqueo y le añade historias y contenido promocionado."
+      },
+      "breaks": {
+        "en": "The lock screen keeps one fixed picture.",
+        "es": "La pantalla de bloqueo se queda con una imagen fija."
+      },
+      "default": "disable",
+      "sources": [
+        "https://sysapps.bayton.org/devices/301"
+      ]
+    },
+    {
+      "package": "com.coloros.assistantscreen",
+      "brands": [
+        "oplus"
+      ],
+      "kind": "recommendations",
+      "name": {
+        "en": "Smart assistant page",
+        "es": "Página de asistente inteligente"
+      },
+      "what": {
+        "en": "The page to the left of the home screen with cards, news and suggestions.",
+        "es": "La página a la izquierda de la pantalla de inicio, con tarjetas, noticias y sugerencias."
+      },
+      "breaks": {
+        "en": "That left page and its cards disappear.",
+        "es": "Desaparece esa página de la izquierda y sus tarjetas."
+      },
+      "default": "disable",
+      "sources": [
+        "https://sysapps.bayton.org/devices/301"
+      ]
+    },
+    {
+      "package": "com.oneplus.opshelf",
+      "brands": [
+        "oplus"
+      ],
+      "kind": "recommendations",
+      "name": {
+        "en": "OnePlus Shelf",
+        "es": "Shelf de OnePlus"
+      },
+      "what": {
+        "en": "The OnePlus card page to the left of the home screen, with suggestions.",
+        "es": "La página de tarjetas de OnePlus a la izquierda de la pantalla de inicio, con sugerencias."
+      },
+      "breaks": {
+        "en": "That left page and its cards disappear.",
+        "es": "Desaparece esa página de la izquierda y sus tarjetas."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/oneplus/oneplus-cph2487.json"
+      ]
+    },
+    {
+      "package": "com.oneplus.membership",
+      "brands": [
+        "oplus"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "OnePlus membership",
+        "es": "Club de miembros de OnePlus"
+      },
+      "what": {
+        "en": "OnePlus community and member offers, sent as notifications.",
+        "es": "Comunidad y ofertas para miembros de OnePlus, enviadas como avisos."
+      },
+      "breaks": {
+        "en": "The OnePlus community and member offers.",
+        "es": "La comunidad de OnePlus y sus ofertas para miembros."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/oneplus/oneplus-cph2487.json"
+      ]
+    },
+    {
+      "package": "com.heytap.browser",
+      "brands": [
+        "oplus"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Browser (HeyTap)",
+        "es": "Navegador (HeyTap)"
+      },
+      "what": {
+        "en": "The brand's web browser. It sends news and offers as notifications.",
+        "es": "El navegador de la marca. Envía noticias y ofertas como avisos."
+      },
+      "breaks": {
+        "en": "Silencing: you keep the browser without its notices. Disabling: use another browser like Chrome.",
+        "es": "Si lo silencias, sigues usando el navegador sin sus avisos. Si lo desactivas, usa otro, como Chrome."
+      },
+      "default": "silence",
+      "sources": [
+        "profiles/oneplus/oneplus-cph2487.json",
+        "https://sysapps.bayton.org/devices/301"
+      ]
+    },
+    {
+      "package": "com.coloros.browser",
+      "brands": [
+        "oplus"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Browser (ColorOS)",
+        "es": "Navegador (ColorOS)"
+      },
+      "what": {
+        "en": "Older version of the brand's browser, with news and offers.",
+        "es": "Versión antigua del navegador de la marca, con noticias y ofertas."
+      },
+      "breaks": {
+        "en": "Silencing: you keep the browser without its notices. Disabling: use another browser like Chrome.",
+        "es": "Si lo silencias, sigues usando el navegador sin sus avisos. Si lo desactivas, usa otro, como Chrome."
+      },
+      "default": "silence",
+      "sources": [
+        "profiles/oneplus/oneplus-cph2487.json"
+      ]
+    },
+    {
+      "package": "com.heytap.themestore",
+      "brands": [
+        "oplus"
+      ],
+      "kind": "store",
+      "name": {
+        "en": "Theme Store (HeyTap)",
+        "es": "Tienda de temas (HeyTap)"
+      },
+      "what": {
+        "en": "Theme and wallpaper store. It sends offers for paid themes.",
+        "es": "Tienda de temas y fondos. Envía ofertas de temas de pago."
+      },
+      "breaks": {
+        "en": "Silencing: you keep your theme. Disabling: you can't download new themes.",
+        "es": "Si la silencias, conservas tu tema. Si la desactivas, no podrás descargar temas nuevos."
+      },
+      "default": "silence",
+      "sources": [
+        "profiles/oneplus/oneplus-cph2487.json"
+      ]
+    },
+    {
+      "package": "com.nearme.themestore",
+      "brands": [
+        "oplus"
+      ],
+      "kind": "store",
+      "name": {
+        "en": "Theme Store (Oppo)",
+        "es": "Tienda de temas (Oppo)"
+      },
+      "what": {
+        "en": "Theme and wallpaper store on older phones. It sends offers for paid themes.",
+        "es": "Tienda de temas y fondos en teléfonos más antiguos. Envía ofertas de temas de pago."
+      },
+      "breaks": {
+        "en": "Silencing: you keep your theme. Disabling: you can't download new themes.",
+        "es": "Si la silencias, conservas tu tema. Si la desactivas, no podrás descargar temas nuevos."
+      },
+      "default": "silence",
+      "sources": [
+        "profiles/oneplus/oneplus-cph2487.json"
+      ]
+    },
+    {
+      "package": "com.nearme.themespace",
+      "brands": [
+        "oplus"
+      ],
+      "kind": "store",
+      "name": {
+        "en": "Theme Space",
+        "es": "Theme Space (temas)"
+      },
+      "what": {
+        "en": "Theme and wallpaper store. It sends offers for paid themes.",
+        "es": "Tienda de temas y fondos. Envía ofertas de temas de pago."
+      },
+      "breaks": {
+        "en": "Silencing: you keep your theme. Disabling: changing theme or wallpaper may stop working.",
+        "es": "Si la silencias, conservas tu tema. Si la desactivas, cambiar el tema o el fondo puede dejar de funcionar."
+      },
+      "default": "silence",
+      "sources": [
+        "profiles/oneplus/oneplus-cph2487.json"
+      ]
+    },
+    {
+      "package": "com.oplus.themestore",
+      "brands": [
+        "oplus"
+      ],
+      "kind": "store",
+      "name": {
+        "en": "Themes (Oplus)",
+        "es": "Temas (Oplus)"
+      },
+      "what": {
+        "en": "Theme and wallpaper store on newer phones. It sends offers for paid themes.",
+        "es": "Tienda de temas y fondos en teléfonos recientes. Envía ofertas de temas de pago."
+      },
+      "breaks": {
+        "en": "Silencing: you keep your theme. Disabling: changing theme or wallpaper may stop working.",
+        "es": "Si la silencias, conservas tu tema. Si la desactivas, cambiar el tema o el fondo puede dejar de funcionar."
+      },
+      "default": "silence",
+      "sources": [
+        "https://sysapps.bayton.org/devices/301"
+      ]
+    },
+    {
+      "package": "com.oplus.games",
+      "brands": [
+        "oplus"
+      ],
+      "kind": "recommendations",
+      "name": {
+        "en": "Games (Game Space)",
+        "es": "Juegos (Game Space)"
+      },
+      "what": {
+        "en": "Groups your games and suggests new ones.",
+        "es": "Agrupa tus juegos y te sugiere otros nuevos."
+      },
+      "breaks": {
+        "en": "Silencing: games keep working. Disabling: the game page and its in-game tools go away.",
+        "es": "Si lo silencias, los juegos siguen funcionando. Si lo desactivas, desaparecen la página de juegos y sus herramientas."
+      },
+      "default": "silence",
+      "sources": [
+        "https://sysapps.bayton.org/devices/301"
+      ]
+    },
+    {
+      "package": "com.heytap.music",
+      "brands": [
+        "oplus"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Music (HeyTap)",
+        "es": "Música (HeyTap)"
+      },
+      "what": {
+        "en": "The brand's music player. It can send suggestions and offers.",
+        "es": "El reproductor de música de la marca. Puede enviar sugerencias y ofertas."
+      },
+      "breaks": {
+        "en": "Silencing: music still plays. Disabling: you need another music app.",
+        "es": "Si lo silencias, la música sigue sonando. Si lo desactivas, necesitarás otra app de música."
+      },
+      "default": "silence",
+      "sources": [
+        "https://sysapps.bayton.org/devices/301"
+      ]
+    },
+    {
+      "package": "com.coloros.video",
+      "brands": [
+        "oplus"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Videos (ColorOS)",
+        "es": "Vídeos (ColorOS)"
+      },
+      "what": {
+        "en": "The brand's video player. It can send suggested videos.",
+        "es": "El reproductor de vídeo de la marca. Puede enviar vídeos sugeridos."
+      },
+      "breaks": {
+        "en": "Silencing: videos still play. Disabling: open videos with Photos or another player.",
+        "es": "Si lo silencias, los vídeos se siguen viendo. Si lo desactivas, ábrelos con Fotos u otro reproductor."
+      },
+      "default": "silence",
+      "sources": [
+        "profiles/oneplus/oneplus-cph2487.json",
+        "https://sysapps.bayton.org/devices/301"
+      ]
+    },
+    {
+      "package": "com.glance.lockscreenM",
+      "brands": [
+        "motorola"
+      ],
+      "kind": "ads",
+      "name": {
+        "en": "Glance lock screen",
+        "es": "Glance en la pantalla de bloqueo"
+      },
+      "what": {
+        "en": "Fills the lock screen with changing pictures, news, games and ads.",
+        "es": "Llena la pantalla de bloqueo de imágenes que cambian, noticias, juegos y anuncios."
+      },
+      "breaks": {
+        "en": "The lock screen keeps your own wallpaper. Notifications may show in a different style; you can change it back in Settings.",
+        "es": "La pantalla de bloqueo se queda con tu fondo. Los avisos pueden verse con otro estilo; se cambia en Ajustes."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/motorola/motorola-moto-g75-5g.json",
+        "https://help.motorola.com/hc/3575/16/global/en-us/CGT2004131131.html"
+      ]
+    },
+    {
+      "package": "com.motorola.smartfeed",
+      "brands": [
+        "motorola"
+      ],
+      "kind": "recommendations",
+      "name": {
+        "en": "Moto smart feed",
+        "es": "Feed inteligente de Moto"
+      },
+      "what": {
+        "en": "A page of news and suggested content next to the home screen.",
+        "es": "Una página de noticias y contenido sugerido junto a la pantalla de inicio."
+      },
+      "breaks": {
+        "en": "That feed page disappears.",
+        "es": "Desaparece esa página de noticias."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/motorola/motorola-moto-g75-5g.json"
+      ]
+    },
+    {
+      "package": "com.motorola.brapps",
+      "brands": [
+        "motorola"
+      ],
+      "kind": "store",
+      "name": {
+        "en": "Motorola app suggestions",
+        "es": "Apps sugeridas de Motorola"
+      },
+      "what": {
+        "en": "A catalog that offers to install partner apps.",
+        "es": "Un catálogo que te ofrece instalar apps de empresas asociadas."
+      },
+      "breaks": {
+        "en": "Nothing you use.",
+        "es": "Nada que uses."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/motorola/motorola-moto-g75-5g.json"
+      ]
+    },
+    {
+      "package": "com.aura.oobe.motorola",
+      "brands": [
+        "motorola"
+      ],
+      "kind": "preload_stub",
+      "name": {
+        "en": "Setup app suggestions (Aura)",
+        "es": "Apps sugeridas al configurar (Aura)"
+      },
+      "what": {
+        "en": "Offers partner apps when you set up the phone, and can install them later.",
+        "es": "Te ofrece apps de empresas asociadas al configurar el teléfono, y puede instalarlas después."
+      },
+      "breaks": {
+        "en": "Nothing you use.",
+        "es": "Nada que uses."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/motorola/motorola-moto-g75-5g.json"
+      ]
+    },
+    {
+      "package": "com.handmark.expressweather",
+      "brands": [
+        "motorola"
+      ],
+      "kind": "ads",
+      "name": {
+        "en": "Weather (1Weather)",
+        "es": "El tiempo (1Weather)"
+      },
+      "what": {
+        "en": "A preinstalled weather app that shows ads and sends notices.",
+        "es": "Una app del tiempo preinstalada que muestra anuncios y envía avisos."
+      },
+      "breaks": {
+        "en": "Silencing: the weather keeps working. Disabling: its weather widget stops.",
+        "es": "Si la silencias, el tiempo sigue funcionando. Si la desactivas, deja de funcionar su widget del tiempo."
+      },
+      "default": "silence",
+      "sources": [
+        "profiles/motorola/motorola-moto-g75-5g.json"
+      ]
+    },
+    {
+      "package": "com.inmobi.weather",
+      "brands": [
+        "motorola"
+      ],
+      "kind": "ads",
+      "name": {
+        "en": "Weather widget (InMobi)",
+        "es": "Widget del tiempo (InMobi)"
+      },
+      "what": {
+        "en": "A weather widget from an ad company.",
+        "es": "Un widget del tiempo de una empresa de publicidad."
+      },
+      "breaks": {
+        "en": "Silencing: the widget keeps working. Disabling: the widget stops.",
+        "es": "Si lo silencias, el widget sigue funcionando. Si lo desactivas, el widget deja de funcionar."
+      },
+      "default": "silence",
+      "sources": [
+        "profiles/motorola/motorola-moto-g75-5g.json"
+      ]
+    },
+    {
+      "package": "net.bat.store",
+      "brands": [
+        "transsion"
+      ],
+      "kind": "store",
+      "name": {
+        "en": "AHA Games",
+        "es": "AHA Games"
+      },
+      "what": {
+        "en": "A preinstalled game store that pushes games and offers.",
+        "es": "Una tienda de juegos preinstalada que te insiste con juegos y ofertas."
+      },
+      "breaks": {
+        "en": "Nothing you use.",
+        "es": "Nada que uses."
+      },
+      "default": "disable",
+      "sources": [
+        "https://sysapps.bayton.org/devices/261"
+      ]
+    },
+    {
+      "package": "com.transsnet.store",
+      "brands": [
+        "transsion"
+      ],
+      "kind": "store",
+      "name": {
+        "en": "Palm Store",
+        "es": "Palm Store"
+      },
+      "what": {
+        "en": "Transsion's app store. It sends app suggestions and offers.",
+        "es": "La tienda de apps de Transsion. Envía apps sugeridas y ofertas."
+      },
+      "breaks": {
+        "en": "Some brand apps stop updating from it. Google Play keeps working.",
+        "es": "Algunas apps de la marca dejan de actualizarse por ahí. Google Play sigue funcionando."
+      },
+      "default": "disable",
+      "sources": [
+        "https://sysapps.bayton.org/devices/261"
+      ]
+    },
+    {
+      "package": "com.transsion.magazineservice.xos",
+      "brands": [
+        "transsion"
+      ],
+      "kind": "recommendations",
+      "name": {
+        "en": "Lock screen magazine",
+        "es": "Revista de la pantalla de bloqueo"
+      },
+      "what": {
+        "en": "Changes the lock screen picture and adds stories and promoted content.",
+        "es": "Cambia la imagen de la pantalla de bloqueo y le añade historias y contenido promocionado."
+      },
+      "breaks": {
+        "en": "The lock screen keeps one fixed picture.",
+        "es": "La pantalla de bloqueo se queda con una imagen fija."
+      },
+      "default": "disable",
+      "sources": [
+        "https://sysapps.bayton.org/devices/31"
+      ]
+    },
+    {
+      "package": "com.transsion.cleanmanager",
+      "brands": [
+        "transsion"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Accelerate (cleaner)",
+        "es": "Acelerar (limpiador)"
+      },
+      "what": {
+        "en": "A cleaner and \"booster\" that sends warnings to clean the phone.",
+        "es": "Un limpiador y «acelerador» que envía avisos para limpiar el teléfono."
+      },
+      "breaks": {
+        "en": "Its cleaning shortcut stops working.",
+        "es": "Deja de funcionar su acceso directo de limpieza."
+      },
+      "default": "disable",
+      "sources": [
+        "https://sysapps.bayton.org/devices/262"
+      ]
+    },
+    {
+      "package": "com.talpa.hibrowser",
+      "brands": [
+        "transsion"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Hola Browser",
+        "es": "Navegador Hola"
+      },
+      "what": {
+        "en": "A preinstalled browser that sends news and offers.",
+        "es": "Un navegador preinstalado que envía noticias y ofertas."
+      },
+      "breaks": {
+        "en": "Silencing: you keep the browser without its notices. Disabling: use another browser like Chrome.",
+        "es": "Si lo silencias, sigues usando el navegador sin sus avisos. Si lo desactivas, usa otro, como Chrome."
+      },
+      "default": "silence",
+      "sources": [
+        "https://sysapps.bayton.org/devices/261"
+      ]
+    },
+    {
+      "package": "com.transsion.magicshow",
+      "brands": [
+        "transsion"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Visha Player",
+        "es": "Reproductor Visha"
+      },
+      "what": {
+        "en": "The brand's video player. It can send suggested videos.",
+        "es": "El reproductor de vídeo de la marca. Puede enviar vídeos sugeridos."
+      },
+      "breaks": {
+        "en": "Silencing: videos still play. Disabling: open videos with the Gallery or another player.",
+        "es": "Si lo silencias, los vídeos se siguen viendo. Si lo desactivas, ábrelos con la Galería u otro reproductor."
+      },
+      "default": "silence",
+      "sources": [
+        "https://sysapps.bayton.org/devices/261"
+      ]
+    },
+    {
+      "package": "com.afmobi.boomplayer",
+      "brands": [
+        "transsion"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Boomplay",
+        "es": "Boomplay"
+      },
+      "what": {
+        "en": "A preinstalled music service that sends songs, offers and subscription ads.",
+        "es": "Un servicio de música preinstalado que envía canciones, ofertas y anuncios de suscripción."
+      },
+      "breaks": {
+        "en": "Silencing: music still plays. Disabling: you need another music app.",
+        "es": "Si lo silencias, la música sigue sonando. Si lo desactivas, necesitarás otra app de música."
+      },
+      "default": "silence",
+      "sources": [
+        "https://sysapps.bayton.org/devices/262"
+      ]
+    },
+    {
+      "package": "com.hihonor.appmarket",
+      "brands": [
+        "huawei"
+      ],
+      "kind": "store",
+      "name": {
+        "en": "Honor App Market",
+        "es": "Tienda de apps de Honor"
+      },
+      "what": {
+        "en": "Honor's app store. It sends app suggestions and offers.",
+        "es": "La tienda de apps de Honor. Envía apps sugeridas y ofertas."
+      },
+      "breaks": {
+        "en": "Some Honor apps stop updating from it. Google Play keeps working.",
+        "es": "Algunas apps de Honor dejan de actualizarse por ahí. Google Play sigue funcionando."
+      },
+      "default": "disable",
+      "sources": [
+        "https://sysapps.bayton.org/devices/74"
+      ]
+    },
+    {
+      "package": "com.hihonor.gamecenter",
+      "brands": [
+        "huawei"
+      ],
+      "kind": "store",
+      "name": {
+        "en": "Honor Game Center",
+        "es": "Centro de juegos de Honor"
+      },
+      "what": {
+        "en": "Honor's game store with game suggestions.",
+        "es": "La tienda de juegos de Honor, con juegos sugeridos."
+      },
+      "breaks": {
+        "en": "Games you have keep working; you can't download new ones from it.",
+        "es": "Los juegos que ya tienes siguen funcionando; no podrás descargar otros desde ahí."
+      },
+      "default": "disable",
+      "sources": [
+        "https://sysapps.bayton.org/devices/74"
+      ]
+    },
+    {
+      "package": "com.hihonor.magazine",
+      "brands": [
+        "huawei"
+      ],
+      "kind": "recommendations",
+      "name": {
+        "en": "Magazine unlock",
+        "es": "Revista de desbloqueo"
+      },
+      "what": {
+        "en": "Changes the lock screen picture and adds stories and promoted content.",
+        "es": "Cambia la imagen de la pantalla de bloqueo y le añade historias y contenido promocionado."
+      },
+      "breaks": {
+        "en": "The lock screen keeps one fixed picture.",
+        "es": "La pantalla de bloqueo se queda con una imagen fija."
+      },
+      "default": "disable",
+      "sources": [
+        "https://sysapps.bayton.org/devices/74"
+      ]
+    },
+    {
+      "package": "com.hihonor.tips",
+      "brands": [
+        "huawei"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Honor Tips",
+        "es": "Consejos de Honor"
+      },
+      "what": {
+        "en": "Sends tips and feature cards as notifications.",
+        "es": "Envía consejos y tarjetas de funciones como avisos."
+      },
+      "breaks": {
+        "en": "The Tips app.",
+        "es": "La app Consejos."
+      },
+      "default": "disable",
+      "sources": [
+        "https://sysapps.bayton.org/devices/74"
+      ]
+    },
+    {
+      "package": "com.hihonor.android.thememanager",
+      "brands": [
+        "huawei"
+      ],
+      "kind": "store",
+      "name": {
+        "en": "Honor Themes",
+        "es": "Temas de Honor"
+      },
+      "what": {
+        "en": "Honor's theme and wallpaper store. It sends offers for paid themes.",
+        "es": "La tienda de temas y fondos de Honor. Envía ofertas de temas de pago."
+      },
+      "breaks": {
+        "en": "Silencing: you keep your theme. Disabling: changing theme or wallpaper may stop working.",
+        "es": "Si la silencias, conservas tu tema. Si la desactivas, cambiar el tema o el fondo puede dejar de funcionar."
+      },
+      "default": "silence",
+      "sources": [
+        "https://sysapps.bayton.org/devices/74"
+      ]
+    },
+    {
+      "package": "com.hihonor.hnvideoplayer",
+      "brands": [
+        "huawei"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Honor Video",
+        "es": "Vídeos de Honor"
+      },
+      "what": {
+        "en": "Honor's video player. It can send suggested videos.",
+        "es": "El reproductor de vídeo de Honor. Puede enviar vídeos sugeridos."
+      },
+      "breaks": {
+        "en": "Silencing: videos still play. Disabling: open videos with the Gallery or another player.",
+        "es": "Si lo silencias, los vídeos se siguen viendo. Si lo desactivas, ábrelos con la Galería u otro reproductor."
+      },
+      "default": "silence",
+      "sources": [
+        "https://sysapps.bayton.org/devices/74"
+      ]
+    },
+    {
+      "package": "com.hihonor.hnmusicplayer",
+      "brands": [
+        "huawei"
+      ],
+      "kind": "notification_spam",
+      "name": {
+        "en": "Honor Music",
+        "es": "Música de Honor"
+      },
+      "what": {
+        "en": "Honor's music player. It can send suggestions and offers.",
+        "es": "El reproductor de música de Honor. Puede enviar sugerencias y ofertas."
+      },
+      "breaks": {
+        "en": "Silencing: music still plays. Disabling: you need another music app.",
+        "es": "Si lo silencias, la música sigue sonando. Si lo desactivas, necesitarás otra app de música."
+      },
+      "default": "silence",
+      "sources": [
+        "https://sysapps.bayton.org/devices/74"
+      ]
+    },
+    {
+      "package": "com.bbk.theme",
+      "brands": [
+        "vivo"
+      ],
+      "kind": "store",
+      "name": {
+        "en": "vivo Themes",
+        "es": "Temas de vivo"
+      },
+      "what": {
+        "en": "vivo's theme and wallpaper store. It sends offers for paid themes.",
+        "es": "La tienda de temas y fondos de vivo. Envía ofertas de temas de pago."
+      },
+      "breaks": {
+        "en": "Silencing: you keep your theme. Disabling: changing theme or wallpaper may stop working.",
+        "es": "Si la silencias, conservas tu tema. Si la desactivas, cambiar el tema o el fondo puede dejar de funcionar."
+      },
+      "default": "silence",
+      "sources": [
+        "https://sysapps.bayton.org/devices/3853"
+      ]
+    },
+    {
+      "package": "com.facebook.appmanager",
+      "brands": [
+        "any"
+      ],
+      "kind": "preload_stub",
+      "name": {
+        "en": "Meta App Manager",
+        "es": "Administrador de apps de Meta"
+      },
+      "what": {
+        "en": "Hidden Facebook part that installs and updates Meta apps, even if you never asked for them.",
+        "es": "Parte oculta de Facebook que instala y actualiza apps de Meta, aunque nunca las hayas pedido."
+      },
+      "breaks": {
+        "en": "If you use Facebook, Instagram or WhatsApp, they keep working and update from Google Play.",
+        "es": "Si usas Facebook, Instagram o WhatsApp, siguen funcionando y se actualizan desde Google Play."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/motorola/motorola-moto-g75-5g.json",
+        "https://sysapps.bayton.org/devices/261",
+        "https://sysapps.bayton.org/devices/3853"
+      ]
+    },
+    {
+      "package": "com.facebook.services",
+      "brands": [
+        "any"
+      ],
+      "kind": "preload_stub",
+      "name": {
+        "en": "Meta Services",
+        "es": "Servicios de Meta"
+      },
+      "what": {
+        "en": "Hidden Facebook part that runs in the background, even without the Facebook app.",
+        "es": "Parte oculta de Facebook que funciona en segundo plano, incluso sin la app de Facebook."
+      },
+      "breaks": {
+        "en": "If you use Facebook or Instagram, they keep working; some background extras may stop.",
+        "es": "Si usas Facebook o Instagram, siguen funcionando; puede fallar algún extra en segundo plano."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/motorola/motorola-moto-g75-5g.json",
+        "https://sysapps.bayton.org/devices/261",
+        "https://sysapps.bayton.org/devices/3853"
+      ]
+    },
+    {
+      "package": "com.facebook.system",
+      "brands": [
+        "any"
+      ],
+      "kind": "preload_stub",
+      "name": {
+        "en": "Meta App Installer",
+        "es": "Instalador de apps de Meta"
+      },
+      "what": {
+        "en": "Hidden Facebook part that can install Meta apps.",
+        "es": "Parte oculta de Facebook que puede instalar apps de Meta."
+      },
+      "breaks": {
+        "en": "Nothing you use. Facebook apps can still be installed from Google Play.",
+        "es": "Nada que uses. Las apps de Facebook se pueden seguir instalando desde Google Play."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/oneplus/oneplus-ac2003.json",
+        "https://sysapps.bayton.org/devices/261",
+        "https://sysapps.bayton.org/devices/3853"
+      ]
+    },
+    {
+      "package": "com.amazon.appmanager.mdip",
+      "brands": [
+        "any"
+      ],
+      "kind": "preload_stub",
+      "name": {
+        "en": "Amazon app installer",
+        "es": "Instalador de apps de Amazon"
+      },
+      "what": {
+        "en": "Hidden part that installs and updates Amazon apps on the phone.",
+        "es": "Parte oculta que instala y actualiza apps de Amazon en el teléfono."
+      },
+      "breaks": {
+        "en": "If you use the Amazon app, update it from Google Play instead.",
+        "es": "Si usas la app de Amazon, actualízala desde Google Play."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/motorola/motorola-moto-g75-5g.json"
+      ]
+    },
+    {
+      "package": "com.dti.amx",
+      "brands": [
+        "any"
+      ],
+      "kind": "preload_stub",
+      "name": {
+        "en": "Carrier app installer (América Movil)",
+        "es": "Instalador de apps del operador (América Móvil)"
+      },
+      "what": {
+        "en": "Installs apps chosen by the carrier (Claro, Telcel) without asking.",
+        "es": "Instala apps que elige el operador (Claro, Telcel) sin preguntarte."
+      },
+      "breaks": {
+        "en": "Nothing you use.",
+        "es": "Nada que uses."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/motorola/motorola-moto-g75-5g.json"
+      ]
+    },
+    {
+      "package": "com.dti.motorola",
+      "brands": [
+        "any"
+      ],
+      "kind": "preload_stub",
+      "name": {
+        "en": "Partner app installer (Motorola)",
+        "es": "Instalador de apps asociadas (Motorola)"
+      },
+      "what": {
+        "en": "Installs partner apps on the phone without asking.",
+        "es": "Instala apps de empresas asociadas en el teléfono sin preguntarte."
+      },
+      "breaks": {
+        "en": "Nothing you use.",
+        "es": "Nada que uses."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/motorola/motorola-moto-g75-5g.json"
+      ]
+    },
+    {
+      "package": "com.ironsource.appcloud.oobe.hutchison",
+      "brands": [
+        "any"
+      ],
+      "kind": "preload_stub",
+      "name": {
+        "en": "Setup app suggestions (ironSource)",
+        "es": "Apps sugeridas al configurar (ironSource)"
+      },
+      "what": {
+        "en": "Offers apps from an ad company when you set up the phone.",
+        "es": "Te ofrece apps de una empresa de publicidad al configurar el teléfono."
+      },
+      "breaks": {
+        "en": "Nothing you use.",
+        "es": "Nada que uses."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/motorola/motorola-moto-g75-5g.json"
+      ]
+    },
+    {
+      "package": "com.orange.aura.oobe",
+      "brands": [
+        "any"
+      ],
+      "kind": "preload_stub",
+      "name": {
+        "en": "Orange setup suggestions",
+        "es": "Apps sugeridas por Orange"
+      },
+      "what": {
+        "en": "Offers apps chosen by Orange when you set up the phone.",
+        "es": "Te ofrece apps que elige Orange al configurar el teléfono."
+      },
+      "breaks": {
+        "en": "Nothing you use.",
+        "es": "Nada que uses."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/motorola/motorola-moto-g75-5g.json"
+      ]
+    },
+    {
+      "package": "com.claroColombia.contenedor",
+      "brands": [
+        "any"
+      ],
+      "kind": "store",
+      "name": {
+        "en": "Claro apps",
+        "es": "Apps de Claro"
+      },
+      "what": {
+        "en": "A folder of apps and offers from the carrier Claro.",
+        "es": "Una carpeta de apps y ofertas del operador Claro."
+      },
+      "breaks": {
+        "en": "Claro's own app shortcuts. Your line, calls and data keep working.",
+        "es": "Los accesos directos de Claro. Tu línea, las llamadas y los datos siguen funcionando."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/motorola/motorola-moto-g75-5g.json"
+      ]
+    },
+    {
+      "package": "com.telcel.contenedor",
+      "brands": [
+        "any"
+      ],
+      "kind": "store",
+      "name": {
+        "en": "Telcel apps",
+        "es": "Apps de Telcel"
+      },
+      "what": {
+        "en": "A folder of apps and offers from the carrier Telcel.",
+        "es": "Una carpeta de apps y ofertas del operador Telcel."
+      },
+      "breaks": {
+        "en": "Telcel's own app shortcuts. Your line, calls and data keep working.",
+        "es": "Los accesos directos de Telcel. Tu línea, las llamadas y los datos siguen funcionando."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/motorola/motorola-moto-g75-5g.json"
+      ]
+    },
+    {
+      "package": "com.customermobile.preload.vzw",
+      "brands": [
+        "any"
+      ],
+      "kind": "preload_stub",
+      "name": {
+        "en": "Verizon app installer",
+        "es": "Instalador de apps de Verizon"
+      },
+      "what": {
+        "en": "Installs apps chosen by Verizon when you set up the phone.",
+        "es": "Instala apps que elige Verizon al configurar el teléfono."
+      },
+      "breaks": {
+        "en": "Nothing you use. Your line keeps working.",
+        "es": "Nada que uses. Tu línea sigue funcionando."
+      },
+      "default": "disable",
+      "sources": [
+        "profiles/google/pixel-6-pro.json"
+      ]
+    },
+    {
+      "package": "com.opera.branding.news",
+      "brands": [
+        "any"
+      ],
+      "kind": "preload_stub",
+      "name": {
+        "en": "Opera News setup",
+        "es": "Configuración de Opera News"
+      },
+      "what": {
+        "en": "A hidden part that sets up the Opera news feed on the phone.",
+        "es": "Una parte oculta que prepara las noticias de Opera en el teléfono."
+      },
+      "breaks": {
+        "en": "Nothing you use.",
+        "es": "Nada que uses."
+      },
+      "default": "disable",
+      "sources": [
+        "https://sysapps.bayton.org/devices/262"
+      ]
+    }
+  ],
+  "guides": [
+    {
+      "brand": "xiaomi",
+      "title": {
+        "en": "Turn off ads on Xiaomi, Redmi and POCO",
+        "es": "Quitar los anuncios en Xiaomi, Redmi y POCO"
+      },
+      "steps": {
+        "en": [
+          "Open Settings > Passwords & security (on some models: Fingerprints, face data & screen lock) > Authorization & revocation.",
+          "Switch off \"msa\" and tap \"Revoke\". If it does not let you, wait about 10 seconds and try again.",
+          "Go back to Settings > Privacy > Ad services and switch off \"Personalized ad recommendations\".",
+          "In each Xiaomi app that shows ads (Security, Downloads, File Manager, Themes, Music, Mi Video, Mi Browser, GetApps), open its settings and switch off \"Receive recommendations\" or \"Recommendations\".",
+          "The exact names may differ by MIUI or HyperOS version. Some apps (like Mi Video) turn recommendations back on after a while; check again if ads return."
+        ],
+        "es": [
+          "Abre Ajustes > Contraseñas y seguridad (en algunos modelos: Huellas, datos faciales y bloqueo de pantalla) > Autorización y revocación.",
+          "Desactiva «msa» y toca «Revocar». Si no te deja, espera unos 10 segundos y vuelve a intentarlo.",
+          "Vuelve a Ajustes > Privacidad > Servicios de anuncios y desactiva «Recomendaciones de anuncios personalizadas».",
+          "En cada app de Xiaomi que muestre anuncios (Seguridad, Descargas, Administrador de archivos, Temas, Música, Mi Video, Navegador Mi, GetApps), abre sus ajustes y desactiva «Recibir recomendaciones» o «Recomendaciones».",
+          "Los nombres exactos pueden cambiar según la versión de MIUI o HyperOS. Algunas apps (como Mi Video) vuelven a activar las recomendaciones pasado un tiempo; revísalo si vuelven los anuncios."
+        ]
+      },
+      "open": [
+        {
+          "package": "com.miui.msa.global",
+          "screen": "app"
+        },
+        {
+          "package": "com.xiaomi.mipicks",
+          "screen": "notifications"
+        },
+        {
+          "package": "com.miui.videoplayer",
+          "screen": "notifications"
+        }
+      ],
+      "sources": [
+        "https://www.croma.com/unboxed/turn-off-ads-on-your-xiaomi-redmi-phones-running-hyperos",
+        "https://www.notebookcheck.net/How-to-turn-off-ads-on-Xiaomi-phones-quickly.1227806.0.html",
+        "https://www.gizmochina.com/2026/02/17/how-to-turn-off-ads-in-xiaomis-hyperos-system-apps/",
+        "https://www.xatakandroid.com/tutoriales/notificaciones-no-deseadas-inundaban-mi-xiaomi-asi-acabe-ellas-publicidad"
+      ]
+    },
+    {
+      "brand": "samsung",
+      "title": {
+        "en": "Turn off ads and suggestions on Samsung",
+        "es": "Quitar anuncios y sugerencias en Samsung"
+      },
+      "steps": {
+        "en": [
+          "Samsung Free: touch and hold an empty spot on the home screen, swipe right to the left-most page and switch off the toggle at the top.",
+          "Customization Service: open Settings > Privacy > Samsung > Customization Service and switch it off. On One UI 7 and later it may be under Settings > Samsung account > Privacy and security.",
+          "In your Samsung account, under the customization or ads options, switch off personalized ads.",
+          "For any Samsung app that sends offers (Galaxy Store, Tips, Galaxy Themes), open Settings > Notifications (or Apps > the app > Notifications) and switch them off.",
+          "The exact names may differ by One UI version."
+        ],
+        "es": [
+          "Samsung Free: mantén pulsado un espacio vacío de la pantalla de inicio, desliza a la derecha hasta la primera página y desactiva el interruptor de arriba.",
+          "Servicio de personalización: abre Ajustes > Privacidad > Samsung > Servicio de personalización y desactívalo. En One UI 7 o posterior puede estar en Ajustes > Cuenta Samsung > Privacidad y seguridad.",
+          "En tu cuenta Samsung, en las opciones de personalización o de anuncios, desactiva los anuncios personalizados.",
+          "Para cada app de Samsung que envíe ofertas (Galaxy Store, Consejos, Galaxy Themes), abre Ajustes > Notificaciones (o Aplicaciones > la app > Notificaciones) y desactívalas.",
+          "Los nombres exactos pueden cambiar según la versión de One UI."
+        ]
+      },
+      "open": [
+        {
+          "package": "com.samsung.android.app.spage",
+          "screen": "app"
+        },
+        {
+          "package": "com.sec.android.app.samsungapps",
+          "screen": "notifications"
+        },
+        {
+          "package": "com.samsung.android.app.tips",
+          "screen": "notifications"
+        }
+      ],
+      "sources": [
+        "https://www.samsung.com/au/support/apps-services/disable-samsung-free",
+        "https://www.ctrl.blog/entry/samsung-oneui-customization-service/",
+        "https://www.samsung.com/us/account/customization-service"
+      ]
+    },
+    {
+      "brand": "oplus",
+      "title": {
+        "en": "Turn off recommendations on Oppo, Realme and OnePlus",
+        "es": "Quitar las recomendaciones en Oppo, Realme y OnePlus"
+      },
+      "steps": {
+        "en": [
+          "Open Settings > Additional settings and switch off \"Get recommendations\".",
+          "On realme UI 3.0 the switch is in Settings > System settings > Get recommendations.",
+          "If App Market or Theme Store still send offers, open Settings > Apps > the app > Notifications and switch them off.",
+          "The exact names may differ by ColorOS, realme UI or OxygenOS version."
+        ],
+        "es": [
+          "Abre Ajustes > Ajustes adicionales y desactiva «Obtener recomendaciones».",
+          "En realme UI 3.0 el interruptor está en Ajustes > Ajustes del sistema > Obtener recomendaciones.",
+          "Si App Market o la tienda de temas siguen enviando ofertas, abre Ajustes > Aplicaciones > la app > Notificaciones y desactívalas.",
+          "Los nombres exactos pueden cambiar según la versión de ColorOS, realme UI u OxygenOS."
+        ]
+      },
+      "open": [
+        {
+          "package": "com.heytap.market",
+          "screen": "notifications"
+        },
+        {
+          "package": "com.heytap.themestore",
+          "screen": "notifications"
+        }
+      ],
+      "sources": [
+        "https://realme.com/in/support/kw/doc/2059686",
+        "https://www.realme.com/np/support/kw/doc/2020792"
+      ]
+    },
+    {
+      "brand": "motorola",
+      "title": {
+        "en": "Turn off Glance on Motorola",
+        "es": "Quitar Glance en Motorola"
+      },
+      "steps": {
+        "en": [
+          "Open Settings > Home & lock screen > Lock screen > Glance and switch it off.",
+          "On older phones the path is Settings > Display > Lock screen > Glance.",
+          "If lock screen notifications now look different, choose the notification style again in the lock screen settings.",
+          "Glance is not on every phone or in every country. The exact names may differ by version."
+        ],
+        "es": [
+          "Abre Ajustes > Pantalla de inicio y de bloqueo > Pantalla de bloqueo > Glance y desactívalo.",
+          "En teléfonos más antiguos la ruta es Ajustes > Pantalla > Pantalla de bloqueo > Glance.",
+          "Si los avisos de la pantalla de bloqueo se ven distinto, vuelve a elegir el estilo de notificaciones en los ajustes de la pantalla de bloqueo.",
+          "Glance no está en todos los teléfonos ni en todos los países. Los nombres exactos pueden cambiar según la versión."
+        ]
+      },
+      "open": [
+        {
+          "package": "com.glance.lockscreenM",
+          "screen": "app"
+        }
+      ],
+      "sources": [
+        "https://help.motorola.com/hc/3575/16/global/en-us/CGT2004131131.html"
+      ]
+    },
+    {
+      "brand": "transsion",
+      "title": {
+        "en": "Turn off ads on Tecno, Infinix and itel",
+        "es": "Quitar los anuncios en Tecno, Infinix e itel"
+      },
+      "steps": {
+        "en": [
+          "Touch and hold an empty spot on the home screen, open \"Other settings\" and switch off \"Application recommendation\".",
+          "In the app list, tap the three dots at the top right and choose \"Hide Instant Games\" and \"Hide Game Center\" if you see them.",
+          "Tecno (HiOS): in Settings > Display & Designs switch off \"News Headlines\"; in Settings > Intelligence switch off \"Hot Search\".",
+          "For apps that still send offers (Palm Store, AHA Games, the browser), open Settings > Apps & notifications > the app > Notifications and switch them off.",
+          "The exact names may differ by HiOS, XOS or itel OS version."
+        ],
+        "es": [
+          "Mantén pulsado un espacio vacío de la pantalla de inicio, abre «Otros ajustes» y desactiva «Recomendación de aplicaciones».",
+          "En la lista de apps, toca los tres puntos de arriba a la derecha y elige «Ocultar juegos instantáneos» y «Ocultar centro de juegos» si aparecen.",
+          "Tecno (HiOS): en Ajustes > Pantalla y diseños desactiva «Titulares de noticias»; en Ajustes > Inteligencia desactiva «Búsqueda popular».",
+          "Para las apps que siguen enviando ofertas (Palm Store, AHA Games, el navegador), abre Ajustes > Aplicaciones y notificaciones > la app > Notificaciones y desactívalas.",
+          "Los nombres exactos pueden cambiar según la versión de HiOS, XOS o itel OS."
+        ]
+      },
+      "open": [
+        {
+          "package": "com.transsnet.store",
+          "screen": "notifications"
+        },
+        {
+          "package": "net.bat.store",
+          "screen": "notifications"
+        }
+      ],
+      "sources": [
+        "https://techpoint.africa/insight/tecno-ads-hios/",
+        "https://www.vcgamers.com/news/en/how-to-remove-ads-on-infinix-cellphone",
+        "https://asetena.com/how-to-block-ads-on-infinix-tecno-android-phones"
+      ]
+    }
+  ]
+}
