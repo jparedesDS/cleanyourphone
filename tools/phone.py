@@ -322,8 +322,12 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     battery = probe["battery"]
     print(f"Battery ..... {battery.get('level', '?')}%")
 
-    folder, meta = adb.latest_backup(serial)
-    print(f"Backup ...... {folder if folder else 'none (run: python tools/phone.py backup)'}")
+    try:
+        folder, meta = adb.latest_backup(serial)
+        print(f"Backup ...... {folder if folder else 'none (run: python tools/phone.py backup)'}")
+    except adb.UnknownDeviceError:
+        folder, meta = None, None
+        print("Backup ...... unknown (cannot identify this phone over Wi-Fi; connect by USB once)")
 
     profile_error = ""
     try:
@@ -764,8 +768,11 @@ def _restore_backup_dns(serial: str, meta: Dict[str, Any]) -> None:
     if isinstance(dns, dict):
         mode, specifier = extra.apply_dns(serial, dns)
         print(f"DNS restored to mode={mode}" + (f" specifier={specifier}" if specifier else ""))
-    else:
+        return
+    try:
         extra.restore_dns(serial)
+    except adb.UnknownDeviceError:
+        print("This backup has no Private DNS state and the DNS record cannot be read; leaving Private DNS alone.")
 
 
 def _restore_from_backup(
@@ -809,9 +816,19 @@ def _restore_from_backup(
         print("Dry run. Review the list, then re-run with --yes to enable these packages.")
         return 0
 
-    applied = load_applied(serial)
+    try:
+        applied: Optional[Dict[str, Any]] = load_applied(serial)
+    except adb.UnknownDeviceError:
+        applied = None
+        print(
+            "Notice: this phone cannot be identified over Wi-Fi, so the re-enabled packages are not "
+            "recorded in the undo journal. The phone itself is restored."
+        )
     for package in candidates:
-        enable_one(serial, package, applied)
+        if applied is None:
+            enable_one(serial, package, {}, record=False)
+        else:
+            enable_one(serial, package, applied)
     still_disabled = sorted(package for package in candidates if package in adb.package_set(serial, "-d"))
     if still_disabled:
         ui.die(

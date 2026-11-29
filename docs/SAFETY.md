@@ -125,7 +125,8 @@ It records every package it disables in `~/.cleanyourphone/applied.json`, per ph
 the Private DNS record (`changes.json`) and the backup lookup are keyed by a hash of the phone's
 serial number, not by the USB or Wi-Fi connection name, so they are found again after reconnecting
 and the state files hold no raw serial number. Records from older versions are moved over on first
-use. `python tools/phone.py restore` re-enables exactly those packages and restores the Private DNS
+use, except those saved under a Wi-Fi address, which another phone may have had; for those use
+`restore --from-backup`. `python tools/phone.py restore` re-enables exactly those packages and restores the Private DNS
 value recorded before the change.
 
 `disabled.txt` in the backup is the phone's pre-session disabled list. It is **not** the change log:

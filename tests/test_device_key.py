@@ -10,8 +10,10 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -24,6 +26,7 @@ import test_simulation as sim  # noqa: E402
 USB = "ABC123"
 WIFI_IP = "192.168.1.5:40001"
 WIFI_MDNS = "adb-ABC123-x1y2z3._adb-tls-connect._tcp"
+OLD_MDNS = "adb-ABC123-old999._adb-tls-connect._tcp"
 BUILD = "BP2A.250705.008"
 FINGERPRINT = "google/shiba/shiba:16/BP2A.250705.008/1234567:user/release-keys"
 WELLBEING = "com.google.android.apps.wellbeing"
@@ -113,7 +116,7 @@ class StableKeyTests(unittest.TestCase):
                 {
                     "devices": {
                         USB: {"packages": {WELLBEING: {"why": "usb"}}},
-                        WIFI_IP: {"packages": {FEEDBACK: {"why": "wifi"}}},
+                        OLD_MDNS: {"packages": {FEEDBACK: {"why": "wifi"}}},
                         stable(USB): {"packages": {MUSIC: {"why": "stable"}, WELLBEING: {"why": "kept"}}},
                     }
                 },
@@ -122,6 +125,45 @@ class StableKeyTests(unittest.TestCase):
             self.assertEqual(set(packages), {WELLBEING, FEEDBACK, MUSIC})
             self.assertEqual(packages[WELLBEING]["why"], "kept")
             self.assertEqual(list(devices_in(adb.APPLIED_PATH)), [stable(USB)])
+
+    def test_ip_port_journal_is_never_moved_to_another_phone(self):
+        phone_b = pixel(serial=WIFI_IP, serialno="BBB999")
+        journal_a = {"packages": {WELLBEING: {"why": "phone A over Wi-Fi"}}}
+        with sim.simulated(phone_b, backup=False):
+            adb.write_json(adb.APPLIED_PATH, {"devices": {WIFI_IP: journal_a}})
+            self.assertEqual(adb.load_applied(WIFI_IP)["packages"], {})
+            self.assertEqual(devices_in(adb.APPLIED_PATH), {WIFI_IP: journal_a})
+            phone_b.serial = USB_B = "BBB999"
+            self.assertEqual(adb.load_applied(USB_B)["packages"], {})
+            self.assertEqual(devices_in(adb.APPLIED_PATH)[WIFI_IP], journal_a)
+
+    def test_mdns_journal_of_another_serial_is_not_moved(self):
+        device = pixel(serial=WIFI_IP)
+        other = "adb-OTHER9-q1w2e3._adb-tls-connect._tcp"
+        entry = {"packages": {WELLBEING: {"why": "other phone"}}}
+        with sim.simulated(device, backup=False):
+            adb.write_json(adb.APPLIED_PATH, {"devices": {other: entry}})
+            self.assertEqual(adb.load_applied(WIFI_IP)["packages"], {})
+            self.assertEqual(devices_in(adb.APPLIED_PATH), {other: entry})
+
+    def test_mdns_journal_is_not_moved_when_the_phone_reports_no_serial(self):
+        device = pixel(serial=WIFI_MDNS, serialno="")
+        entry = {"packages": {WELLBEING: {"why": "old session"}}}
+        with sim.simulated(device, backup=False):
+            adb.write_json(adb.APPLIED_PATH, {"devices": {OLD_MDNS: entry}})
+            self.assertEqual(adb.load_applied(WIFI_MDNS)["packages"], {})
+            self.assertEqual(devices_in(adb.APPLIED_PATH), {OLD_MDNS: entry})
+
+    def test_non_object_stable_entry_is_corrupt(self):
+        device = pixel(serial=WIFI_IP)
+        with sim.simulated(device, backup=False):
+            adb.write_json(
+                adb.APPLIED_PATH,
+                {"devices": {USB: {"packages": {WELLBEING: {}}}, stable(USB): "garbage"}},
+            )
+            with self.assertRaises(adb.StateError):
+                adb.load_applied(WIFI_IP)
+            self.assertIn(USB, devices_in(adb.APPLIED_PATH))
 
     def test_old_dns_record_migrates(self):
         device = pixel(serial=WIFI_MDNS)
@@ -196,6 +238,21 @@ class IdentifyPhoneTests(unittest.TestCase):
             self.assertEqual(device.disabled, set())
             self.assertFalse(adb.APPLIED_PATH.exists())
 
+    def test_generic_serialno_is_not_an_identity(self):
+        for generic in ("0123456789ABCDEF", "0123456789abcdef", "000000", "unknown", ""):
+            with self.subTest(serialno=generic):
+                device = pixel(serial=WIFI_IP, serialno=generic)
+                with sim.simulated(device, backup=False):
+                    with self.assertRaises(adb.AdbError):
+                        adb.device_key(WIFI_IP)
+                device = pixel(serial=WIFI_MDNS, serialno=generic)
+                with sim.simulated(device, backup=False):
+                    self.assertEqual(adb.device_key(WIFI_MDNS), stable(USB))
+        device = pixel(serial="adb-0123456789ABCDEF-x1y2z3._adb-tls-connect._tcp", serialno="0123456789ABCDEF")
+        with sim.simulated(device, backup=False):
+            with self.assertRaises(adb.AdbError):
+                adb.device_key(device.serial)
+
     def test_key_is_cached_per_transport(self):
         device = pixel(serial=WIFI_IP)
         with sim.simulated(device, backup=False):
@@ -242,6 +299,72 @@ class BackupLookupTests(unittest.TestCase):
             meta["device_key"] = stable("OTHER9")
             meta_path.write_text(json.dumps(meta), encoding="utf-8")
             self.assertEqual(adb.latest_backup(WIFI_IP), (None, None))
+
+
+class UnidentifiedPhoneTests(unittest.TestCase):
+    """IP:port and no serial number: read-only and recovery commands still work, writes refuse."""
+
+    def phone(self) -> sim.FakeDevice:
+        return pixel(serial=WIFI_IP, serialno="")
+
+    def test_doctor_still_reports(self):
+        device = self.phone()
+        with sim.simulated(device):
+            code, out, err = sim.run_cli(device, "doctor")
+            self.assertEqual(code, 0, out + err)
+            self.assertIn(
+                "Backup ...... unknown (cannot identify this phone over Wi-Fi; connect by USB once)", out
+            )
+            self.assertIn("Profiles ....", out)
+            self.assertIn("Auto-apply ..", out)
+
+    def test_verify_warns_instead_of_aborting(self):
+        device = self.phone()
+        with sim.simulated(device):
+            code, out, err = sim.run_cli(device, "verify")
+            self.assertEqual(code, 0, out + err)
+            self.assertIn("Recorded changes", out)
+            self.assertIn("cannot identify", out)
+            self.assertIn("Boot completed", out)
+
+    def test_restore_from_backup_enables_without_recording(self):
+        device = self.phone()
+        with sim.simulated(device):
+            device.enabled.discard(WELLBEING)
+            device.disabled.add(WELLBEING)
+            backup = adb.BACKUP_DIR / "2026-10-30T00-00-00"
+            code, out, err = sim.run_cli(device, "restore", "--from-backup", str(backup), "--yes")
+            self.assertEqual(code, 0, out + err)
+            self.assertNotIn(WELLBEING, device.disabled)
+            self.assertIn("not recorded", out)
+            self.assertFalse(adb.APPLIED_PATH.exists())
+            self.assertFalse(adb.CHANGES_PATH.exists())
+
+    def test_writes_still_refuse(self):
+        device = self.phone()
+        with sim.simulated(device, backup=False):
+            code, out, err = sim.run_cli(device, "backup")
+            self.assertEqual(code, 2)
+            self.assertIn("cannot identify", err)
+            self.assertFalse(adb.BACKUP_DIR.exists())
+            code, out, err = sim.run_cli(device, "dns", "set", "adguard")
+            self.assertEqual(code, 2)
+            self.assertIn("cannot identify", err)
+            self.assertEqual(device.settings["private_dns_mode"], "off")
+            self.assertFalse(adb.CHANGES_PATH.exists())
+
+
+class AtomicWriteTests(unittest.TestCase):
+    def test_failed_write_keeps_the_old_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "applied.json"
+            adb.write_json(path, {"devices": {"sn-old": {"packages": {WELLBEING: {}}}}})
+            before = path.read_text(encoding="utf-8")
+            with mock.patch.object(adb.os, "replace", side_effect=OSError("disk full")):
+                with self.assertRaises(OSError):
+                    adb.write_json(path, {"devices": {}})
+            self.assertEqual(path.read_text(encoding="utf-8"), before)
+            self.assertEqual([item.name for item in Path(tmp).iterdir()], ["applied.json"])
 
 
 if __name__ == "__main__":
