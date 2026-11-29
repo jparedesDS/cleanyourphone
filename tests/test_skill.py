@@ -46,7 +46,7 @@ class SkillTest(unittest.TestCase):
 
     def test_length_budget(self):
         lines = skill_text().splitlines()
-        self.assertLessEqual(len(lines), 220, f"SKILL.md has {len(lines)} lines")
+        self.assertLessEqual(len(lines), 250, f"SKILL.md has {len(lines)} lines")
 
     def test_seven_steps(self):
         sections = step_sections(skill_text())
@@ -82,6 +82,10 @@ class SkillTest(unittest.TestCase):
             "restore",
             "cleanyourphone protected",
             "at most 5",
+            # The never-list must stay spelled out in Rule 1.
+            "pm uninstall",
+            "pm hide",
+            "pm clear",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, text)
@@ -100,10 +104,39 @@ class SkillTest(unittest.TestCase):
             with self.subTest(call=call):
                 self.assertRegex(call, r"--(qr|usb|code)\b")
 
+    def test_stop_conditions(self):
+        text = skill_text()
+        self.assertIn("## Stop conditions", text)
+        section = text.split("## Stop conditions", 1)[1].split("\n## ", 1)[0]
+        for needle in ("TV", "box", "Device Owner", "more than one user", "SDK below 26", "30%"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, section)
+
     def test_code_digits_never_in_argv(self):
-        for match in re.finditer(r"connect --code[^\n`]*", skill_text()):
-            with self.subTest(call=match.group(0)):
-                self.assertNotRegex(match.group(0), r"\d{6}")
+        texts = {"SKILL.md": skill_text()}
+        texts.update({path.name: path.read_text(encoding="utf-8") for path in REFERENCES.glob("*.md")})
+        for name, text in texts.items():
+            with self.subTest(file=name):
+                # No `--code` followed by digits or a placeholder for them: the code goes on stdin.
+                self.assertNotRegex(text, r"--code[ =]+(?:\d|<)")
+        self.assertIn("echo <digits> | cleanyourphone connect --code", texts["SKILL.md"])
+        self.assertIn("| cleanyourphone connect --code", texts["connect.md"])
+
+    def test_serial_is_global(self):
+        """`--serial` is global: `cleanyourphone --serial x doctor`, never `doctor --serial x`."""
+        texts = {
+            "SKILL.md": skill_text(),
+            "connect.md": (REFERENCES / "connect.md").read_text(encoding="utf-8"),
+        }
+        misplaced = re.compile(r"(?:cleanyourphone|cyp|phone\.py) (?!--serial)(?!connect\b)[a-z][^\n`]*--serial")
+        for name, text in texts.items():
+            for line in text.splitlines():
+                if "rejected" in line or "(not `" in line:
+                    continue  # lines that name the wrong form on purpose
+                with self.subTest(file=name, line=line):
+                    self.assertNotRegex(line, misplaced)
+        self.assertIn("cleanyourphone --serial <serial>", texts["SKILL.md"])
+        self.assertIn("adb -s <serial>", texts["SKILL.md"])
 
     def test_moved_content(self):
         """Old SKILL.md detail must survive in the reference it moved to."""

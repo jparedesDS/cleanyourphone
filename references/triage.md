@@ -105,3 +105,14 @@ security and battery). If a package matches, refuse. No override.
   list written for another brand.
 - Samsung: never suggest unlocking the bootloader; Knox is permanent.
 - A userdebug/custom build (`ro.debuggable=1`) may use different package names from the retail ROM.
+- Bootloader unlocked or custom ROM (`ro.boot.verifiedbootstate` not `green`, or
+  `ro.boot.flash.locked` is `0`; `doctor` warns): warn and continue. Banking and DRM may already be
+  affected; debloating does not change that.
+- Xiaomi **Second Space** and **Dual apps** create extra Android users, so `doctor` shows more than
+  one user and you must stop (SKILL.md, Stop conditions). Say: "Your phone has a second space or
+  cloned apps. While that is on, I can't safely change apps." The person can look in Settings for
+  Second Space or Dual apps; turning them off is their own decision (it can delete what is inside
+  them) and is done in Settings, never by you. Never remove users with adb.
+- Xiaomi: a `SecurityException` on disable usually means **USB debugging (Security settings)** in
+  Developer options is off. It is a phone setting the person turns on (it may ask for a Mi account
+  and a SIM); then try the batch once more. It is not a workaround: if it still fails, stop.

@@ -12,14 +12,15 @@ Nothing is uninstalled; every change can be undone. Follow the 7 steps below in 
 ## How to talk to the person
 
 - Speak their language. If they write in Spanish, answer in Spanish ("Paso 2 de 7").
-- One question per message. Wait for the answer before the next one.
+- One question or instruction per message. Wait for the answer before the next one. Never ask again
+  for something they already told you (model, Android version, apps they use).
 - Plain words: "cable", "the phone's settings", "the app that makes calls", "the keyboard"; not
   "transport", "package", "role" or "IME". Explain what each app is before you touch it.
 - Start every step with "Step N of 7", what will happen and about how long. End it with what changed.
 - Tell them what to do on the phone **before** you run a command: they may not see your shell
   output, and it may only appear when the command ends.
-- Assume they have never used ADB. Never ask them to read an IP address, a port or a code unless a
-  fallback in `references/connect.md` needs it.
+- Assume they have never used ADB. Never ask them to read an IP address, a port or a code, except
+  the six-digit pairing code in the pairing-code fallback of Step 2.
 
 ## Rules
 
@@ -33,6 +34,7 @@ Nothing is uninstalled; every change can be undone. Follow the 7 steps below in 
 4. **Respect the roles.** Never leave the phone without a dialer, SMS app, Home app or keyboard. If
    a package holds one of those roles (`cleanyourphone roles`) and there is no confirmed
    replacement, refuse. Check again after every batch: disabling one app can move a role.
+   `cleanyourphone verify` fails when the dialer, SMS, Home or keyboard holder is not enabled.
 5. **Ask before anything they use:** banking, payments, work apps, WhatsApp, camera, gallery,
    clock/alarm, VPN, password manager, authenticator, smartwatch, eSIM, VoLTE/Wi-Fi calling,
    hotspot, accessibility, parental controls. Disable only what they say yes to.
@@ -47,6 +49,8 @@ Nothing is uninstalled; every change can be undone. Follow the 7 steps below in 
     changes, no MDM bypass, no warranty advice beyond "reversible, but your maker may see it
     differently". The CLI is local, but a hosted agent may send the model and package names to its
     provider (if that matters, use a local model or redact); never share serials, IMEI, IPs or codes.
+    The one thing the person types to you is the short-lived pairing code (Step 2 fallback): pipe it
+    to the CLI, never repeat, log or store it.
 
 ## Get ready
 
@@ -54,42 +58,52 @@ Check the CLI with `cleanyourphone --version`. It needs `0.4.0` or newer.
 
 - Not found, or older: with the person's consent run
   `python -m pip install --user --upgrade cleanyourphone` (or `pipx install cleanyourphone` when
-  `pipx` is present). If the command is still not found, `python -m cleanyourphone` is the same CLI.
-- Python missing on Windows: `winget install Python.Python.3.12`, then open a new shell. On macOS or
+  `pipx` is present). If `cleanyourphone` is still not found (the user scripts folder is often not
+  on PATH), use `python -m cleanyourphone` everywhere instead; tell the person once that it is the same.
+- Python missing on Windows: `winget install Python.Python.3.12`. The current shell may not see it:
+  use the full path winget prints, or ask the person to close and reopen their agent. On macOS or
   Linux try `python3`.
 - In a checkout of this repository (`tools/phone.py` exists), `python tools/phone.py …` is the same
   CLI with the same guards; use it wherever this skill says `cleanyourphone`.
-- More than one phone connected: ask which one **by model**, then pass `--serial <serial>` to every
-  command.
+- Prefer `cleanyourphone` over raw `adb`. When raw `adb` is not on PATH (common right after
+  installing it), use the path `cleanyourphone doctor` prints first (`ADB ......... <path>`), or set `ADB` to it.
+- More than one phone connected: ask which one **by model**. `--serial` goes **before** the
+  command: `cleanyourphone --serial <serial> doctor` (not `doctor --serial`). Raw: `adb -s <serial> …`.
 - The CLI cannot be used at all: follow `references/manual-adb.md` for every step.
 
 Reference files live in `references/`; open one only when a step sends you there. If a file is not
 on disk (the person gave you only this file), read it from
-`https://raw.githubusercontent.com/jparedesDS/cleanyourphone/main/references/<file>`.
+`https://raw.githubusercontent.com/jparedesDS/cleanyourphone/main/references/<file>`. The same goes
+for `docs/<file>`: `https://raw.githubusercontent.com/jparedesDS/cleanyourphone/main/docs/<file>`.
 
 ## Step 1 of 7 — Prepare
 
 - **Say**: "Hi! I'll guide you in 7 short steps. Nothing gets deleted, and everything can be undone.
-  First: what phone is it? The brand and model are enough (for example Samsung Galaxy A12)."
-- **Run**: `cleanyourphone --version`, fixed as in "Get ready" (ask before installing anything). Do
-  not install `adb` yet: `connect` tells you exactly what is missing.
+  First: what phone is it? The brand and model are enough (for example Samsung Galaxy A12)." After
+  they answer, once: "Honest expectation: this removes clutter and ads; battery gains are usually
+  small (0–10%). Your phone's model and app names pass through me; serials and codes are never shared."
+- **Run**: `cleanyourphone --version`. Missing or old: ask in its own message "May I install a small
+  free tool on this computer?", then "Get ready". Do not install `adb` yet: `connect` says what is missing.
 - **Done when**: you know the brand and model, and `cleanyourphone --version` prints a version.
 - **If it fails**: follow "Get ready". If Python cannot be installed, use `references/manual-adb.md`.
 
 ## Step 2 of 7 — Connect
 
-- **Say**: first ask the Android version: "Open Settings → About phone and tell me the number next
-  to Android version. If you are not sure, that's fine: we'll use a cable." Then help them turn on
-  Developer options (Settings → About phone → tap Build number seven times; brand paths are in
-  `references/connect.md`). One instruction per message.
-  - Android 11 or newer (Wi-Fi): "In Developer options, turn on Wireless debugging. Tap the words
-    'Wireless debugging' (not only the switch). Tap 'Pair device with QR code'. Tell me when the
-    camera is open." Only then run the command, and say: "A page with a square code opens on this
-    computer. Point the phone at it. If the phone asks 'Allow debugging?', tap Allow."
-  - Android 10 or older, or not sure (cable): "In Developer options, turn on USB debugging. Plug the
-    phone into the computer with its cable and unlock it. If it asks 'Allow USB debugging?', tick
-    'Always allow' and tap Allow."
-- **Run** (always with a method; give the command at least 2 minutes):
+- **Say** (one instruction per message, wait for "done" each time): first ask the Android version,
+  unless they already said it: "Open Settings → About phone and tell me the number next to Android
+  version. If you are not sure, that's fine: we'll use a cable." Then Developer options: "In About
+  phone, tap Build number seven times." Xiaomi/Redmi/POCO: tap **MIUI version** or **OS version**
+  instead; Developer options is then under **Additional settings**. Other brands: `references/connect.md`.
+  - Android 11 or newer (Wi-Fi), one message each: (1) "Open Developer options and turn on Wireless
+    debugging." (2) "Tap the words 'Wireless debugging' (not only the switch)." (3) "Tap 'Pair device
+    with QR code' and tell me when the camera is open." Only then run the command, and say: "A page
+    with a square code opens on this computer. Point the phone at it. If the phone asks 'Allow
+    debugging?', tap Allow."
+  - Android 10 or older, or not sure (cable), one message each: (1) "In Developer options, turn on
+    USB debugging." (2) "Plug the phone into the computer with a cable that carries data (some
+    cables only charge) and unlock it." (3) "If it asks what the USB is for, choose File transfer.
+    If it asks 'Allow USB debugging?', tick 'Always allow' and tap Allow."
+- **Run** (always with a method; set the shell command timeout to at least 180000 ms, 3 minutes):
   - Android 11 or newer: `cleanyourphone connect --qr`
   - Android 10 or older, or not sure: `cleanyourphone connect --usb`
   - The QR cannot be scanned: the person opens "Pair device with pairing code" and types the six
@@ -105,7 +119,8 @@ on disk (the person gave you only this file), read it from
     offer the cable.
   - `adb_missing` or `adb_too_old`: ask consent, run the install command it prints, run `connect`
     again. Too old for Wi-Fi and cannot update: `connect --usb`.
-  - `multiple_devices`: ask which phone by model, then add `--serial <serial>`.
+  - `multiple_devices`: ask which phone by model, then use `cleanyourphone --serial <serial> …`
+    for every later command (see "Get ready").
   - Anything else, including every USB message: `references/connect.md` has each one and its fix.
 
 ## Step 3 of 7 — Check
@@ -113,21 +128,20 @@ on disk (the person gave you only this file), read it from
 - **Say**: "Now I'll read some information from the phone. Nothing changes. About a minute."
 - **Run**: `cleanyourphone doctor`, then `cleanyourphone probe`.
 - **Done when**: `doctor` shows ADB and the phone, `probe` shows the model, Android version and
-  build, and no stop condition applies. Note any matching profile id from `doctor`.
+  build, and no stop condition applies. `doctor` prints the `Managed` (Device Owner or Profile
+  Owner), `Users`, SDK and `Battery` lines the stop conditions need, plus `WARNING:` lines. Note the
+  `Profiles` and `Auto-apply` lines.
 - **If it fails**: no device → back to Step 2. A stop condition → explain it in plain words and
-  stop. Android older than 8 (SDK below 26): do the backup and the safest rows only, or stop. Battery
-  below 30%: ask them to charge first (a reboot is coming). Warn but continue: bootloader unlocked
-  or custom ROM (`ro.boot.verifiedbootstate` not `green`, or `ro.boot.flash.locked` is `0`;
-  banking/DRM may already be affected), or `ro.debuggable` is `1` (package names may differ).
-  Samsung: never suggest unlocking the bootloader (Knox is permanent). Huawei/Honor without Google
-  services: many `com.google.*` packages do not exist.
+  stop. Other `WARNING:` lines (unlocked bootloader, custom ROM, debuggable build, brand quirks):
+  warn and continue; what to say is in `references/triage.md` (Brand notes).
 
 ## Step 4 of 7 — Back up
 
 - **Say**: "I'll save a copy of the phone's app list and settings on this computer, so we can put
   everything back. Your photos and messages are not touched. If your photos are not backed up
   anywhere, do that first: a phone that fails to start can, rarely, need a reset."
-- **Run**: `cleanyourphone backup`, then `cleanyourphone bench snapshot --label before`.
+- **Run**: `cleanyourphone backup`, then `cleanyourphone bench snapshot --label before`. The
+  snapshot prints `Bench snapshot written to <path>`: keep that path for Step 7.
 - **Done when**: `backup` prints its folder (tell the person where it is) and the snapshot is saved.
 - **If it fails**: no backup, no change. Fix the connection (Step 2) and run it again. Without the
   CLI use `references/manual-adb.md`.
@@ -135,59 +149,70 @@ on disk (the person gave you only this file), read it from
 ## Step 5 of 7 — Choose
 
 - **Say**: "What bothers you most: ads, battery, slowness, storage, or all of it?" Then ask only the
-  questions that matter for the apps in this phone's plan, one per message ("Do you use a
-  smartwatch with this phone?", "Do you use the Samsung browser, or only Chrome?"). Show the plan as
-  a short table (app, why, what would stop working, action) and ask: "Shall I go ahead with these?"
+  questions that matter for the apps in this phone's plan, one per message, at most about 10, in
+  plain words; group similar apps into one question ("Do you use a smartwatch with this phone?",
+  "Do you use the phone maker's own browser, or only Chrome?"). If the plan has a system or firmware
+  updater: "Keep automatic system updates (recommended), or update by hand?" Never ask the person
+  to judge a package name. Show the plan as a short table (app, why, what would stop working,
+  action) and ask: "Shall I go ahead with these?"
 - **Run**: `cleanyourphone plan --profile <profile-id>` (the id from `doctor`, or from
   `cleanyourphone profiles`), `cleanyourphone roles` and `cleanyourphone protected`. No profile, or
   only a `documented` one: `cleanyourphone list --state enabled`, then classify each package with
   `references/triage.md`.
-- **Done when**: the person approved the table. Only the `disable` rows of a `device` profile go in
-  without a per-row question; every `ask` row has an explicit yes; `never` rows are never offered.
-- **If it fails**: a package you cannot identify, or the person is unsure: keep it. Do not guess
-  from the name; see `references/triage.md`.
+- **Done when**: the person approved the table. Only the `disable` rows of a `device` profile whose
+  `tested` list includes this build (`doctor` lists it under `Auto-apply`) go in without a per-row
+  question. Every other row (`ask` rows, `documented` profiles, a `device` profile on an untested
+  build, no profile) needs an explicit yes; `never` rows are never offered.
+- **If it fails**: a package you cannot identify, or the person is unsure: keep it. Unknown means
+  keep. Do not guess from the name; see `references/triage.md`.
 
 ## Step 6 of 7 — Apply
 
 - **Say**: "I'll turn off the approved apps in small groups and check the phone after each group.
   They are turned off, not deleted. About a minute per group."
 - **Run**: at most 5 packages per batch, then verify: `cleanyourphone disable <package> [<package> ...]`
-  followed by `cleanyourphone verify`.
+  followed by `cleanyourphone verify` (it also checks the dialer, SMS, Home and keyboard holders).
 - **Done when**: every batch passed `verify` and every approved package shows as disabled. Skip a
   package that is already disabled and note it. Keep OTA/firmware updaters unless the person
-  accepts updating by hand.
+  accepted updating by hand in Step 5.
 - **If it fails**:
-  - A disable prints `SecurityException` or `Error`, or the package is not disabled: stop. Some
-    firmware refuses; there is nothing to debloat there.
+  - A disable prints `SecurityException` or `Error`, or the package is not disabled: stop. Xiaomi:
+    **USB debugging (Security settings)** is probably off; see `references/triage.md` (Brand notes).
+    Otherwise the firmware refuses; there is nothing to debloat there.
   - `verify` fails, or the dialer, SMS, Home, keyboard, notifications, mobile data, Wi-Fi, Bluetooth
     or Play Services stops working: re-enable that whole batch at once with
     `cleanyourphone enable <the batch>`, then stop and open `references/recovery.md`.
 
 ## Step 7 of 7 — Finish
 
-- **Say**: "I'll restart the phone once and check it. Then please try a few things for me." After
-  the restart ask them to: call and receive a call, send and receive an SMS, take a photo, type in a
-  text box, press Home and open the app list, pull down notifications, check an alarm, open their
-  banking app and WhatsApp (or the apps they named), turn Wi-Fi, mobile data and Bluetooth off and
-  on, and, if they use them, hotspot, NFC payment, Wi-Fi calling, smartwatch, eSIM.
+Order: restart → `verify` → the person's checks → report → close ADB last (recovery needs ADB).
+
+- **Say**: "I'll restart the phone once and check it. When it has restarted, unlock it (with the
+  screen locked I cannot reach it)." Then: "Which apps do you use every day?" After the restart give
+  the checks a few at a time: always call and receive a call, send and receive an SMS, type in a
+  text box, press Home and open the app list, pull down notifications, check an alarm, Wi-Fi and
+  mobile data off and on; then only what they use: camera, banking, WhatsApp, Bluetooth, hotspot,
+  NFC payment, Wi-Fi calling, smartwatch, eSIM.
 - **Run**: wait 15 seconds after the last change, then `adb shell sync`, `adb reboot`,
-  `adb wait-for-device`, and `adb shell getprop sys.boot_completed` until it is `1`. Then
-  `cleanyourphone verify`, `cleanyourphone bench snapshot --label after`,
-  `cleanyourphone bench compare <before.json> <after.json>` and `cleanyourphone report`. Over Wi-Fi
-  the connection drops at the restart: if `wait-for-device` does not return, ask them to turn
-  Wireless debugging on again and run `cleanyourphone connect --qr`. If they want fewer ads, offer
-  Private DNS now: `references/dns.md`.
+  `adb wait-for-device` (shell timeout 180000 ms) and `adb shell getprop sys.boot_completed` until
+  `1`, a few checks within those 3 minutes at most. `unauthorized`/`offline` → ask them to unlock it.
+  Over Wi-Fi the connection drops at the restart: if `wait-for-device` does not return, ask them to
+  turn Wireless debugging on again and run `cleanyourphone connect --qr`. Then `cleanyourphone verify`,
+  `cleanyourphone bench snapshot --label after`, `cleanyourphone bench compare <before> <after>`
+  (the two paths the snapshots printed; `cleanyourphone bench list` shows them) and
+  `cleanyourphone report`. If they want fewer ads, offer Private DNS now: `references/dns.md`.
   - Give them the report: model, Android version and build; the backup path; what was turned off
     and why (one line each); what was kept and why; DNS state; the before/after numbers ("measured
-    on this phone, approximate, not causal"); the undo command `cleanyourphone restore`, and, if
-    that record is ever lost, `cleanyourphone restore --from-backup <backup-folder>`. Battery
-    baseline, if they want it: `docs/BATTERY.md`.
-  - Close ADB with them: turn off **Wireless debugging**, turn off **USB debugging** unless they
-    want to keep it, tap **Revoke USB debugging authorisations**, unplug the cable, and check that
-    `adb devices` no longer lists the phone.
+    on this phone, approximate, not causal"); the undo command `cleanyourphone restore` (record
+    lost: `cleanyourphone restore --from-backup <backup-folder>`). Battery baseline: `docs/BATTERY.md`.
+  - Say how to undo later: "To get everything back, ask your assistant to run `cleanyourphone
+    restore`. First turn USB debugging (or Wireless debugging) on again, like today."
+  - Only after their checks pass, close ADB with them: turn off **Wireless debugging**, turn off
+    **USB debugging** unless they want to keep it, tap **Revoke USB debugging authorisations**,
+    unplug the cable, and check that `adb devices` no longer lists the phone.
 - **Done when**: `verify` passes after the restart, the person confirms their checks work, they have
-  the report and the undo command, and `adb devices` no longer lists the phone.
-- **If it fails**: anything they test fails → stop, do not disable more, follow
+  the report and the undo instructions, and `adb devices` no longer lists the phone.
+- **If it fails**: anything they test fails → keep ADB open, do not disable more, follow
   `references/recovery.md`. A package the firmware re-enabled at boot: record it, do not fight it.
 
 ## Stop conditions
@@ -196,9 +221,14 @@ Stop immediately, explain what happened in plain words, and do not improvise if:
 
 - It is not an Android phone, or it is an Android TV or box (`ro.build.characteristics` contains
   `tv` or `box`): send them to https://cleanyour.tv.
-- It is managed: `dumpsys device_policy` shows a Device Owner or Profile Owner, or cannot be read.
-  Unknown is not permission.
-- `pm list users` shows more than one user (work profile, guest, clone), or cannot be read.
+- It is managed: `doctor` shows `Managed ..... yes` (a Device Owner or Profile Owner in
+  `dumpsys device_policy`) or `unknown`. Unknown is not permission.
+- `doctor` shows more than one user (`pm list users`: work profile, guest, clone), or `unknown`.
+  Xiaomi Second Space and Dual apps count: what to say is in `references/triage.md` (Brand notes).
+  Never remove users with adb.
+- Android older than 8 (`doctor` shows SDK below 26): do the backup and only the safest `disable`
+  rows, or stop.
+- Battery below 30%: ask them to charge first (a reboot is coming), then continue.
 - ADB stays unauthorized or offline, or the phone is not connected.
 - `pm disable-user` is refused for every package.
 - The phone boot-loops, or Home, dialer, SMS, keyboard, notifications, mobile data or Wi-Fi breaks

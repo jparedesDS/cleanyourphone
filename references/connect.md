@@ -13,7 +13,8 @@ The phone is ready only when `adb devices -l` shows it as `device`. Never contin
 - Battery above 30%.
 - The person owns the phone. A work phone managed by an employer, MDM or a work profile: stop.
 - Wi-Fi: phone and computer on the same Wi-Fi network (no guest network, VPN off).
-- USB: a cable that carries data, not a charge-only cable.
+- USB: a cable that carries data, not a charge-only cable (if the phone charges but the computer
+  never sees it, try another cable). In the phone's USB notification choose **File transfer**.
 
 ## Developer options, by brand
 
@@ -46,7 +47,7 @@ words. With `--json` each line is one event `{"event", "message", "next", ...}`.
 | `connected` | Done; `adb devices` shows `device`. | Go to Step 3. |
 | `adb_missing` | No ADB on this computer. | Ask consent, run the printed install command (`install` field), then run `connect` again. |
 | `adb_too_old` | ADB older than 31.0.0; Wi-Fi pairing needs 31.0.0+. | Update with the printed command, or use `--usb`. |
-| `multiple_devices` | More than one phone is connected. | Ask the person **by model** which phone; pass `--serial <serial>` to every command after. |
+| `multiple_devices` | More than one phone is connected. | Ask the person **by model** which phone; then `cleanyourphone --serial <serial> <command>` for every command after (`--serial` goes before the command). |
 | `choose_method` | Bare `connect` in a non-interactive shell. | Ask the Android version, then run `--qr` or `--usb`. |
 | `qr` / `waiting_scan` | The page with the QR is open (or its file path was printed). | If the output says "Open this file in your browser", tell the person to open that file. |
 | `paired` | The phone accepted the pairing. | Wait; the connection follows. |
@@ -132,7 +133,7 @@ adb devices -l
 | `no devices` | Cable, File transfer mode, accept the prompt, or reopen Wireless debugging. |
 | `unauthorized` | Unlock the phone, accept **Allow USB debugging?**. If it never appears, revoke authorisations and replug. |
 | `offline` | Another cable/port, then `adb kill-server` and `adb start-server`. |
-| `more than one device` | Ask which phone by model; pass `--serial <serial>` or set `ANDROID_SERIAL`. |
+| `more than one device` | Ask which phone by model; `cleanyourphone --serial <serial> <command>`, raw `adb -s <serial> …`, or set `ANDROID_SERIAL`. |
 | `protocol fault` on `adb pair` | You used the connection port, or the dialog closed. Reopen the pairing dialog and use its port. |
 | `failed to connect` after pairing | Copy the current connection port from the main Wireless debugging screen. |
 | `Connection refused` | Turn Wireless debugging off and on, reopen the pairing dialog. |
@@ -143,6 +144,10 @@ adb devices -l
 
 The same phone can appear twice over Wi-Fi (an IP and an mDNS name). Pick one serial and use it for
 the whole session; do not switch transports in the middle.
+
+`--serial` is a global option: it goes **before** the command (`cleanyourphone --serial <serial>
+doctor`); `cleanyourphone doctor --serial <serial>` is rejected. Only `connect` also accepts it
+after the command. Raw adb lines take `adb -s <serial> …`.
 
 ## Security
 
