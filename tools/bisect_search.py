@@ -15,6 +15,9 @@ Rules:
   `applied["kept"]`. `restore` works at any point and marks a search in progress `aborted`.
 - Every write step needs a backup for this build, re-reads the role holders, changes at most five
   apps per batch and verifies after each batch. A verify failure stops with the state saved (exit 2).
+- A step is saved as `pending` (answer, target, next state) before the phone is touched and cleared
+  only when it finishes, so a killed step is resumed by running the same answer again. What is
+  undone is always re-read from the phone, never trusted from the file.
 - State: `bisect.json` next to `applied.json` (`STATE_DIR`), `{"devices": {device_key: {...}}}`.
 """
 
@@ -42,6 +45,7 @@ KINDS = ("disabled", "silenced")
 JOURNAL_SECTION = {"disabled": "packages", "silenced": "silenced"}
 BATCH = 5
 TERMINAL = ("found", "not_caused", "aborted")
+FOUND_REASON = "found by bisect"
 
 
 def state_path() -> Path:
@@ -91,20 +95,29 @@ def end_by_restore(serial: str) -> None:
     except (adb.AdbError, adb.StateError):
         return
     if entry:
-        entry["state"] = "aborted"
-        entry["ended_by"] = "restore"
-        entry["testing"] = []
-        entry["undone"] = []
+        entry.update(state="aborted", ended_by="restore", testing=[], undone=[], pending=None)
         save_search(serial, entry)
         print("NOTE: the search for what broke was stopped; restore put everything back.")
+
+
+def _pending_answer(entry: Optional[Dict[str, Any]]) -> Optional[str]:
+    pending = (entry or {}).get("pending")
+    return str(pending["answer"]) if isinstance(pending, dict) and pending.get("answer") else None
+
+
+def unfinished_message(answer: str) -> str:
+    return f"the last step did not finish; run `cleanyourphone bisect {answer}` again"
 
 
 def doctor_line(serial: str) -> Optional[str]:
     entry = in_progress(serial)
     if not entry:
         return None
+    pending = _pending_answer(entry)
+    if pending:
+        return f"in progress, but {unfinished_message(pending)} (or `cleanyourphone bisect abort`)"
     return (
-        f"in progress ({len(entry['remaining'])} change(s) still suspect, about "
+        f"in progress ({len(entry['remaining'])} change(s) still suspect, up to "
         f"{steps_left(entry)} test(s) left). Next: cleanyourphone bisect status"
     )
 
@@ -131,8 +144,15 @@ def half(remaining: List[Dict[str, str]]) -> List[Dict[str, str]]:
 
 
 def tests_for(count: int) -> int:
-    """ceil(log2(n)); a single suspect still needs one test."""
-    return max(1, math.ceil(math.log2(count))) if count > 0 else 0
+    """Worst case number of answers for `count` suspects: ceil(log2(n)) + 1, and 1 for one suspect.
+
+    The extra test is the last suspect tested alone (it may be the culprit, or nothing may be).
+    """
+    if count <= 0:
+        return 0
+    if count == 1:
+        return 1
+    return math.ceil(math.log2(count)) + 1
 
 
 def steps_left(entry: Optional[Dict[str, Any]]) -> int:
@@ -216,10 +236,15 @@ def _what(item: Dict[str, str]) -> str:
     return "it is turned back on (it was disabled)"
 
 
+def _together(entry: Dict[str, Any]) -> List[Dict[str, str]]:
+    return list(entry.get("together") or []) if entry.get("state") == "not_caused" else []
+
+
 def view(entry: Optional[Dict[str, Any]], names: Names) -> Dict[str, Any]:
-    """The shared JSON shape for `bisect <sub> --json`."""
+    """The shared JSON shape for `bisect <sub> --json` (plus `pending` and `together`)."""
     if not entry:
-        return {"state": "idle", "testing": [], "remaining": 0, "steps_left": 0, "culprit": None}
+        return {"state": "idle", "testing": [], "remaining": 0, "steps_left": 0, "culprit": None,
+                "pending": None, "together": []}
     state = entry["state"]
     culprit = entry.get("culprit") if state == "found" else None
     return {
@@ -230,6 +255,8 @@ def view(entry: Optional[Dict[str, Any]], names: Names) -> Dict[str, Any]:
         "steps_left": steps_left(entry),
         "culprit": {"kind": culprit["kind"], "package": culprit["package"], "name": names(culprit["package"])}
         if culprit else None,
+        "pending": _pending_answer(entry) if state == "testing" else None,
+        "together": [{"kind": i["kind"], "package": i["package"]} for i in _together(entry)],
     }
 
 
@@ -250,6 +277,18 @@ def describe(entry: Optional[Dict[str, Any]], names: Names) -> str:
             "on its own; it is noted as kept (\"found by bisect\")."
         )
     if state == "not_caused":
+        together = _together(entry)
+        if together:
+            lines = [
+                "Undoing these apps together made it work, but no single one did; they may work together:",
+            ]
+            lines += [f"  - {_label(item, names)}" for item in together]
+            lines += [
+                "Every change is back in place. To keep them all on, run:",
+                "  cleanyourphone enable <package>   (for a turned-off app)",
+                "  cleanyourphone unsilence <package>   (for silenced notifications)",
+            ]
+            return "\n".join(lines)
         return (
             "The problem is not caused by the changes CleanYourPhone made: it still happened with all\n"
             "of them undone. Every change is back in place. Look for another cause (an update, a\n"
@@ -259,9 +298,17 @@ def describe(entry: Optional[Dict[str, Any]], names: Names) -> str:
         if entry.get("ended_by") == "restore":
             return "The search was stopped: `restore` put everything back as before the cleanup."
         return "The search was stopped. Every change is back in place, as before the search."
-    lines = [
+    lines = []
+    pending = _pending_answer(entry)
+    if pending:
+        lines += [
+            f"Warning: {unfinished_message(pending)}.",
+            "To stop instead and put everything back: cleanyourphone bisect abort",
+            "",
+        ]
+    lines += [
         f"Test {entry.get('step', 1)}. {len(entry['remaining'])} change(s) are still suspect; "
-        f"about {steps_left(entry)} test(s) left, counting this one.",
+        f"up to {steps_left(entry)} test(s) left, counting this one.",
         "For this test:",
     ]
     for item in entry["testing"]:
@@ -277,6 +324,13 @@ def describe(entry: Optional[Dict[str, Any]], names: Names) -> str:
 
 
 # --- phone changes ---------------------------------------------------------------------------
+
+
+def _found_kept(applied: Dict[str, Any], item: Dict[str, str]) -> Optional[Dict[str, Any]]:
+    record = (applied.get("kept") or {}).get(item["package"])
+    if isinstance(record, dict) and record.get("reason") == FOUND_REASON and record.get("kind") == item["kind"]:
+        return record
+    return None
 
 
 class Phone:
@@ -299,6 +353,18 @@ class Phone:
             self._alarms = silence.alarm_packages(self.serial)
         return self._alarms
 
+    def undone_now(self, items: List[Dict[str, str]]) -> List[Dict[str, str]]:
+        """Which suspects are undone on the phone right now (enabled, or notifications granted)."""
+        disabled = adb.package_set(self.serial, "-d")
+        found = []
+        for item in items:
+            if item["kind"] == "disabled":
+                if item["package"] not in disabled:
+                    found.append(item)
+            elif adb.notification_grant(self.serial, item["package"]) is True:
+                found.append(item)
+        return found
+
     def undo(self, item: Dict[str, str]) -> None:
         """Turn a suspect back on for a test; its journal entry stays."""
         package = item["package"]
@@ -309,24 +375,37 @@ class Phone:
         if adb.notification_grant(self.serial, package) is False:
             silence.unsilence_one(self.serial, package, self.applied, record=False)
 
-    def reapply(self, item: Dict[str, str], holders, ime) -> None:
-        """Make the change again, with its journal entry as the baseline."""
+    def reapply(self, item: Dict[str, str], holders, ime) -> bool:
+        """Make the change again, with its journal entry as the baseline. True when it is changed."""
         package = item["package"]
-        record = self.applied.get(JOURNAL_SECTION[item["kind"]], {}).get(package) or {}
+        section = self.applied.setdefault(JOURNAL_SECTION[item["kind"]], {})
+        kept = _found_kept(self.applied, item)
+        if package not in section and kept and isinstance(kept.get("record"), dict):
+            # A found culprit going back (abort after an unfinished `found` step): restore its entry.
+            section[package] = kept["record"]
+            self.applied["kept"].pop(package, None)
+            phone.save_applied(self.serial, self.applied)
+        record = section.get(package) or {}
         if item["kind"] == "disabled":
             phone.disable_one(
                 self.serial, package, self.meta, self.applied,
                 why=str(record.get("why", "bisect")), profile=str(record.get("profile", "")) or None,
                 holders=holders, ime=ime, never=self.never, journal_baseline=True,
             )
-            return
-        silence.silence_one(
+            return package in adb.package_set(self.serial, "-d")
+        changed = silence.silence_one(
             self.serial, package, self.meta, self.applied, why=str(record.get("why", "bisect")),
             holders=holders, ime=ime, never=self.never, alarms=self.alarms(),
         )
+        if changed:
+            return True
+        state = adb.notification_grant(self.serial, package)
+        if state is not False:
+            print(f"SKIP {package}: its notifications could not be turned off again; they stay on")
+        return state is not True
 
 
-def prune(ph: Phone, entry: Dict[str, Any]) -> None:
+def prune(ph: Phone, entry: Dict[str, Any]) -> List[Dict[str, str]]:
     """Drop suspects that are gone (uninstalled after an OTA) or no longer in the journal."""
     installed = ph.installed()
     drop = []
@@ -335,21 +414,36 @@ def prune(ph: Phone, entry: Dict[str, Any]) -> None:
         if package not in installed:
             print(f"SKIP {package}: not installed on this phone any more (an update may have removed it)")
             drop.append(item)
-        elif package not in ph.applied.get(JOURNAL_SECTION[item["kind"]], {}):
+        elif package not in ph.applied.get(JOURNAL_SECTION[item["kind"]], {}) and not _found_kept(ph.applied, item):
             print(f"SKIP {package}: no longer in the undo record (changed by hand?); leaving it as it is")
             drop.append(item)
     if drop:
-        for field in ("suspects", "remaining", "testing", "undone"):
-            entry[field] = _without(entry.get(field, []), drop)
+        for field in ("suspects", "remaining", "testing", "undone", "together"):
+            entry[field] = _without(entry.get(field) or [], drop)
+        pending = entry.get("pending")
+        if isinstance(pending, dict):
+            pending["target"] = _without(pending.get("target") or [], drop)
+            following = pending.get("next") or {}
+            for field in ("remaining", "testing", "together"):
+                following[field] = _without(following.get(field) or [], drop)
+            culprit = following.get("culprit")
+            if culprit and not _without([culprit], drop):
+                following.update(state="not_caused", culprit=None)
+                pending["target"] = []
         entry.setdefault("skipped", []).extend(drop)
+    return drop
 
 
-def reconcile(ph: Phone, entry: Dict[str, Any], target: List[Dict[str, str]]) -> None:
+def reconcile(ph: Phone, entry: Dict[str, Any], target: List[Dict[str, str]], keep_going: bool = False) -> None:
     """Make exactly `target` undone, in batches of five, verifying after each batch.
 
-    `entry["undone"]` is saved after every change, so an interrupted step leaves an exact record.
-    A failed batch puts back what it re-applied (undone again), saves, and stops with exit 2.
+    What is undone is first re-read from the phone (the file may be stale after a kill), and
+    `entry["undone"]` is saved after every change. A failed batch puts back what it re-applied
+    (undone again), saves, and stops with exit 2. With `keep_going` (abort), a re-apply that a guard
+    refuses is skipped with a message and the others go on.
     """
+    entry["undone"] = ph.undone_now(entry["suspects"])
+    save_search(ph.serial, entry)
     actions = [("undo", item) for item in _without(target, entry["undone"])]
     actions += [("reapply", item) for item in _without(entry["undone"], target)]
     batches = [actions[i : i + BATCH] for i in range(0, len(actions), BATCH)] or [[]]
@@ -362,9 +456,19 @@ def reconcile(ph: Phone, entry: Dict[str, Any], target: List[Dict[str, str]]) ->
                     ph.undo(item)
                     entry["undone"].append(item)
                 else:
-                    ph.reapply(item, holders, ime)
-                    entry["undone"] = _without(entry["undone"], [item])
-                    reapplied.append(item)
+                    try:
+                        changed = ph.reapply(item, holders, ime)
+                    except SystemExit:
+                        if not keep_going:
+                            raise
+                        print(
+                            f"SKIP {item['package']}: it could not be changed again (see the reason above) "
+                            "and stays on. To undo every change instead: cleanyourphone restore"
+                        )
+                        continue
+                    if changed:
+                        entry["undone"] = _without(entry["undone"], [item])
+                        reapplied.append(item)
                 save_search(ph.serial, entry)
             result = checks.verify_checks(ph.serial)
         except BaseException:
@@ -390,12 +494,16 @@ def _put_back(ph: Phone, entry: Dict[str, Any], reapplied: List[Dict[str, str]])
 
 
 def keep_culprit(ph: Phone, culprit: Dict[str, str]) -> None:
+    """Move the culprit from the journal to `kept`; repeating it is harmless."""
     section = ph.applied.setdefault(JOURNAL_SECTION[culprit["kind"]], {})
-    section.pop(culprit["package"], None)
+    if culprit["package"] not in section and _found_kept(ph.applied, culprit):
+        return
+    record = section.pop(culprit["package"], None)
     ph.applied.setdefault("kept", {})[culprit["package"]] = {
         "at": adb.now(),
-        "reason": "found by bisect",
+        "reason": FOUND_REASON,
         "kind": culprit["kind"],
+        "record": record,
     }
     phone.save_applied(ph.serial, ph.applied)
 
@@ -418,66 +526,102 @@ def _finish(args: argparse.Namespace, entry: Optional[Dict[str, Any]], names: Na
     return 0
 
 
+def _run_step(ph: Phone, entry: Dict[str, Any], keep_going: bool = False) -> None:
+    """Apply the saved pending step: phone first, then the journal move, then the new state."""
+    pending = entry["pending"]
+    following = pending["next"]
+    reconcile(ph, entry, pending["target"], keep_going=keep_going)
+    if pending["answer"] == "abort":
+        still = ph.undone_now(entry["suspects"])
+        if still:
+            entry["undone"] = still
+            save_search(ph.serial, entry)
+            ui.die(
+                "not everything is back in place; still on: " + ", ".join(i["package"] for i in still)
+                + ". Run `cleanyourphone bisect abort` again, or `cleanyourphone restore` to undo every change."
+            )
+    if following.get("culprit"):
+        keep_culprit(ph, following["culprit"])
+    entry.update(following)
+    entry["pending"] = None
+    save_search(ph.serial, entry)
+
+
 def cmd_start(args: argparse.Namespace) -> int:
     serial = adb.pick_serial(args.serial)
-    if in_progress(serial):
+    current = in_progress(serial)
+    resume = current is not None and _pending_answer(current) == "start"
+    if current and not resume:
+        pending = _pending_answer(current)
         ui.die(
-            "a search is already in progress on this phone. See it with `cleanyourphone bisect status`, "
-            "answer it with `bisect fixed` or `bisect still-broken`, or stop it with `bisect abort`."
+            (unfinished_message(pending) + "." if pending else "a search is already in progress on this phone.")
+            + " See it with `cleanyourphone bisect status`, answer it with `bisect fixed` or "
+            "`bisect still-broken`, or stop it with `bisect abort`."
         )
     with _quiet(args):
         ph = Phone(serial)
-        suspects = suspects_from(ph.applied, args.last_session)
-        entry: Dict[str, Any] = {
-            "state": "testing", "started_at": adb.now(), "last_session": bool(args.last_session),
-            "suspects": suspects, "remaining": list(suspects), "testing": [], "undone": [], "step": 1,
-        }
-        prune(ph, entry)
-        if not entry["suspects"]:
-            ui.die(
-                "there is nothing to check: CleanYourPhone has no recorded change on this phone"
-                + (" from the last session" if args.last_session else "") + "."
-            )
-        entry["remaining"] = list(entry["suspects"])
-        entry["testing"] = half(entry["remaining"])
-        save_search(serial, entry)
-        reconcile(ph, entry, entry["testing"])
-        save_search(serial, entry)
+        if resume:
+            entry = current
+            prune(ph, entry)
+        else:
+            suspects = suspects_from(ph.applied, args.last_session)
+            entry = {
+                "state": "testing", "started_at": adb.now(), "last_session": bool(args.last_session),
+                "suspects": suspects, "remaining": list(suspects), "testing": [], "undone": [], "step": 1,
+            }
+            prune(ph, entry)
+            if not entry["suspects"]:
+                ui.die(
+                    "there is nothing to check: CleanYourPhone has no recorded change on this phone"
+                    + (" from the last session" if args.last_session else "") + "."
+                )
+            entry["remaining"] = list(entry["suspects"])
+            entry["testing"] = half(entry["remaining"])
+            entry["pending"] = {"answer": "start", "target": entry["testing"], "next": {}}
+            save_search(serial, entry)
+        _run_step(ph, entry)
     count = len(entry["suspects"])
     return _finish(
         args, entry, ph.names,
-        f"Checking {count} change(s) CleanYourPhone made. This takes about {tests_for(count)} test(s).\n",
+        f"Checking {count} change(s) CleanYourPhone made. This takes up to {tests_for(count)} test(s).\n",
     )
 
 
 def _answer(args: argparse.Namespace, fixed: bool) -> int:
+    answer = "fixed" if fixed else "still-broken"
     serial = adb.pick_serial(args.serial)
     entry = in_progress(serial)
     if not entry:
         ui.die("no search in progress on this phone. Start one with `cleanyourphone bisect start`.")
+    pending = _pending_answer(entry)
+    if pending and pending != answer:
+        ui.die(unfinished_message(pending) + " (or `cleanyourphone bisect abort` to stop).")
     with _quiet(args):
         ph = Phone(serial)
         before = list(entry["testing"])
         prune(ph, entry)
-        if entry["remaining"] and not entry["testing"]:
-            # Every app under test is gone: this answer says nothing; test the next half instead.
-            print("NOTE: the apps in this test are no longer there; starting the next test instead.")
-            state, remaining, testing, culprit = "testing", entry["remaining"], half(entry["remaining"]), None
-        elif not entry["remaining"]:
-            state, remaining, testing, culprit = "not_caused", [], [], None
-        else:
-            if not _same(before, entry["testing"]):
-                print("NOTE: some apps in this test are no longer there; the answer applies to the rest.")
-            state, remaining, testing, culprit = advance(entry["remaining"], entry["testing"], fixed)
-        target = [culprit] if culprit else testing
-        reconcile(ph, entry, target)
-        if culprit:
-            keep_culprit(ph, culprit)
-        entry.update(state=state, remaining=remaining, testing=testing, culprit=culprit,
-                     last_answer="fixed" if fixed else "still-broken")
-        if state == "testing":
-            entry["step"] = int(entry.get("step", 1)) + 1
-        save_search(serial, entry)
+        if not pending:
+            together = list(entry.get("together") or [])
+            if entry["remaining"] and not entry["testing"]:
+                # Every app under test is gone: this answer says nothing; test the next half instead.
+                print("NOTE: the apps in this test are no longer there; starting the next test instead.")
+                state, remaining, testing, culprit = "testing", entry["remaining"], half(entry["remaining"]), None
+            elif not entry["remaining"]:
+                state, remaining, testing, culprit = "not_caused", [], [], None
+            else:
+                if not _same(before, entry["testing"]):
+                    print("NOTE: some apps in this test are no longer there; the answer applies to the rest.")
+                if fixed:
+                    together = list(entry["testing"])
+                state, remaining, testing, culprit = advance(entry["remaining"], entry["testing"], fixed)
+            following = {
+                "state": state, "remaining": remaining, "testing": testing, "culprit": culprit,
+                "together": together, "last_answer": answer,
+                "step": int(entry.get("step", 1)) + (1 if state == "testing" else 0),
+            }
+            entry["pending"] = {"answer": answer, "target": [culprit] if culprit else testing, "next": following}
+            save_search(serial, entry)
+        _run_step(ph, entry)
     return _finish(args, entry, ph.names)
 
 
@@ -511,10 +655,14 @@ def cmd_abort(args: argparse.Namespace) -> int:
         return 0
     with _quiet(args):
         ph = Phone(serial)
-        prune(ph, entry)
-        reconcile(ph, entry, [])
-        entry.update(state="aborted", ended_by="abort", testing=[], culprit=None)
+        # Abort always wins over an unfinished step: it is the way back.
+        entry["pending"] = {
+            "answer": "abort", "target": [],
+            "next": {"state": "aborted", "ended_by": "abort", "testing": [], "culprit": None},
+        }
         save_search(serial, entry)
+        prune(ph, entry)
+        _run_step(ph, entry, keep_going=True)
     return _finish(args, entry, ph.names)
 
 

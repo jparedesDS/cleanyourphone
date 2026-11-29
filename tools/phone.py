@@ -39,6 +39,8 @@ except ImportError:  # run as tools/phone.py
 
 def _bisect():
     """`bisect_search` imports this module, so it is imported on first use, not at the top."""
+    # Keep phone.py free of module-level mutable state: run as tools/phone.py, bisect_search
+    # imports a second copy of this file as `phone`, which would not share such state.
     try:  # imported as tools.phone
         from . import bisect_search
     except ImportError:  # run as tools/phone.py
