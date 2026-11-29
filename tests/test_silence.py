@@ -263,8 +263,7 @@ class RestoreTests(unittest.TestCase):
 
     def test_dry_run_lists_both(self):
         with sim.simulated(self.device, backup=False) as device:
-            device_backup = device
-            self.change(device_backup)
+            self.change(device)
             code, out, err = sim.run_cli(device, "restore", "--dry-run")
             self.assertEqual(code, 0, out + err)
             self.assertIn(f"WOULD UNSILENCE {MUSIC}", out)
@@ -317,6 +316,188 @@ class RestoreTests(unittest.TestCase):
             code, out, err = sim.run_cli(device, "restore", "--from-backup", str(folder), "--yes")
             self.assertEqual(code, 0, out + err)
             self.assertTrue(device.notifications[MUSIC])
+
+
+def full_dumps(spy) -> int:
+    return commands(spy).count("dumpsys package")
+
+
+def per_package_dumps(spy) -> list:
+    return [c for c in commands(spy) if c.startswith("dumpsys package ")]
+
+
+class FixRoundOneTests(unittest.TestCase):
+    """Never-touch apps, alarm apps, restore that always finishes, and per-package reads."""
+
+    def test_never_list_refused_like_disable(self):
+        device = pixel()
+        with sim.simulated(device, backup=False):
+            backup(device)
+            with mock.patch.object(phone.profiles, "never_for_phone", return_value={MUSIC}):
+                code, out, err = sim.run_cli(device, "silence", MUSIC)
+            self.assertEqual(code, 2)
+            self.assertIn(f"refusing {MUSIC}: the matching profile marks it as never-touch.", err)
+            self.assertTrue(device.notifications[MUSIC])
+            self.assertEqual(journal(device.serial).get("silenced", {}), {})
+
+    def test_alarm_apps_refused(self):
+        device = pixel()
+        for package in ("com.example.alarmapp", "com.example.otherclock"):
+            device.enabled.add(package)
+            device.notifications[package] = True
+        device.alarms = ["com.example.alarmapp", "com.example.otherclock"]
+        with sim.simulated(device, backup=False):
+            backup(device)
+            for package in ("com.example.alarmapp", "com.example.otherclock", "com.google.android.deskclock",
+                            "com.android.deskclock", "com.sec.android.app.clockpackage", "com.oneplus.deskclock"):
+                with self.subTest(package=package):
+                    code, out, err = sim.run_cli(device, "silence", package)
+                    self.assertEqual(code, 2, out + err)
+                    self.assertIn(
+                        f"refusing {package}: it shows your alarms; silencing it can hide the alarm screen", err
+                    )
+            self.assertTrue(device.notifications["com.example.alarmapp"])
+            self.assertEqual(journal(device.serial).get("silenced", {}), {})
+
+    def test_default_alarm_app_refused(self):
+        device = pixel()
+        device.enabled.add("com.example.alarmapp")
+        device.notifications["com.example.alarmapp"] = True
+        device.alarms = ["com.example.alarmapp"]
+        real = device.shell
+
+        def shell(command):  # the query lists nothing; only the default resolver names it
+            if command.startswith("cmd package query-activities") and "SET_ALARM" in command:
+                return device.result(out="No activities found\n")
+            return real(command)
+
+        with sim.simulated(device, backup=False), mock.patch.object(device, "shell", side_effect=shell):
+            backup(device)
+            code, out, err = sim.run_cli(device, "silence", "com.example.alarmapp")
+            self.assertEqual(code, 2, out + err)
+            self.assertIn("it shows your alarms", err)
+
+    def test_unreadable_alarm_resolver_refuses(self):
+        device = pixel()
+        device.alarms = None
+        with sim.simulated(device, backup=False):
+            backup(device)
+            code, out, err = sim.run_cli(device, "silence", MUSIC)
+            self.assertEqual(code, 2)
+            self.assertIn("cannot read which app shows your alarms", err)
+            self.assertTrue(device.notifications[MUSIC])
+
+    def test_sdk_32_hints_every_package(self):
+        device = pixel(32)
+        with sim.simulated(device, backup=False):
+            backup(device)
+            code, out, err = sim.run_cli(device, "silence", MUSIC, WELLBEING)
+            self.assertEqual(code, 2)
+            self.assertIn(f"cleanyourphone ads open {MUSIC} --notifications", err)
+            self.assertIn(f"cleanyourphone ads open {WELLBEING} --notifications", err)
+
+    def test_batch_of_five_reads_grants_per_package(self):
+        device = pixel()
+        holders = {pkg for values in device.roles.values() for pkg in values} | {device.ime}
+        five = sorted(
+            pkg for pkg in device.notifications
+            if not phone.protected.reason(pkg) and pkg not in holders and "clock" not in pkg
+        )[:5]
+        self.assertEqual(len(five), 5)
+        with sim.simulated(device, backup=False):
+            backup(device)
+            with mock.patch.object(device, "shell", wraps=device.shell) as spy:
+                code, out, err = sim.run_cli(device, "silence", *five)
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual(sorted(journal(device.serial)["silenced"]), five)
+            self.assertEqual(full_dumps(spy), 0)
+            self.assertLessEqual(len(per_package_dumps(spy)), 2 * len(five))
+            with mock.patch.object(device, "shell", wraps=device.shell) as spy:
+                code, out, err = sim.run_cli(device, "restore")
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual(full_dumps(spy), 0)
+            self.assertTrue(all(device.notifications[pkg] for pkg in five))
+
+    def test_refused_grant_still_enables_packages(self):
+        device = pixel()
+        real = device.permission
+
+        def permission(verb, parts):
+            if verb == "grant" and parts[2] == MUSIC:
+                return device.result(255, err="Exception occurred while executing 'grant':\n"
+                                     "java.lang.SecurityException: grant refused\n")
+            return real(verb, parts)
+
+        with sim.simulated(device, backup=False):
+            backup(device)
+            self.assertEqual(sim.run_cli(device, "silence", MUSIC)[0], 0)
+            self.assertEqual(sim.run_cli(device, "disable", WELLBEING)[0], 0)
+            device.permission = permission
+            code, out, err = sim.run_cli(device, "restore")
+            self.assertNotEqual(code, 0)
+            self.assertIn("incomplete", err)
+            self.assertIn(f"still silenced: {MUSIC}", err)
+            self.assertIn(WELLBEING, device.enabled)
+            self.assertFalse(device.notifications[MUSIC])
+            state = journal(device.serial)
+            self.assertIn(MUSIC, state["silenced"])
+            self.assertEqual(state["packages"], {})
+
+    def test_unlisted_grant_keeps_record(self):
+        device = pixel()
+        with sim.simulated(device, backup=False):
+            backup(device)
+            self.assertEqual(sim.run_cli(device, "silence", MUSIC)[0], 0)
+            del device.notifications[MUSIC]  # still installed, no longer lists the permission
+            code, out, err = sim.run_cli(device, "restore")
+            self.assertEqual(code, 0, out + err)
+            self.assertIn(f"NOTE {MUSIC}", out)
+            self.assertIn(MUSIC, journal(device.serial)["silenced"])
+
+    def test_from_backup_regrant_and_enable(self):
+        device = pixel()
+        with sim.simulated(device, backup=False):
+            backup(device)
+            folder, _ = adb.latest_backup(device.serial)
+            self.assertEqual(sim.run_cli(device, "silence", MUSIC)[0], 0)
+            self.assertEqual(sim.run_cli(device, "disable", WELLBEING)[0], 0)
+            adb.save_applied(device.serial, {"packages": {}})  # the journal is lost
+            code, out, err = sim.run_cli(device, "restore", "--from-backup", str(folder))
+            self.assertEqual(code, 0, out + err)
+            self.assertIn(f"  {MUSIC}", out)
+            self.assertIn(f"  {WELLBEING}", out)
+            self.assertFalse(device.notifications[MUSIC])
+            self.assertIn(WELLBEING, device.disabled)
+            code, out, err = sim.run_cli(device, "restore", "--from-backup", str(folder), "--yes")
+            self.assertEqual(code, 0, out + err)
+            self.assertTrue(device.notifications[MUSIC])
+            self.assertIn(WELLBEING, device.enabled)
+            self.assertLess(out.index(f"UNSILENCED {MUSIC}"), out.index(f"ENABLED {WELLBEING}"))
+
+    def test_from_backup_dumpsys_failure_still_enables(self):
+        device = pixel()
+        real = device.shell
+
+        def shell(command):
+            if command == "dumpsys package":
+                return device.result(1, err="Can't find service: package\n")
+            return real(command)
+
+        with sim.simulated(device, backup=False):
+            backup(device)
+            folder, _ = adb.latest_backup(device.serial)
+            self.assertEqual(sim.run_cli(device, "silence", MUSIC)[0], 0)
+            self.assertEqual(sim.run_cli(device, "disable", WELLBEING)[0], 0)
+            adb.save_applied(device.serial, {"packages": {}})
+            with mock.patch.object(device, "shell", side_effect=shell):
+                code, out, err = sim.run_cli(device, "restore", "--from-backup", str(folder))
+                self.assertEqual(code, 0, out + err)
+                self.assertIn(f"  {WELLBEING}", out)
+                self.assertIn("cannot read notification permissions", err)
+                code, out, err = sim.run_cli(device, "restore", "--from-backup", str(folder), "--yes")
+            self.assertNotEqual(code, 0)
+            self.assertIn("incomplete", err)
+            self.assertIn(WELLBEING, device.enabled)
 
 
 class ReportTests(unittest.TestCase):

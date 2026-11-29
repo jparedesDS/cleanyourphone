@@ -406,6 +406,16 @@ def notification_grants(serial: str, sdk: Optional[int] = None) -> Dict[str, boo
     return parse_notification_grants(shell("dumpsys package", serial=serial))
 
 
+def notification_grant(serial: str, package: str) -> Optional[bool]:
+    """POST_NOTIFICATIONS for one package from `dumpsys package <pkg>`; None when not listed.
+
+    Callers check the SDK first (Android 13+). Raises AdbError.
+    """
+    if not valid_package(package):
+        raise ValueError(f"invalid package name: {package!r}")
+    return parse_notification_grants(shell(f"dumpsys package {package}", serial=serial)).get(package)
+
+
 def _shell_or_empty(command: str, serial: str) -> str:
     """Run a read-only shell command, returning '' instead of aborting a backup or probe."""
     try:

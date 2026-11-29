@@ -68,10 +68,14 @@ class FakeDevice:
         # from it and `pm revoke`/`pm grant` change it; a package absent never requested it.
         self.notifications = None
         self.grant_ignored = set()  # `pm grant`/`pm revoke` "succeeds" but changes nothing
+        # Apps that handle android.intent.action.SET_ALARM; None makes the query fail.
+        self.alarms = ["com.google.android.deskclock"]
 
-    def render_dumpsys_package(self):
+    def render_dumpsys_package(self, only=None):
         lines = ["Packages:"]
         for package in sorted(self.installed):
+            if only is not None and package != only:
+                continue
             lines.append(f"  Package [{package}] (1a2b3c):")
             lines.append("    User 0: installed=true")
             lines.append("      runtime permissions:")
@@ -153,6 +157,12 @@ class FakeDevice:
             if self.dumpsys_package is None:
                 return self.result(1, err="Can't find service: package\n")
             return self.result(out=self.dumpsys_package)
+        if parts[:2] == ["dumpsys", "package"] and len(parts) == 3:
+            if self.notifications is not None:
+                return self.result(out=self.render_dumpsys_package(only=parts[2]))
+            if self.dumpsys_package is None:
+                return self.result(1, err="Can't find service: package\n")
+            return self.result(out=self.dumpsys_package)
         if command == "pm list users":
             return self.result(out="Users:\n\tUserInfo{0:Owner:c13} running\n")
         if command == "dumpsys activity activities":
@@ -195,6 +205,19 @@ class FakeDevice:
             value = " ".join(parts[-1:])
             self.settings[key] = value
             return self.result(out="")
+        if command.startswith("cmd package resolve-activity") and "SET_ALARM" in command:
+            if len(self.alarms or []) == 1:
+                return self.result(out=f"priority=0 preferredOrder=0\n{self.alarms[0]}/.HandleApiCalls\n")
+            return self.result(out="No activity found\n")
+        if command.startswith("cmd package query-activities") and "SET_ALARM" in command:
+            if self.alarms is None:
+                return self.result(255, err="Exception occurred while executing 'query-activities':\n"
+                                   "java.lang.SecurityException: not allowed\n")
+            out = f"{len(self.alarms)} activities found:\n"
+            for index, package in enumerate(self.alarms):
+                out += (f"  Activity #{index}:\n    ActivityInfo:\n      name={package}.HandleApiCalls\n"
+                        f"      packageName={package}\n")
+            return self.result(out=out)
         if command.startswith("cmd package resolve-activity"):
             package = self.roles.get("HOME", ["com.google.android.apps.nexuslauncher"])[0]
             return self.result(out=f"priority=0\n{package}/.Main\n")
