@@ -38,7 +38,9 @@ repository.
 | `SKILL.md` | The product: agent-agnostic procedure and safety rules. |
 | `PROMPT.md`, `PROMPT.es.md` | Short prompts for agents that do not load skills. |
 | `README.md`, `README.es.md` | Front page and Spanish translation. |
-| `tools/phone.py` | The CLI: `doctor`, `probe`, `backup`, `list`, `roles`, `plan`, `apply`, `wizard`, `disable`, `enable`, `restore`, `verify`, `battery`, `dns`, `report`, `profiles`, `protected`, `validate`. |
+| `tools/phone.py` | The CLI: `doctor`, `probe`, `backup`, `list`, `roles`, `plan`, `apply`, `wizard`, `connect`, `disable`, `enable`, `restore`, `verify`, `battery`, `dns`, `report`, `profiles`, `protected`, `validate`. |
+| `tools/connect.py`, `tools/qr.py` | `cleanyourphone connect` (QR pairing, USB diagnosis) and its QR encoder. |
+| `references/` | Detail the guided 7-step `SKILL.md` links to: connect, triage, recovery, dns, manual-adb, feedback. |
 | `tools/protected.py` | Packages that must never be disabled. Source of truth. |
 | `profiles/` | One JSON file per model/firmware. |
 | `tests/` | Stdlib `unittest` suite. No phone or real `adb` needed. |

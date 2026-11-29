@@ -64,6 +64,7 @@ Override them with environment variables:
 
 | Command | What it does |
 |---|---|
+| `connect --qr\|--usb\|--code` | Connects the phone and explains problems in plain words (0.4.0). See below. |
 | `doctor` | Checks ADB, the phone, the backup and exact profile matches. |
 | `probe` | Prints model, Android, fingerprint, roles and profile matches. |
 | `backup` | Saves package lists, roles, settings, IME, device policy and a redacted `getprop`. |
@@ -86,6 +87,27 @@ Override them with environment variables:
 | `profiles`, `protected`, `validate` | Catalog, protected list and profile validation. |
 
 Run `cleanyourphone --help` or `cleanyourphone <command> --help` for the full list.
+
+## Connect
+
+```bash
+cleanyourphone connect --qr     # Android 11+: scan a QR code from Wireless debugging
+cleanyourphone connect --usb    # cable: waits, then diagnoses what is wrong
+echo <six digits> | cleanyourphone connect --code   # pairing-code fallback
+```
+
+`connect` never changes the phone, makes no network call of its own and never opens a listening
+socket. Options: `--no-browser` (print the QR page path instead of opening it), `--lang en|es` (page
+language), `--timeout SECONDS` (default 90), `--json` (one JSON event per line, for agents) and
+`--serial SERIAL`. Exit codes: `0` connected, `2` it needs the person to do something (the `Next:`
+line says what), `130` interrupted. Wi-Fi pairing needs Platform-Tools 31.0.0 or newer. The pairing
+code is read from standard input and is never printed.
+
+Without `--qr`, `--usb` or `--code`, `connect` in an interactive terminal asks which method; without
+a terminal it stops with `choose_method`. A walkthrough for people is in [CONNECT.md](CONNECT.md).
+
+`--serial` is a global option and goes before the command:
+`cleanyourphone --serial <serial> doctor`.
 
 ## The wizard
 

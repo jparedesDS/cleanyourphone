@@ -93,7 +93,8 @@ El móvil es el dispositivo principal de la persona, así que la skill es conser
 
 ## Cómo funciona
 
-1. **En el móvil:** activa Opciones de desarrollador y Depuración USB. Conéctalo por USB.
+1. **En el móvil:** activa Opciones de desarrollador. Tu agente te guía en la conexión (código QR
+   por Wi-Fi, o cable USB).
 2. **En el ordenador:** pásale `SKILL.md` a tu agente (o pega `PROMPT.md`).
 3. **Sigue el proceso:** el agente identifica el móvil, hace backup, enseña una tabla de paquetes,
    pregunta qué usas, desactiva por lotes, reinicia y verifica. `python tools/phone.py restore` lo
@@ -166,24 +167,30 @@ adb version
 ### 2. Prepara el móvil
 
 Ajustes → Acerca del teléfono → toca **Número de compilación** 7 veces → atrás → **Opciones de
-desarrollador** → activa **Depuración USB**. Conéctalo por USB y acepta el aviso **¿Permitir
-depuración USB?**. Mantén el móvil desbloqueado y con más del 30% de batería.
+desarrollador**. Mantén el móvil desbloqueado y con más del 30% de batería. Tu agente te guía y
+conecta con un solo comando:
 
-Android 11 o posterior también puede usar **Depuración inalámbrica**: actívala, toca las palabras (no
-solo el interruptor), elige **Emparejar dispositivo con código** y deja ese diálogo abierto. El
-diálogo de emparejamiento tiene su propio puerto; no es el puerto de conexión de la pantalla
-principal. La guía paso a paso y los problemas comunes están en [docs/CONNECT.md](docs/CONNECT.md).
+- **Android 11 o posterior (Wi-Fi):** activa **Depuración inalámbrica**, toca su nombre, elige
+  **Emparejar dispositivo con código QR**, ejecuta `cleanyourphone connect --qr` y apunta el móvil al
+  código que se abre en el ordenador.
+- **Cable, o Android 10 y anteriores:** activa **Depuración USB**, conecta un cable de datos y
+  ejecuta `cleanyourphone connect --usb`. Si el móvil no aparece, explica en palabras sencillas qué
+  falla.
+
+`connect` está disponible desde la versión 0.4.0 del CLI. La guía paso a paso y el emparejamiento
+manual están en [docs/CONNECT.md](docs/CONNECT.md).
 
 ### 3. Clona y comprueba
 
 ```bash
 git clone https://github.com/jparedesDS/cleanyourphone
 cd cleanyourphone
+python tools/phone.py connect --qr   # o --usb
 python tools/phone.py doctor
 ```
 
-El CLI es opcional. `SKILL.md` incluye también los comandos `adb` en crudo, así que un agente puede
-trabajar sin Python. El CLI está para que el agente no se invente las protecciones.
+El CLI es opcional. Los comandos `adb` en crudo están en
+[references/manual-adb.md](references/manual-adb.md), así que un agente puede trabajar sin Python. El CLI está para que el agente no se invente las protecciones.
 
 ¿Prefieres la terminal? Instala el comando con [pipx](https://pipx.pypa.io/):
 
@@ -215,8 +222,8 @@ mkdir -p ~/.claude/skills/cleanyourphone
 cp SKILL.md ~/.claude/skills/cleanyourphone/SKILL.md
 ```
 
-Sin el repo, la skill también funciona: incluye los comandos `adb` en crudo y le dice al agente que
-los use. También tienes el prompt en español en [PROMPT.es.md](PROMPT.es.md).
+Sin el repo, la skill también funciona: remite al agente a `references/manual-adb.md` para los
+comandos `adb` en crudo. Si el agente solo tiene `SKILL.md`, lee los demás archivos desde GitHub. También tienes el prompt en español en [PROMPT.es.md](PROMPT.es.md).
 
 Luego pide: **"Limpia mi móvil"** o **"Usa cleanyourphone en mi Pixel"**.
 
@@ -381,7 +388,7 @@ perfil de tu modelo exacto, o deja que el agente clasifique a mano y pregunte an
 En Huawei/Honor sin servicios de Google, muchos paquetes `com.google.*` no existen.
 
 **¿Hace falta Python?**
-No. La skill incluye los comandos `adb` en crudo. El CLI es una protección y una comodidad; usa solo
+No. `references/manual-adb.md` incluye los comandos `adb` en crudo. El CLI es una protección y una comodidad; usa solo
 la librería estándar y no tiene dependencias. La app de Windows incluye el CLI y no necesita Python.
 
 **¿Hay una app?**

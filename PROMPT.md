@@ -1,12 +1,11 @@
 # The prompt
 
 Paste this into Claude Code, Codex, Cursor, Gemini CLI, OpenCode or any coding agent with shell
-access, on a computer connected to the phone by USB. It works on Android phones and tablets
+access, on a computer next to the phone. It works on Android phones and tablets
 (Android 8 and newer). It does **not** work on iPhones, Android TV boxes, or a managed/work phone.
 
-Before you start, on the phone: Settings → About phone → tap **Build number** 7 times → back →
-**Developer options** → turn on **USB debugging**. Connect the phone by USB and accept the
-**Allow USB debugging?** prompt. Keep the phone unlocked and charged above 30%.
+Before you start: keep the phone unlocked and charged above 30%, and have its USB cable at
+hand. Your agent will guide you through connecting it, one small step at a time.
 
 If you cloned this repo, mention it: the agent can use `tools/phone.py`, `profiles/` and
 `docs/` instead of writing its own commands.
@@ -24,7 +23,7 @@ The non-negotiables:
 
 - **Disable, never uninstall.** Only `pm disable-user --user 0`, one package per shell call. No
   `pm uninstall`, no `pm hide`, no `pm clear`, no root, no ROM, no factory reset.
-- **Back up first.** Run `python tools/phone.py backup` before the first change. Tell me where it is.
+- **Back up first.** Run `cleanyourphone backup` (or `python tools/phone.py backup`) before the first change. Tell me where it is.
 - **Never disable a protected package.** The list is in `tools/protected.py` and `docs/SAFETY.md`.
   If a package is on it, refuse. No override.
 - **Never leave me without a dialer, SMS app, Home app or keyboard.** Check the role holders before
@@ -40,8 +39,8 @@ The non-negotiables:
   confirm `adb devices` no longer lists my phone.
 - **Speak to me in my language.** If I write in Spanish, answer in Spanish.
 
-Start by asking me the questions in the "First response" section of `SKILL.md`, then connect with
-`adb devices -l` and run `python tools/phone.py doctor` and `python tools/phone.py probe`.
+Start with "Step 1 of 7 — Prepare" in `SKILL.md` and guide me through the 7 steps, one instruction
+at a time. Connect with `cleanyourphone connect` (or `python tools/phone.py connect` from a clone).
 
 When you finish, give me: the backup path, the list of packages you disabled and why, what you kept
 and why, the DNS state, the battery baseline if we measured one, and the exact undo command

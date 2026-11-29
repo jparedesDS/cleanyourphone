@@ -17,3 +17,37 @@ class DocsTest(unittest.TestCase):
                         text,
                     )
                 )
+
+    def test_connect_guide_leads_with_qr(self):
+        text = (ROOT / "docs" / "CONNECT.md").read_text(encoding="utf-8")
+        self.assertIn("connect --qr", text)
+        self.assertIn("adb pair", text)
+        self.assertLess(text.index("connect --qr"), text.index("adb pair"))
+
+    def test_prompts_point_to_skill(self):
+        for name in ("PROMPT.md", "PROMPT.es.md"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            with self.subTest(document=name):
+                self.assertIn("SKILL.md", text)
+                self.assertNotIn("Build number", text)
+                self.assertNotIn("Número de compilación", text)
+                self.assertNotIn("First response", text)
+                self.assertNotIn("First response", text.replace("Primera respuesta", ""))
+
+    def test_changelog_has_040(self):
+        text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("## 0.4.0", text)
+        self.assertIn("Android 8", text)
+
+    def test_serial_is_documented_as_a_global_option(self):
+        for name in ("docs/CONNECT.md", "docs/TROUBLESHOOTING.md"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            with self.subTest(document=name):
+                self.assertNotIn("pass `--serial <serial>`", text)
+                self.assertIn("--serial <serial> ", text)
+
+    def test_readmes_do_not_say_skill_contains_adb_commands(self):
+        for name in ("README.md", "README.es.md"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            with self.subTest(document=name):
+                self.assertIn("references/manual-adb.md", text)

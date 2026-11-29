@@ -1,7 +1,13 @@
 # Connect your phone
 
-This guide is for a first-time ADB user. You do not need to understand ADB to follow it.
-CleanYourPhone only reads or changes the phone after `adb devices -l` shows `device`.
+This guide is for a first-time ADB user. You do not need to understand ADB to follow it. If you are
+using an AI agent with the skill, it walks you through this one instruction at a time; this page is
+the same route in one place. The agent-side detail (every message and fix) is in
+[`references/connect.md`](../references/connect.md).
+
+CleanYourPhone only reads or changes the phone after `adb devices -l` shows `device`. The
+`cleanyourphone connect` command (available from CLI 0.4.0) does the connecting for you and explains
+problems in plain words. It never changes the phone.
 
 If you are using the Windows app, the same steps apply; the app can find the Wi-Fi endpoint for you.
 
@@ -10,8 +16,9 @@ If you are using the Windows app, the same steps apply; the app can find the Wi-
 - Unlock the phone and keep it unlocked while you connect.
 - Charge it above 30%.
 - Use a phone you own. Do not use a work phone managed by an employer, MDM or a work profile.
-- For Wi-Fi: the phone and the computer must be on the same Wi-Fi network.
-- For USB: use a cable that carries data, not a charge-only cable.
+- Wi-Fi: the phone and the computer must be on the same Wi-Fi network.
+- USB: use a cable that carries data, not a charge-only cable.
+- Install Android Platform-Tools (`adb`). If it is missing, `connect` tells you the command.
 
 ## Enable Developer options
 
@@ -28,88 +35,91 @@ The menu names vary a little by brand. The usual path is:
 
 Do not change anything else in Developer options. You only need the debugging switches.
 
-## Option A: Wi-Fi (Android 11 or newer)
+## Option A: Wi-Fi with a QR code (Android 11 or newer)
 
-Wi-Fi is usually easier because you do not need a cable. The part that confuses most people is that
-Android shows **two different ports**. Read the next steps carefully.
+This is the easiest route: no cable, no codes to type.
 
-1. Open **Settings → System → Developer options → Wireless debugging**.
-2. Turn **Wireless debugging** on. Keep Wi-Fi on.
-3. **Tap the words “Wireless debugging”**, not only the switch. This opens the detail screen.
-4. On that screen, tap **Pair device with pairing code**.
-5. A dialog opens with:
-   - a **six-digit code**;
-   - an **IP address and port** *inside this dialog*.
-6. Leave the dialog open. The code expires after a short time, and the pairing port closes when the
-   dialog closes.
-7. In the app, open **Connect → Wi-Fi**, tap **Find automatically**, and enter the six-digit code.
-   If the app does not fill the address, type the **IP:port from the pairing dialog**. Then tap
-   **Connect**.
-8. If the phone asks **Allow debugging?**, accept it.
+1. Open **Developer options → Wireless debugging** and turn it on. Keep Wi-Fi on.
+2. **Tap the words "Wireless debugging"**, not only the switch.
+3. Tap **Pair device with QR code**. The camera opens.
+4. On the computer, run:
 
-With the command line, the sequence is:
+   ```bash
+   cleanyourphone connect --qr
+   ```
 
-```bash
-adb mdns services
-adb pair <ip>:<pairing-port> <six-digit-code>
-adb connect <ip>:<connect-port>
-```
+   From a checkout of this repository use `python tools/phone.py connect --qr`.
+5. A page with a square code opens on the computer. Point the phone's camera at it.
+6. If the phone asks **Allow debugging?**, tap **Allow**.
 
-`adb mdns services` shows two services when the pairing dialog is open:
+`connect` waits up to 90 seconds (change it with `--timeout`). If it times out, run it again: every
+run makes a new code. If the page does not open, `connect` prints the file to open; use
+`--no-browser` to only print it, and `--lang es` for a Spanish page.
 
-- `_adb-tls-pairing._tcp` is the **pairing** port. Use this one with `adb pair`.
-- `_adb-tls-connect._tcp` is the **connection** port. Use this one with `adb connect`.
-
-The port on the main **Wireless debugging** screen is the connection port. It is **not** the pairing
-port. Using it with `adb pair` produces `protocol fault (couldn't read status message)`.
-
-### If Wi-Fi pairing fails
-
-- **`protocol fault`**: you used the connection port, or the pairing dialog closed and the code
-  expired. Open **Pair device with pairing code** again and copy the address from that dialog.
-- **`failed to connect`**: the connection port changed, or Wireless debugging is off. Open the main
-  **Wireless debugging** screen and copy the current IP:port.
-- **`Connection refused`**: turn Wireless debugging off and on again, then reopen the pairing dialog.
-- **No device found**: make sure both devices are on the same Wi-Fi, turn off any VPN, and avoid guest
-  networks that isolate clients. Windows Firewall can also block mDNS; type the address manually.
-- **The phone IP changed**: reconnect to Wi-Fi and copy the new address. Do not reuse the old one.
-- **Android 10 or older**: there is no pairing-code dialog. Use USB instead.
+If the QR cannot be scanned, open **Pair device with pairing code** instead and run
+`cleanyourphone connect --code`; it reads the six digits from standard input and keeps them out of
+the output.
 
 ## Option B: USB
 
-1. Open **Settings → System → Developer options**.
-2. Turn on **USB debugging**.
-3. Connect the phone to the computer with a data cable.
-4. Unlock the phone. In the USB notification, choose **File transfer / MTP** or **PTP**. Do not leave
-   it on “charging only”.
-5. When **Allow USB debugging?** appears, tick **Always allow from this computer** and tap **Allow**.
-6. Run:
+Works on every supported Android version, and is the fallback when Wi-Fi does not.
+
+1. Open **Developer options** and turn on **USB debugging**.
+2. Connect the phone to the computer with a data cable and unlock it.
+3. If the phone asks what the USB is for, choose **File transfer**. Do not leave it on "charging
+   only".
+4. When **Allow USB debugging?** appears, tick **Always allow from this computer** and tap **Allow**.
+5. Run:
 
    ```bash
-   adb devices -l
+   cleanyourphone connect --usb
    ```
 
-   The phone must say `device`. `unauthorized` means you have not accepted the prompt. `offline` means
-   the cable, hub or driver is failing.
+If something is wrong, `connect --usb` says which of these it is and what to do: debugging is off,
+the phone has not accepted the computer yet (`unauthorized`), the connection dropped (`offline`), the
+cable or port gives no data, Windows needs the maker's USB driver, or the phone is not seen at all.
+Typical fixes: another data cable, a USB port directly on the computer, File transfer mode, the
+official driver from the phone maker (never a random "universal ADB" driver), and **Revoke USB
+debugging authorisations** followed by unplug, replug and accept.
 
-### If Windows does not see the phone at all
+USB was not tested on Android 8-10. If it fails or works there, a report is welcome at
+<https://github.com/jparedesDS/cleanyourphone/issues>.
 
-- Try another **data** cable. Charge-only cables are the most common cause.
-- Try another USB port directly on the computer, without a hub or adapter.
-- Unlock the phone and check the USB notification again.
-- Open **Device Manager**. Look for **Android**, **ADB Interface**, **OnePlus**, or an unknown device
-  with a yellow warning sign.
-- Install the official USB driver from the phone manufacturer. Do not install random “universal ADB”
-  drivers.
-- In Developer options, tap **Revoke USB debugging authorisations**, unplug, replug and accept the
-  prompt again.
-- Restart the ADB server:
+## Option C: pair by hand (last resort)
 
-  ```bash
-  adb kill-server
-  adb start-server
-  adb devices -l
-  ```
+Use this only if `connect` cannot work, for example on a computer where it cannot run. Android shows
+**two different ports**. Read the next steps carefully.
+
+1. Open **Developer options → Wireless debugging**, turn it on, tap the words, and tap **Pair device
+   with pairing code**.
+2. A dialog shows a **six-digit code** and an **IP address and port** inside the dialog. Leave it
+   open: the code expires quickly and the pairing port closes with the dialog.
+3. Run:
+
+   ```bash
+   adb mdns services
+   adb pair <ip>:<pairing-port> <six-digit-code>
+   adb connect <ip>:<connect-port>
+   ```
+
+`adb mdns services` lists `_adb-tls-pairing._tcp` (the **pairing** port, for `adb pair`) and
+`_adb-tls-connect._tcp` (the **connection** port, for `adb connect`). The port on the main
+**Wireless debugging** screen is the connection port, not the pairing port; using it with `adb pair`
+gives `protocol fault (couldn't read status message)`.
+
+- **`protocol fault`**: wrong port, or the dialog closed and the code expired. Reopen the pairing
+  dialog and copy its address.
+- **`failed to connect`**: the connection port changed or Wireless debugging is off. Copy the current
+  IP:port from the main screen.
+- **`Connection refused`**: turn Wireless debugging off and on, then reopen the pairing dialog.
+- **No device found**: same Wi-Fi, no VPN, no guest network that isolates devices. Windows Firewall
+  can block mDNS; type the address by hand.
+- **The phone IP changed**: copy the new address; do not reuse the old one.
+- **Android 10 or older**: there is no pairing dialog. Use USB.
+
+On Windows, if USB shows nothing at all, also check **Device Manager** for **Android**, **ADB
+Interface** or an unknown device with a yellow warning sign, and restart the server with
+`adb kill-server` then `adb start-server`.
 
 ## Check the connection
 
@@ -130,32 +140,30 @@ cleanyourphone doctor
 cleanyourphone probe
 ```
 
-If you are using the repository instead of the installed CLI:
-
-```bash
-python tools/phone.py doctor
-python tools/phone.py probe
-```
+From a checkout of this repository, use `python tools/phone.py doctor` and
+`python tools/phone.py probe`.
 
 `doctor` shows which ADB and which device the CLI will use. `probe` shows the model, Android version
-and build. If more than one device appears, pass `--serial <serial>` to every command or set
+and build.
+
+If more than one device appears, `--serial` is a global option and goes **before** the command:
+`cleanyourphone --serial <serial> doctor` (not `doctor --serial <serial>`). You can also set
 `ANDROID_SERIAL=<serial>`.
 
 It is normal for the same phone to appear twice during Wi-Fi debugging: once as an IP address and
-once as an mDNS name. Pick one and use it for the whole session. Do not switch transports in the
-middle.
+once as an mDNS name. Pick one and use it for the whole session.
 
 ## Quick fixes
 
 | What you see | What to do |
 |---|---|
-| `no devices` | Check the cable, choose File transfer, accept the prompt, or reopen Wireless debugging. |
+| `no devices` | Run `cleanyourphone connect --usb` (or `--qr`); it says what is missing. |
 | `unauthorized` | Unlock the phone and accept **Allow USB debugging?**. If it never appears, revoke authorisations and replug. |
-| `offline` | Try another cable/port, then `adb kill-server` and `adb start-server`. |
-| `more than one device` | Pass `--serial <serial>` or set `ANDROID_SERIAL`. |
-| `protocol fault` on `adb pair` | You used the connection port. Use the port inside the pairing dialog, and keep the dialog open. |
+| `offline` | Another cable or port, then `adb kill-server` and `adb start-server`. |
+| `more than one device` | `cleanyourphone --serial <serial> doctor`, or set `ANDROID_SERIAL`. |
+| `protocol fault` on `adb pair` | You used the connection port. Use the port inside the pairing dialog. |
 | `failed to connect` after pairing | Copy the current connection port from the main Wireless debugging screen. |
-| mDNS finds nothing | Same Wi-Fi, VPN off, guest network off, or type the IP:port manually. |
+| mDNS finds nothing | Same Wi-Fi, VPN off, guest network off, or use `connect --code`. |
 | Windows sees nothing | Data cable, direct port, File transfer mode, OEM driver. |
 
 ## Security
