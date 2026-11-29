@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import site
 import sys
 import sysconfig
 from pathlib import Path
@@ -56,13 +57,19 @@ def _catalog_dir() -> Path:
     if override:
         return Path(override).expanduser()
     source = ROOT / "catalog"
-    if source.is_dir():
+    if (source / "ads.json").is_file():
         return source
     candidates = []
     data = sysconfig.get_path("data")
     if data:
         candidates.append(Path(data) / "share" / "cleanyourphone" / "catalog")
     candidates.append(Path(sys.prefix) / "share" / "cleanyourphone" / "catalog")
+    try:
+        userbase = site.getuserbase()
+    except Exception:  # some embedded interpreters have no user base
+        userbase = None
+    if userbase:
+        candidates.append(Path(userbase) / "share" / "cleanyourphone" / "catalog")
     candidates.append(Path.home() / ".cleanyourphone" / "catalog")
     for candidate in candidates:
         if candidate.is_dir():
@@ -149,6 +156,9 @@ def validate_ads(data: Dict[str, Any]) -> List[str]:
                     errors.append(f"{where}: unknown brand {brand!r}")
         if entry.get("kind") not in KINDS:
             errors.append(f"{where}: unknown kind {entry.get('kind')!r}")
+        fallback = entry.get("silence_unless_enabled")
+        if fallback is not None and not (isinstance(fallback, str) and adb.valid_package(fallback)):
+            errors.append(f"{where}: silence_unless_enabled must be a package name, got {fallback!r}")
         if entry.get("default") not in DEFAULTS:
             errors.append(f"{where}: unknown default {entry.get('default')!r}")
         for field in ("name", "what", "breaks"):
@@ -210,6 +220,13 @@ def _pick(text: Any, lang: str) -> str:
     return str(text or "")
 
 
+def _action(entry: Dict[str, Any], enabled: Set[str]) -> str:
+    fallback = entry.get("silence_unless_enabled")
+    if fallback and fallback not in enabled:
+        return "silence"
+    return entry["default"]
+
+
 def ads_rows(
     data: Dict[str, Any],
     enabled: Set[str],
@@ -217,7 +234,12 @@ def ads_rows(
     lang: str,
     blocked: Callable[[str], Optional[str]],
 ) -> List[Dict[str, str]]:
-    """Catalog rows for this phone: enabled, for this brand (or "any"), and not blocked."""
+    """Catalog rows for this phone: enabled, for this brand (or "any"), and not blocked.
+
+    `data` must have passed `validate_ads` first; this function trusts its shape. A row's action is
+    the entry's `default`, except that an entry with `silence_unless_enabled: <pkg>` is only offered
+    for silencing when <pkg> is not enabled (e.g. a brand store on a phone without Google Play).
+    """
     rows = []
     for entry in data.get("entries", []):
         package = entry["package"]
@@ -232,7 +254,7 @@ def ads_rows(
             {
                 "package": package,
                 "kind": entry["kind"],
-                "action": entry["default"],
+                "action": _action(entry, enabled),
                 "name": _pick(entry["name"], lang),
                 "what": _pick(entry["what"], lang),
                 "breaks": _pick(entry["breaks"], lang),

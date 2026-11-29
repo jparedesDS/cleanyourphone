@@ -211,7 +211,48 @@ class AdsRowsTest(unittest.TestCase):
         self.assertEqual(catalog.guides_for(_sample(), "xiaomi", "fr")[0]["title"], "Turn off ads")
 
 
+class StoreFallbackTest(unittest.TestCase):
+    def _store_data(self):
+        data = _sample()
+        data["entries"][3]["brands"] = ["xiaomi"]
+        data["entries"][3]["silence_unless_enabled"] = "com.android.vending"
+        return data
+
+    def test_store_disabled_when_play_is_enabled(self):
+        data = self._store_data()
+        self.assertEqual(catalog.validate_ads(data), [])
+        rows = catalog.ads_rows(data, {"com.example.samsungonly", "com.android.vending"}, "xiaomi", "en", lambda p: None)
+        self.assertEqual(rows[0]["action"], "disable")
+
+    def test_store_silenced_without_play(self):
+        rows = catalog.ads_rows(self._store_data(), {"com.example.samsungonly"}, "xiaomi", "en", lambda p: None)
+        self.assertEqual(rows[0]["action"], "silence")
+
+    def test_validator_rejects_bad_fallback(self):
+        data = self._store_data()
+        data["entries"][3]["silence_unless_enabled"] = "not a package"
+        errors = catalog.validate_ads(data)
+        self.assertTrue(any("silence_unless_enabled" in e for e in errors), errors)
+
+    def test_shipped_stores_keep_play_fallback(self):
+        for entry in catalog.load_ads()["entries"]:
+            if entry["kind"] == "store" and entry["default"] == "disable":
+                self.assertEqual(entry.get("silence_unless_enabled"), "com.android.vending", entry["package"])
+
+
 class CatalogDirTest(unittest.TestCase):
+    def test_repo_dir_needs_ads_json_and_user_base_is_a_candidate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            (repo / "catalog").mkdir(parents=True)  # a catalog/ without ads.json is not accepted
+            userbase = Path(tmp) / "userbase"
+            shared = userbase / "share" / "cleanyourphone" / "catalog"
+            shared.mkdir(parents=True)
+            missing = str(Path(tmp) / "missing")
+            env = {k: v for k, v in os.environ.items() if k != "CLEANYOURPHONE_CATALOG"}
+            with mock.patch.dict(os.environ, env, clear=True),                     mock.patch.object(catalog, "ROOT", repo),                     mock.patch.object(catalog.sysconfig, "get_path", return_value=missing),                     mock.patch.object(catalog.sys, "prefix", missing),                     mock.patch.object(catalog.site, "getuserbase", return_value=str(userbase)):
+                self.assertEqual(catalog._catalog_dir(), shared)
+
     def test_catalog_dir_override(self):
         with tempfile.TemporaryDirectory() as tmp:
             with mock.patch.dict(os.environ, {"CLEANYOURPHONE_CATALOG": tmp}):

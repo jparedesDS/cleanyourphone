@@ -16,8 +16,8 @@
         "es": "El servicio que pone anuncios dentro de las apps de Xiaomi, como Seguridad, Descargas y Temas."
       },
       "breaks": {
-        "en": "Nothing you use. On a few MIUI versions the Security app may complain once; turning MSA back on fixes it.",
-        "es": "Nada que uses. En algunas versiones de MIUI la app Seguridad puede quejarse una vez; si pasa, se vuelve a activar."
+        "en": "Nothing you use. Some system updates turn it back on; check again after an update.",
+        "es": "Nada que uses. Algunas actualizaciones del sistema lo vuelven a activar; revísalo después de actualizar."
       },
       "default": "disable",
       "sources": [
@@ -156,10 +156,10 @@
         "es": "La página a la izquierda de la pantalla de inicio, con tarjetas, noticias y apps sugeridas."
       },
       "breaks": {
-        "en": "That left page and its cards (steps, calendar, notes) disappear.",
-        "es": "Desaparece esa página de la izquierda y sus tarjetas (pasos, calendario, notas)."
+        "en": "Silencing: the left page stays, without its notices. Disabling: that page and its cards (steps, calendar, notes) disappear. You can also switch the page off yourself in the home screen settings (see the Xiaomi guide).",
+        "es": "Si la silencias, la página de la izquierda se queda, sin sus avisos. Si la desactivas, desaparecen esa página y sus tarjetas (pasos, calendario, notas). También puedes quitar la página tú mismo en los ajustes de la pantalla de inicio (mira la guía de Xiaomi)."
       },
-      "default": "disable",
+      "default": "silence",
       "sources": [
         "https://sysapps.bayton.org/packages/com.mi.globalminusscreen",
         "https://www.xatakandroid.com/tutoriales/notificaciones-no-deseadas-inundaban-mi-xiaomi-asi-acabe-ellas-publicidad"
@@ -226,14 +226,15 @@
         "es": "La tienda de apps de Xiaomi. Envía muchos avisos para que instales juegos y apps."
       },
       "breaks": {
-        "en": "Some Xiaomi apps stop getting updates through it. Google Play keeps working.",
-        "es": "Algunas apps de Xiaomi dejan de actualizarse por esta tienda. Google Play sigue funcionando."
+        "en": "Xiaomi's own apps (such as Security, Themes and Mi Browser) stop getting updates through it. Google Play keeps working. On a phone without Google Play this is the only app store: keep it.",
+        "es": "Las apps propias de Xiaomi (como Seguridad, Temas y Navegador Mi) dejan de recibir actualizaciones por esta tienda. Google Play sigue funcionando. En un teléfono sin Google Play esta es la única tienda de apps: no la quites."
       },
       "default": "disable",
       "sources": [
         "profiles/xiaomi/hyperos.json",
         "https://www.xatakandroid.com/tutoriales/notificaciones-no-deseadas-inundaban-mi-xiaomi-asi-acabe-ellas-publicidad"
-      ]
+      ],
+      "silence_unless_enabled": "com.android.vending"
     },
     {
       "package": "com.xiaomi.glgm",
@@ -250,13 +251,14 @@
         "es": "La tienda de juegos de Xiaomi, con juegos sugeridos y ofertas."
       },
       "breaks": {
-        "en": "Games you got from it keep working; you can't download new ones from it.",
-        "es": "Los juegos que ya tienes siguen funcionando; no podrás descargar otros desde ahí."
+        "en": "Games you got from it keep working; you can't download new ones from it. On a phone without Google Play it may be your only way to get games: keep it.",
+        "es": "Los juegos que ya tienes siguen funcionando; no podrás descargar otros desde ahí. En un teléfono sin Google Play puede ser tu única forma de conseguir juegos: no la quites."
       },
       "default": "disable",
       "sources": [
         "profiles/xiaomi/hyperos.json"
-      ]
+      ],
+      "silence_unless_enabled": "com.android.vending"
     },
     {
       "package": "com.mi.globalbrowser",
@@ -554,15 +556,16 @@
         "es": "La tienda de apps de Oppo, Realme y OnePlus. Es la fuente principal de apps sugeridas y ofertas de descarga."
       },
       "breaks": {
-        "en": "Some brand apps stop updating from it. Google Play keeps working.",
-        "es": "Algunas apps de la marca dejan de actualizarse por ahí. Google Play sigue funcionando."
+        "en": "The brand's own apps (such as Themes, the browser and Games) stop getting updates through it. Google Play keeps working. On a phone without Google Play this is the only app store: keep it.",
+        "es": "Las apps propias de la marca (como Temas, el navegador y Juegos) dejan de recibir actualizaciones por esta tienda. Google Play sigue funcionando. En un teléfono sin Google Play esta es la única tienda de apps: no la quites."
       },
       "default": "disable",
       "sources": [
         "profiles/oneplus/oneplus-cph2487.json",
         "https://sysapps.bayton.org/devices/301",
         "https://realme.com/in/support/kw/doc/2059686"
-      ]
+      ],
+      "silence_unless_enabled": "com.android.vending"
     },
     {
       "package": "com.heytap.quicksearchbox",
@@ -571,18 +574,18 @@
       ],
       "kind": "recommendations",
       "name": {
-        "en": "Quick Search (HeyTap)",
-        "es": "Búsqueda rápida (HeyTap)"
+        "en": "Global Search (HeyTap)",
+        "es": "Búsqueda global (HeyTap)"
       },
       "what": {
-        "en": "The search you get by swiping down on the home screen. It fills up with suggested apps.",
-        "es": "La búsqueda que aparece al deslizar hacia abajo en la pantalla de inicio. Se llena de apps sugeridas."
+        "en": "The phone's Global Search, which opens when you swipe down on the home screen. Its results fill up with suggested apps.",
+        "es": "La búsqueda global del teléfono, la que se abre al deslizar hacia abajo en la pantalla de inicio. Sus resultados se llenan de apps sugeridas."
       },
       "breaks": {
-        "en": "That search screen stops opening. Google search keeps working.",
-        "es": "Esa pantalla de búsqueda deja de abrirse. La búsqueda de Google sigue funcionando."
+        "en": "Silencing: search keeps working, without its notices. Disabling: searching for apps and settings from the home screen may stop working. Google search keeps working.",
+        "es": "Si la silencias, la búsqueda sigue funcionando, sin sus avisos. Si la desactivas, puede dejar de funcionar la búsqueda de apps y ajustes desde la pantalla de inicio. La búsqueda de Google sigue funcionando."
       },
-      "default": "disable",
+      "default": "silence",
       "sources": [
         "profiles/oneplus/oneplus-cph2487.json"
       ]
@@ -594,18 +597,18 @@
       ],
       "kind": "recommendations",
       "name": {
-        "en": "Quick Search (Oppo)",
-        "es": "Búsqueda rápida (Oppo)"
+        "en": "Global Search (Oppo)",
+        "es": "Búsqueda global (Oppo)"
       },
       "what": {
-        "en": "Older version of the home screen search, with suggested apps.",
-        "es": "Versión antigua de la búsqueda de la pantalla de inicio, con apps sugeridas."
+        "en": "The phone's Global Search, which opens when you swipe down on the home screen. Its results fill up with suggested apps.",
+        "es": "La búsqueda global del teléfono, la que se abre al deslizar hacia abajo en la pantalla de inicio. Sus resultados se llenan de apps sugeridas."
       },
       "breaks": {
-        "en": "That search screen stops opening. Google search keeps working.",
-        "es": "Esa pantalla de búsqueda deja de abrirse. La búsqueda de Google sigue funcionando."
+        "en": "Silencing: search keeps working, without its notices. Disabling: searching for apps and settings from the home screen may stop working. Google search keeps working.",
+        "es": "Si la silencias, la búsqueda sigue funcionando, sin sus avisos. Si la desactivas, puede dejar de funcionar la búsqueda de apps y ajustes desde la pantalla de inicio. La búsqueda de Google sigue funcionando."
       },
-      "default": "disable",
+      "default": "silence",
       "sources": [
         "profiles/oneplus/oneplus-cph2487.json",
         "https://sysapps.bayton.org/devices/301"
@@ -974,13 +977,14 @@
         "es": "Un catálogo que te ofrece instalar apps de empresas asociadas."
       },
       "breaks": {
-        "en": "Nothing you use.",
-        "es": "Nada que uses."
+        "en": "Nothing you use when Google Play is on the phone. Without Google Play, keep it: it may be how these apps get installed.",
+        "es": "Nada que uses si el teléfono tiene Google Play. Sin Google Play, no lo quites: puede ser la forma de instalar estas apps."
       },
       "default": "disable",
       "sources": [
         "profiles/motorola/motorola-moto-g75-5g.json"
-      ]
+      ],
+      "silence_unless_enabled": "com.android.vending"
     },
     {
       "package": "com.aura.oobe.motorola",
@@ -1062,17 +1066,18 @@
         "es": "AHA Games"
       },
       "what": {
-        "en": "A preinstalled game store that pushes games and offers.",
-        "es": "Una tienda de juegos preinstalada que te insiste con juegos y ofertas."
+        "en": "A preinstalled game store that pushes games and offers non-stop.",
+        "es": "Una tienda de juegos preinstalada que te ofrece juegos y ofertas sin parar."
       },
       "breaks": {
-        "en": "Nothing you use.",
-        "es": "Nada que uses."
+        "en": "Games you got from it keep working. On a phone without Google Play it may be your only way to get games: keep it.",
+        "es": "Los juegos que ya tienes siguen funcionando. En un teléfono sin Google Play puede ser tu única forma de conseguir juegos: no la quites."
       },
       "default": "disable",
       "sources": [
         "https://sysapps.bayton.org/devices/261"
-      ]
+      ],
+      "silence_unless_enabled": "com.android.vending"
     },
     {
       "package": "com.transsnet.store",
@@ -1089,13 +1094,14 @@
         "es": "La tienda de apps de Transsion. Envía apps sugeridas y ofertas."
       },
       "breaks": {
-        "en": "Some brand apps stop updating from it. Google Play keeps working.",
-        "es": "Algunas apps de la marca dejan de actualizarse por ahí. Google Play sigue funcionando."
+        "en": "The brand's own apps (such as the browser and the system tools) stop getting updates through it. Google Play keeps working. On a phone without Google Play this is the only app store: keep it.",
+        "es": "Las apps propias de la marca (como el navegador y las herramientas del sistema) dejan de recibir actualizaciones por esta tienda. Google Play sigue funcionando. En un teléfono sin Google Play esta es la única tienda de apps: no la quites."
       },
       "default": "disable",
       "sources": [
         "https://sysapps.bayton.org/devices/261"
-      ]
+      ],
+      "silence_unless_enabled": "com.android.vending"
     },
     {
       "package": "com.transsion.magazineservice.xos",
@@ -1227,13 +1233,14 @@
         "es": "La tienda de apps de Honor. Envía apps sugeridas y ofertas."
       },
       "breaks": {
-        "en": "Some Honor apps stop updating from it. Google Play keeps working.",
-        "es": "Algunas apps de Honor dejan de actualizarse por ahí. Google Play sigue funcionando."
+        "en": "Honor's own apps (such as Themes, the browser and Games) stop getting updates through it. Google Play keeps working. On a phone without Google Play this is the only app store: keep it.",
+        "es": "Las apps propias de Honor (como Temas, el navegador y Juegos) dejan de recibir actualizaciones por esta tienda. Google Play sigue funcionando. En un teléfono sin Google Play esta es la única tienda de apps: no la quites."
       },
       "default": "disable",
       "sources": [
         "https://sysapps.bayton.org/devices/74"
-      ]
+      ],
+      "silence_unless_enabled": "com.android.vending"
     },
     {
       "package": "com.hihonor.gamecenter",
@@ -1250,13 +1257,14 @@
         "es": "La tienda de juegos de Honor, con juegos sugeridos."
       },
       "breaks": {
-        "en": "Games you have keep working; you can't download new ones from it.",
-        "es": "Los juegos que ya tienes siguen funcionando; no podrás descargar otros desde ahí."
+        "en": "Games you have keep working; you can't download new ones from it. On a phone without Google Play it may be your only way to get games: keep it.",
+        "es": "Los juegos que ya tienes siguen funcionando; no podrás descargar otros desde ahí. En un teléfono sin Google Play puede ser tu única forma de conseguir juegos: no la quites."
       },
       "default": "disable",
       "sources": [
         "https://sysapps.bayton.org/devices/74"
-      ]
+      ],
+      "silence_unless_enabled": "com.android.vending"
     },
     {
       "package": "com.hihonor.magazine",
@@ -1601,13 +1609,14 @@
         "es": "Una carpeta de apps y ofertas del operador Claro."
       },
       "breaks": {
-        "en": "Claro's own app shortcuts. Your line, calls and data keep working.",
-        "es": "Los accesos directos de Claro. Tu línea, las llamadas y los datos siguen funcionando."
+        "en": "Claro's own app shortcuts. Your line, calls and data keep working. Without Google Play, keep it: it may be the only way to get Claro's apps.",
+        "es": "Los accesos directos de Claro. Tu línea, las llamadas y los datos siguen funcionando. Sin Google Play, no lo quites: puede ser la única forma de conseguir las apps de Claro."
       },
       "default": "disable",
       "sources": [
         "profiles/motorola/motorola-moto-g75-5g.json"
-      ]
+      ],
+      "silence_unless_enabled": "com.android.vending"
     },
     {
       "package": "com.telcel.contenedor",
@@ -1624,13 +1633,14 @@
         "es": "Una carpeta de apps y ofertas del operador Telcel."
       },
       "breaks": {
-        "en": "Telcel's own app shortcuts. Your line, calls and data keep working.",
-        "es": "Los accesos directos de Telcel. Tu línea, las llamadas y los datos siguen funcionando."
+        "en": "Telcel's own app shortcuts. Your line, calls and data keep working. Without Google Play, keep it: it may be the only way to get Telcel's apps.",
+        "es": "Los accesos directos de Telcel. Tu línea, las llamadas y los datos siguen funcionando. Sin Google Play, no lo quites: puede ser la única forma de conseguir las apps de Telcel."
       },
       "default": "disable",
       "sources": [
         "profiles/motorola/motorola-moto-g75-5g.json"
-      ]
+      ],
+      "silence_unless_enabled": "com.android.vending"
     },
     {
       "package": "com.customermobile.preload.vzw",
@@ -1692,6 +1702,7 @@
           "Switch off \"msa\" and tap \"Revoke\". If it does not let you, wait about 10 seconds and try again.",
           "Go back to Settings > Privacy > Ad services and switch off \"Personalized ad recommendations\".",
           "In each Xiaomi app that shows ads (Security, Downloads, File Manager, Themes, Music, Mi Video, Mi Browser, GetApps), open its settings and switch off \"Receive recommendations\" or \"Recommendations\".",
+          "To hide App Vault (the page to the left of the home screen): touch and hold an empty spot on the home screen, open the home screen settings and switch off App Vault (the exact name may differ by version).",
           "The exact names may differ by MIUI or HyperOS version. Some apps (like Mi Video) turn recommendations back on after a while; check again if ads return."
         ],
         "es": [
@@ -1699,6 +1710,7 @@
           "Desactiva «msa» y toca «Revocar». Si no te deja, espera unos 10 segundos y vuelve a intentarlo.",
           "Vuelve a Ajustes > Privacidad > Servicios de anuncios y desactiva «Recomendaciones de anuncios personalizadas».",
           "En cada app de Xiaomi que muestre anuncios (Seguridad, Descargas, Administrador de archivos, Temas, Música, Mi Video, Navegador Mi, GetApps), abre sus ajustes y desactiva «Recibir recomendaciones» o «Recomendaciones».",
+          "Para quitar la Bóveda de aplicaciones (la página a la izquierda de la pantalla de inicio): mantén pulsado un espacio vacío de la pantalla de inicio, abre los ajustes de la pantalla de inicio y desactiva la Bóveda de aplicaciones (App Vault); el nombre exacto puede cambiar según la versión.",
           "Los nombres exactos pueden cambiar según la versión de MIUI o HyperOS. Algunas apps (como Mi Video) vuelven a activar las recomendaciones pasado un tiempo; revísalo si vuelven los anuncios."
         ]
       },
@@ -1714,6 +1726,10 @@
         {
           "package": "com.miui.videoplayer",
           "screen": "notifications"
+        },
+        {
+          "package": "com.mi.globalminusscreen",
+          "screen": "app"
         }
       ],
       "sources": [
