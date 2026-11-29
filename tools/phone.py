@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from datetime import datetime
@@ -298,7 +299,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     print(f"Devices ..... {adb.format_devices(found)}")
     if not found:
         print("")
-        print("Run: cleanyourphone connect")
+        print("Run: cleanyourphone connect --qr (Android 11+) or cleanyourphone connect --usb")
         return 2
     try:
         serial = adb.pick_serial(args.serial)
@@ -1044,7 +1045,7 @@ def cmd_connect(args: argparse.Namespace) -> int:
         timeout=args.timeout,
         open_browser=not (args.no_browser or args.json),
         write_file=not args.json,
-        serial=args.serial,
+        serial=args.serial or os.environ.get("ANDROID_SERIAL"),
     )
 
 

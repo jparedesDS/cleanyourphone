@@ -208,12 +208,12 @@ def pick_lang(explicit: str | None) -> str:
     except Exception:  # noqa: BLE001 - an odd locale setup must not break connect
         name = None
     name = name or os.environ.get("LANG", "")
-    return "es" if name.lower().startswith("es") else "en"
+    return "es" if name.lower().startswith(("es", "spanish")) else "en"
 
 
 def install_hint(system: str) -> str:
     if system == "Windows":
-        return "winget install --id Google.PlatformTools -e"
+        return "winget install --id Google.PlatformTools -e --accept-source-agreements --accept-package-agreements"
     if system == "Darwin":
         return "brew install --cask android-platform-tools"
     return (

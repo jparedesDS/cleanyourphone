@@ -55,9 +55,23 @@ class ConnectTextTests(unittest.TestCase):
             self.assertEqual(ct.pick_lang(None), "es")
         with mock.patch.object(locale, "getlocale", return_value=("de_DE", "UTF-8")):
             self.assertEqual(ct.pick_lang("fr"), "en")
+        for name in ("Spanish_Spain", "spanish_Mexico", "SPANISH"):
+            with mock.patch.object(locale, "getlocale", return_value=(name, "1252")):
+                self.assertEqual(ct.pick_lang(None), "es", name)
+
+    def test_pick_lang_without_locale_reads_lang(self):
+        with mock.patch.object(locale, "getlocale", return_value=(None, None)):
+            with mock.patch.dict(ct.os.environ, {"LANG": "es_MX.UTF-8"}):
+                self.assertEqual(ct.pick_lang(None), "es")
+            env = {k: v for k, v in ct.os.environ.items() if k != "LANG"}
+            with mock.patch.dict(ct.os.environ, env, clear=True):
+                self.assertEqual(ct.pick_lang(None), "en")
 
     def test_install_hint(self):
-        self.assertEqual(ct.install_hint("Windows"), "winget install --id Google.PlatformTools -e")
+        self.assertEqual(
+            ct.install_hint("Windows"),
+            "winget install --id Google.PlatformTools -e --accept-source-agreements --accept-package-agreements",
+        )
         self.assertEqual(ct.install_hint("Darwin"), "brew install --cask android-platform-tools")
         self.assertIn("31.0.0", ct.install_hint("Linux"))
 

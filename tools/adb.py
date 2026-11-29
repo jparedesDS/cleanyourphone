@@ -95,8 +95,16 @@ def find_adb() -> Optional[str]:
     if found:
         return found
     home = Path.home()
-    candidates = [
-        Path(os.environ.get("LOCALAPPDATA", "")) / "Android/Sdk/platform-tools/adb.exe",
+    local = os.environ.get("LOCALAPPDATA")
+    candidates: List[Path] = []
+    if local:
+        winget = Path(local) / "Microsoft" / "WinGet"
+        candidates += [
+            Path(local) / "Android/Sdk/platform-tools/adb.exe",
+            winget / "Links" / "adb.exe",
+            *sorted(winget.glob("Packages/Google.PlatformTools*/platform-tools/adb.exe"))[:1],
+        ]
+    candidates += [
         home / "AppData/Local/Android/Sdk/platform-tools/adb.exe",
         home / "Library/Android/sdk/platform-tools/adb",
         home / "Android/Sdk/platform-tools/adb",
@@ -148,9 +156,9 @@ def shell(command: str, serial: Optional[str] = None, timeout: int = 120) -> str
     return result.stdout.strip()
 
 
-def devices() -> List[Dict[str, str]]:
+def devices(timeout: int = 120) -> List[Dict[str, str]]:
     """Parse `adb devices -l`."""
-    result = adb_run(["devices", "-l"])
+    result = adb_run(["devices", "-l"], timeout=timeout)
     if result.returncode != 0:
         raise AdbError((result.stderr or result.stdout or "adb devices failed").strip())
     found: List[Dict[str, str]] = []

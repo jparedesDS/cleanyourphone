@@ -191,6 +191,7 @@ POLL_SECONDS = 1.5
 USB_DIAGNOSE_AFTER = 6.0  # seconds with no `adb devices` rows before asking the OS what it sees
 CONNECT_GRACE = 15.0  # a phone that paired just before the deadline still gets this long to connect
 STEP_TIMEOUT = 30  # one adb call (mdns, pair, connect)
+DEVICES_TIMEOUT = 10  # one `adb devices -l`
 PAIRING_SERVICE = "_adb-tls-pairing._tcp"
 CONNECT_SERVICE = "_adb-tls-connect._tcp"
 METHOD_PROMPT = "Wi-Fi QR (Android 11+) or cable? [q/u] "
@@ -391,23 +392,30 @@ class _Run:
             return False
 
 
-def _rows() -> List[Dict[str, str]]:
+def _step(run: _Run, cap: int = STEP_TIMEOUT) -> int:
+    """Timeout for one adb call: `cap`, but never past the run's deadline once one is set."""
+    if not run.deadline:
+        return cap
+    return max(1, min(cap, int(run.deadline - run.clock())))
+
+
+def _rows(run: _Run) -> List[Dict[str, str]]:
     try:
-        return adb.devices()
+        return adb.devices(timeout=_step(run, DEVICES_TIMEOUT))
     except adb.AdbError:
         return []
 
 
-def _services() -> List[MdnsEntry]:
+def _services(run: _Run) -> List[MdnsEntry]:
     try:
-        return parse_mdns(adb.adb_run(["mdns", "services"], timeout=STEP_TIMEOUT).stdout or "")
+        return parse_mdns(adb.adb_run(["mdns", "services"], timeout=_step(run)).stdout or "")
     except adb.AdbError:
         return []
 
 
-def _mdns_ok() -> bool:
+def _mdns_ok(run: _Run) -> bool:
     try:
-        result = adb.adb_run(["mdns", "check"], timeout=STEP_TIMEOUT)
+        result = adb.adb_run(["mdns", "check"], timeout=_step(run))
     except adb.AdbError:
         return False
     text = f"{result.stdout or ''}\n{result.stderr or ''}".lower()
@@ -454,7 +462,7 @@ def _ask_method(run: _Run) -> Optional[str]:
 
 def _wait_for_service(run: _Run, match: Callable[[MdnsEntry], bool]) -> Optional[MdnsEntry]:
     while run.waiting():
-        for entry in _services():
+        for entry in _services(run):
             if match(entry):
                 return entry
         run.sleep(POLL_SECONDS)
@@ -464,9 +472,11 @@ def _wait_for_service(run: _Run, match: Callable[[MdnsEntry], bool]) -> Optional
 def _pair_and_connect(run: _Run, entry: MdnsEntry, secret: str) -> int:
     """`adb pair` the advertised service, then wait for the phone to come online over Wi-Fi.
 
-    The secret is passed only to adb; adb errors (whose text can contain the command) are dropped."""
+    The secret is passed only to adb; adb errors (whose text can contain the command) are dropped.
+    A phone that showed up just before the deadline still gets CONNECT_GRACE to pair and connect."""
+    run.deadline = max(run.deadline, run.clock() + CONNECT_GRACE)
     try:
-        result = adb.adb_run(["pair", _address(entry.host, entry.port), secret], timeout=STEP_TIMEOUT)
+        result = adb.adb_run(["pair", _address(entry.host, entry.port), secret], timeout=_step(run))
         paired = "Successfully paired" in f"{result.stdout or ''}{result.stderr or ''}"
     except adb.AdbError:
         paired = False
@@ -476,15 +486,15 @@ def _pair_and_connect(run: _Run, entry: MdnsEntry, secret: str) -> int:
     run.deadline = max(run.deadline, run.clock() + CONNECT_GRACE)
     tried = set()
     while run.waiting():
-        finished = _finish_online(run, _rows(), host=entry.host)
+        finished = _finish_online(run, _rows(run), host=entry.host)
         if finished is not None:
             return finished
-        for service in _services():
+        for service in _services(run):
             target = (service.host, service.port)
             if service.service == CONNECT_SERVICE and service.host == entry.host and target not in tried:
                 tried.add(target)
                 try:
-                    adb.adb_run(["connect", _address(*target)], timeout=STEP_TIMEOUT)
+                    adb.adb_run(["connect", _address(*target)], timeout=_step(run))
                 except adb.AdbError:
                     pass
                 break
@@ -493,7 +503,7 @@ def _pair_and_connect(run: _Run, entry: MdnsEntry, secret: str) -> int:
 
 
 def _connect_qr(run: _Run) -> int:
-    if not _mdns_ok():
+    if not _mdns_ok(run):
         return run.fail("mdns_unavailable")
     name, password = qr.new_pairing_secret()
     payload = qr.adb_pairing_payload(name, password)
@@ -530,7 +540,7 @@ def _read_code(run: _Run) -> str:
 
 
 def _connect_code(run: _Run) -> int:
-    if not _mdns_ok():
+    if not _mdns_ok(run):
         return run.fail("mdns_unavailable")
     run.reporter.emit("code_waiting", human_lines=(CODE_HINT,))
     code = _read_code(run)
@@ -542,10 +552,10 @@ def _connect_code(run: _Run) -> int:
     return _pair_and_connect(run, entry, code)
 
 
-def _restart_server() -> None:
+def _restart_server(run: _Run) -> None:
     for command in (["kill-server"], ["start-server"]):
         try:
-            adb.adb_run(command, timeout=STEP_TIMEOUT)
+            adb.adb_run(command, timeout=_step(run))
         except adb.AdbError:
             pass
 
@@ -556,13 +566,15 @@ def _connect_usb(run: _Run) -> int:
     last = "usb_waiting"
     diagnosed = restarted = False
     while run.waiting():
-        rows = _rows()
+        rows = _rows(run)
         finished = _finish_online(run, rows)
         if finished is not None:
             return finished
         code = last
-        if rows:
-            cabled = [row for row in rows if phone_label(row)["transport"] == "usb"] or rows
+        # Wi-Fi rows (IP:port, mDNS) say nothing about the cable; a stale offline one must not
+        # read as `usb_offline` or restart the adb server.
+        cabled = [row for row in rows if phone_label(row)["transport"] == "usb"]
+        if cabled:
             code = usb_code(cabled[0])
         elif not diagnosed and run.clock() - start >= USB_DIAGNOSE_AFTER:
             diagnosed = True
@@ -572,7 +584,7 @@ def _connect_usb(run: _Run) -> int:
             last = code
         if code == "usb_offline" and not restarted:
             restarted = True
-            _restart_server()
+            _restart_server(run)
         run.sleep(POLL_SECONDS)
     return run.fail("timeout")
 
@@ -586,7 +598,7 @@ def _connect(run: _Run, method: str) -> int:
     except adb.AdbError:
         return run.fail("adb_missing", install=install)
     version = parse_adb_version(f"{version_run.stdout or ''}\n{version_run.stderr or ''}")
-    finished = _finish_online(run, _rows())
+    finished = _finish_online(run, _rows(run))
     if finished is not None:
         return finished
     if method == "auto":

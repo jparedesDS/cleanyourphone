@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -106,6 +107,31 @@ class HelpersTest(unittest.TestCase):
         self.assertEqual(connect.diagnose_linux(["1d6b"]), "usb_not_seen")
 
 
+class FindAdbTest(unittest.TestCase):
+    def find_in(self, local):
+        env = {"LOCALAPPDATA": str(local), "PATH": ""}
+        with mock.patch.dict(adb.os.environ, env), mock.patch.object(adb.shutil, "which", return_value=None), \
+                mock.patch.object(adb.Path, "home", return_value=Path(local) / "home"):
+            adb.os.environ.pop("ADB", None)
+            return adb.find_adb()
+
+    def test_finds_winget_links(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            link = Path(tmp) / "Microsoft" / "WinGet" / "Links" / "adb.exe"
+            link.parent.mkdir(parents=True)
+            link.write_text("")
+            self.assertEqual(self.find_in(tmp), str(link))
+
+    def test_finds_winget_package(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            package = Path(tmp) / "Microsoft" / "WinGet" / "Packages"
+            package = package / "Google.PlatformTools_Microsoft.Winget.Source_8wekyb3d8bbwe"
+            exe = package / "platform-tools" / "adb.exe"
+            exe.parent.mkdir(parents=True)
+            exe.write_text("")
+            self.assertEqual(self.find_in(tmp), str(exe))
+
+
 VERSION_OK = "Android Debug Bridge version 1.0.41\nVersion 35.0.2-12147458\n"
 VERSION_OLD = "Android Debug Bridge version 1.0.41\nVersion 30.0.5-6877874\n"
 HEADER = "List of devices attached\n"
@@ -134,6 +160,8 @@ class FakeAdb:
     def __init__(self, script):
         self.script = {key: list(value) if isinstance(value, list) else [value] for key, value in script.items()}
         self.calls = []
+        self.timeouts = []
+        self.on_call = None
 
     @staticmethod
     def key(args):
@@ -143,6 +171,9 @@ class FakeAdb:
 
     def __call__(self, args, serial=None, timeout=120):
         self.calls.append(list(args))
+        self.timeouts.append(timeout)
+        if self.on_call:
+            self.on_call(list(args), timeout)
         queue = self.script.get(self.key(args))
         if not queue:
             return proc("")
@@ -207,6 +238,8 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(self.codes(events), ["adb_missing"])
         self.assertEqual(events[0]["install"], connect_text.install_hint("Windows"))
+        self.assertEqual(events[0]["install"], "winget install --id Google.PlatformTools -e "
+                         "--accept-source-agreements --accept-package-agreements")
         self.assertEqual(events[0]["message"], connect_text.MESSAGES["adb_missing"][0])
         self.assertEqual(events[0]["next"], connect_text.MESSAGES["adb_missing"][1])
 
@@ -428,6 +461,88 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(self.codes(events)[-1], "pair_failed")
 
+    def test_qr_pair_timeout_hides_password(self):
+        password = self.SECRET[1]
+        for json_mode in (True, False):
+            fake = self.qr_fake(self.SECRET[0])
+            fake.script["pair"] = [adb.AdbError("adb timed out after 30s: adb pair 192.168.1.42:37123 " + password)]
+            code, events, _, text = self.run_flow("qr", fake, json_mode=json_mode, secret=self.SECRET)
+            self.assertEqual(code, 2)
+            if json_mode:
+                self.assertEqual(self.codes(events)[-1], "pair_failed")
+                later = [json.dumps(event) for event in events if event["event"] != "qr"]
+                self.assertNotIn(password, "\n".join(later))
+            else:
+                self.assertNotIn(password, text)
+                self.assertIn(connect_text.MESSAGES["pair_failed"][0], text)
+
+    def hanging_run(self, method, script, hang, timeout=10, **kwargs):
+        """Run a flow where the commands in `hang` use up their whole timeout, then fail.
+
+        Returns (exit code, events, [(call, timeout, remaining)] after the deadline was set, run)."""
+        runs = []
+
+        class SpyRun(connect._Run):
+            def __init__(self, **options):
+                super().__init__(**options)
+                runs.append(self)
+
+        fake = FakeAdb(script)
+        seen = []
+
+        def on_call(args, call_timeout):
+            run = runs[0]
+            if run.deadline:
+                seen.append((args, call_timeout, run.deadline - run.clock()))
+            if fake.key(args) in hang:
+                run.sleep(call_timeout)
+                fake.script[fake.key(args)] = [adb.AdbError(f"adb timed out after {call_timeout}s")]
+
+        fake.on_call = on_call
+        with mock.patch.object(connect, "_Run", SpyRun):
+            code, events, _, _ = self.run_flow(method, fake, timeout=timeout, **kwargs)
+        return code, events, seen, runs[0]
+
+    def test_calls_never_outlive_the_deadline(self):
+        qr_script = {"version": VERSION_OK, "devices -l": HEADER, "mdns check": MDNS_OK, "mdns services": SERVICES}
+        cases = (
+            ("qr", qr_script, {"mdns services"}),
+            ("qr", qr_script, {"mdns check"}),
+            ("usb", {"version": VERSION_OK, "devices -l": HEADER}, {"devices -l"}),
+        )
+        for method, script, hang in cases:
+            with self.subTest(method=method, hang=hang):
+                listing = mock.Mock(return_value="[]")
+                code, _, seen, run = self.hanging_run(method, dict(script), hang, listing=listing,
+                                                      secret=self.SECRET)
+                self.assertEqual(code, 2)
+                self.assertTrue(seen)
+                for args, call_timeout, remaining in seen:
+                    self.assertLessEqual(call_timeout, max(1, remaining), args)
+                self.assertLessEqual(run.clock(), run.deadline + 1 + connect.POLL_SECONDS)
+
+    def test_devices_call_is_short(self):
+        fake = FakeAdb({"version": VERSION_OK, "devices -l": [HEADER, HEADER + USB_ROW]})
+        code, _, _, _ = self.run_flow("usb", fake)
+        self.assertEqual(code, 0)
+        device_timeouts = [t for call, t in zip(fake.calls, fake.timeouts) if call == ["devices", "-l"]]
+        self.assertEqual(len(device_timeouts), 2)
+        self.assertTrue(all(t <= 10 for t in device_timeouts), device_timeouts)
+
+    def test_usb_ignores_stale_wifi_rows(self):
+        stale = HEADER + "192.168.1.42:37099 offline\n" + "adb-XYZ-1a2b3c._adb-tls-connect._tcp offline\n"
+        listing = mock.Mock(return_value=WPD_SAMPLE)
+        code, events, fake, _ = self.run_flow("usb", {"version": VERSION_OK, "devices -l": stale},
+                                              listing=listing, timeout=20)
+        self.assertEqual(code, 2)
+        self.assertEqual(self.codes(events), ["usb_waiting", "usb_debugging_off", "timeout"])
+        self.assertFalse(fake.called("kill-server"))
+        listing.assert_called_once_with("Windows")
+        mixed = HEADER + "192.168.1.42:37099 offline\n" + "ABC123 unauthorized usb:1-1 transport_id:1\n"
+        code, events, fake, _ = self.run_flow("usb", {"version": VERSION_OK, "devices -l": mixed})
+        self.assertEqual(self.codes(events), ["usb_waiting", "usb_unauthorized", "timeout"])
+        self.assertFalse(fake.called("kill-server"))
+
     def test_usb_sequence(self):
         unauthorized = HEADER + "ABC123 unauthorized usb:1-1 transport_id:1\n"
         script = {"version": VERSION_OK, "devices -l": [HEADER, unauthorized, unauthorized, HEADER + USB_ROW]}
@@ -572,13 +687,27 @@ class CommandTest(unittest.TestCase):
                          ("auto", "es", True, False))
         self.assertFalse(kwargs["reporter"].json_mode)
 
+    def test_cmd_connect_uses_android_serial(self):
+        with mock.patch.dict(os.environ, {"ANDROID_SERIAL": "ENV123"}), \
+                mock.patch.object(phone.connect, "run_connect", return_value=0) as run:
+            phone.main(["connect", "--usb"])
+            self.assertEqual(run.call_args.kwargs["serial"], "ENV123")
+            phone.main(["--serial", "CLI456", "connect", "--usb"])
+            self.assertEqual(run.call_args.kwargs["serial"], "CLI456")
+        env = {k: v for k, v in os.environ.items() if k != "ANDROID_SERIAL"}
+        with mock.patch.dict(os.environ, env, clear=True), \
+                mock.patch.object(phone.connect, "run_connect", return_value=0) as run:
+            phone.main(["connect", "--usb"])
+            self.assertIsNone(run.call_args.kwargs["serial"])
+
     def test_doctor_points_to_connect(self):
         fake = FakeAdb({"version": VERSION_OK, "devices -l": HEADER})
         out = io.StringIO()
         with mock.patch.object(adb, "ADB", "adb"), mock.patch.object(adb, "adb_run", fake), \
                 contextlib.redirect_stdout(out):
             self.assertEqual(phone.main(["doctor"]), 2)
-        self.assertIn("Run: cleanyourphone connect", out.getvalue())
+        self.assertIn("Run: cleanyourphone connect --qr (Android 11+) or cleanyourphone connect --usb",
+                      out.getvalue())
         self.assertNotIn("Connect the phone by USB", out.getvalue())
 
     def test_version(self):
