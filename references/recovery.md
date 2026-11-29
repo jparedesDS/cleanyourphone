@@ -11,7 +11,8 @@ calmly what happened and that every change is reversible.
 1. Re-enable the last batch at once: `cleanyourphone enable <package> [<package> ...]`.
 2. Or undo everything the CLI recorded: `cleanyourphone restore` (`--dry-run` first shows the
    list). It re-enables exactly what is in `~/.cleanyourphone/applied.json`, the undo journal.
-3. If `restore` says there is no record (the journal is lost), use the backup:
+3. If `restore` says there is no record (the journal is lost, or an older version made the changes
+   over another connection), use the backup:
    `cleanyourphone restore --from-backup <backup-folder>`. It compares the backup's disabled list
    with the phone and shows what it would enable. Review the list with the person; add `--yes` only
    when it is correct.

@@ -926,6 +926,16 @@ class BackupRestoreTests(unittest.TestCase):
         dns.assert_called_once_with("SERIAL", {"mode": "off", "specifier": ""})
 
 
+def no_serialno_transport(test: unittest.TestCase) -> None:
+    """State is keyed by the phone's serial number. These tests have no phone: getprop reports
+    none, so the (USB-style) transport serial is the identity."""
+    adb.forget_device_keys()
+    patcher = mock.patch.object(adb, "getprop", return_value="")
+    patcher.start()
+    test.addCleanup(patcher.stop)
+    test.addCleanup(adb.forget_device_keys)
+
+
 class StateTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -933,6 +943,7 @@ class StateTests(unittest.TestCase):
         self.old_changes = adb.CHANGES_PATH
         adb.APPLIED_PATH = Path(self.tmp.name) / "applied.json"
         adb.CHANGES_PATH = Path(self.tmp.name) / "changes.json"
+        no_serialno_transport(self)
 
     def tearDown(self):
         adb.APPLIED_PATH = self.old_applied
@@ -1101,6 +1112,7 @@ class ChangeTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.old_applied = adb.APPLIED_PATH
         adb.APPLIED_PATH = Path(self.tmp.name) / "applied.json"
+        no_serialno_transport(self)
 
     def tearDown(self):
         adb.APPLIED_PATH = self.old_applied

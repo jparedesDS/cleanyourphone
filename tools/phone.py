@@ -444,6 +444,9 @@ def cmd_probe(args: argparse.Namespace) -> int:
 
 def cmd_backup(args: argparse.Namespace) -> int:
     serial = adb.pick_serial(args.serial)
+    # Identify the phone before writing anything: `latest_backup` matches backups by this key, so
+    # a backup made over USB still counts after reconnecting over Wi-Fi.
+    device_key = adb.device_key(serial)
     probe = adb.probe_device(serial)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     folder = adb.BACKUP_DIR / f"{stamp}_{adb.slug(probe['brand'] + '-' + probe['model'])}"
@@ -496,6 +499,7 @@ def cmd_backup(args: argparse.Namespace) -> int:
     meta = {
         "timestamp": stamp,
         "serial": serial,
+        "device_key": device_key,
         "probe": probe,
         "enabled": sorted(enabled),
         "disabled": sorted(disabled),
@@ -835,6 +839,10 @@ def cmd_restore(args: argparse.Namespace) -> int:
     packages = sorted(applied.get("packages", {}))
     if not packages:
         print("Nothing to restore: no package was disabled by this tool.")
+        print(
+            "If you made changes in an older session or over another connection, run "
+            "`cleanyourphone restore --from-backup <backup-folder>`."
+        )
         extra.restore_dns(serial)
         return 0
     disabled = adb.package_set(serial, "-d")

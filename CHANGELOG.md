@@ -25,6 +25,13 @@ All notable changes to CleanYourPhone are documented here. The format is based o
 - `PROMPT.md`, `PROMPT.es.md`, the READMEs and `docs/CONNECT.md` lead with `connect`.
   `docs/CONNECT.md` documents `--serial` as a global option placed before the command.
 
+### Fixed
+
+- The undo journal, the Private DNS record and the backup lookup are keyed by a hash of the phone's
+  serial number instead of the ADB connection name, so `restore` and `disable` still find them after
+  reconnecting over Wi-Fi or USB. Older records move over on first use; the state files hold no raw
+  serial number.
+
 ### Known limits
 
 - USB was not tested on Android 8-10. Reports are welcome.

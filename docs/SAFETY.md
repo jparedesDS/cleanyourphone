@@ -120,10 +120,13 @@ a build listed in its `tested` block.
 - `device-policy.txt`, `battery.txt`, `users.txt`
 - `meta.json` with the parsed lists and the probe
 
-The CLI refuses to disable anything without a backup for the same serial **and build fingerprint**.
-It records every package it disables in `~/.cleanyourphone/applied.json`, per serial. `python
-tools/phone.py restore` re-enables exactly those packages and restores the Private DNS value recorded
-before the change.
+The CLI refuses to disable anything without a backup for the same phone **and build fingerprint**.
+It records every package it disables in `~/.cleanyourphone/applied.json`, per phone. The journal,
+the Private DNS record (`changes.json`) and the backup lookup are keyed by a hash of the phone's
+serial number, not by the USB or Wi-Fi connection name, so they are found again after reconnecting
+and the state files hold no raw serial number. Records from older versions are moved over on first
+use. `python tools/phone.py restore` re-enables exactly those packages and restores the Private DNS
+value recorded before the change.
 
 `disabled.txt` in the backup is the phone's pre-session disabled list. It is **not** the change log:
 the phone may have arrived with packages already disabled. If you use raw `adb` instead of the CLI,
