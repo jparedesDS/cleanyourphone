@@ -51,3 +51,12 @@ class DocsTest(unittest.TestCase):
             text = (ROOT / name).read_text(encoding="utf-8")
             with self.subTest(document=name):
                 self.assertIn("references/manual-adb.md", text)
+
+    def test_packages_ship_third_party_notices(self):
+        text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        match = re.search(r"^license-files\s*=\s*\[(.*?)\]", text, re.M)
+        self.assertIsNotNone(match)
+        files = re.findall(r'"([^"]+)"', match.group(1))
+        self.assertEqual(files, ["LICENSE", "THIRD_PARTY_NOTICES.md"])
+        self.assertTrue((ROOT / "THIRD_PARTY_NOTICES.md").is_file())
+
