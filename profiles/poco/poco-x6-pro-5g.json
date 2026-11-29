@@ -104,11 +104,6 @@
       "breaks": "Storage cleanup UI"
     },
     {
-      "package": "com.android.updater",
-      "why": "AOSP updater",
-      "breaks": "System update UI"
-    },
-    {
       "package": "com.android.wallpaper",
       "why": "Wallpaper picker",
       "breaks": "Wallpaper picker"
@@ -322,11 +317,6 @@
       "package": "com.xiaomi.entitlement.o2",
       "why": "O2 entitlement service",
       "breaks": "O2 carrier entitlement"
-    },
-    {
-      "package": "com.xiaomi.finddevice",
-      "why": "Find Device",
-      "breaks": "Remote locate/lock"
     },
     {
       "package": "com.xiaomi.hypercamera",
@@ -569,6 +559,14 @@
     {
       "package": "com.xring.dialer",
       "why": "Dialer"
+    },
+    {
+      "package": "com.android.updater",
+      "why": "Protected by CleanYourPhone: Xiaomi/HyperOS system updater (profiles/xiaomi, profiles/redmi, profiles/poco)"
+    },
+    {
+      "package": "com.xiaomi.finddevice",
+      "why": "Protected by CleanYourPhone: Xiaomi Find Device: removing it while signed in to a Mi account can bootloop (XDA, droidwin; profiles/xiaomi)"
     }
   ],
   "notes": "Documented from the duchamp firmware dump (Android 16), not tested on a physical phone. POCO package lists and preloads vary by region and carrier. No auto-apply; ask before every package."

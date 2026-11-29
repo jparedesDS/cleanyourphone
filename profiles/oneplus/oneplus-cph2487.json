@@ -302,11 +302,6 @@
       "package": "com.ses.entitlement.o2",
       "why": "O2 entitlement service",
       "breaks": "O2 carrier entitlement"
-    },
-    {
-      "package": "com.oplus.cota",
-      "why": "Oplus OTA/update client",
-      "breaks": "System update notifications and downloads"
     }
   ],
   "never": [
@@ -453,6 +448,10 @@
     {
       "package": "com.redteamobile.virtual.softsim",
       "why": "eSIM/roaming"
+    },
+    {
+      "package": "com.oplus.cota",
+      "why": "Protected by CleanYourPhone: Oppo/OnePlus/Realme OTA update client (profiles/oneplus/oneplus-cph2487.json)"
     }
   ],
   "notes": "Documented from the OP5961L1 firmware dump (Android 16), not tested on a physical phone. Region and carrier variants may differ. No auto-apply; ask before every package. The dump contains many MediaTek/Qualcomm/Oplus packages; only the curated candidates are listed."

@@ -98,6 +98,23 @@ EXACT: dict[str, str] = {
     "com.coloros.phonemanager": "ColorOS phone manager",
     "com.coloros.telephony": "ColorOS telephony",
     "com.oplus.telephony": "Oppo/OnePlus telephony",
+
+    # Packages that bricked phones in other debloat tools, or OTA updaters.
+    # Sources: UAD-ng issues (https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/issues)
+    # cited in the research notes, plus profiles/ dumps.
+    "com.xiaomi.finddevice": "Xiaomi Find Device: removing it while signed in to a Mi account can bootloop (XDA, droidwin; profiles/xiaomi)",
+    "com.miui.core": "MIUI/HyperOS core: exceptions after removal (UAD-ng #1322)",
+    "com.android.location.fused": "Fused location provider (UAD-ng #1107)",
+    "com.google.android.verifier": "Google package verifier (UAD-ng #1441)",
+    "com.samsung.android.settingshelper": "Samsung settings helper: bootloop (UAD-ng #1469; profiles/samsung)",
+    "com.samsung.android.ese": "Samsung embedded secure element: bootloop (UAD-ng #1449; profiles/samsung)",
+    "com.oplus.exsystemservice": "Oppo/Realme system service: bootloop (UAD-ng #1104)",
+    "com.zte.linkspeedup": "ZTE link speed-up: breakage (UAD-ng #1101)",
+    # OTA / firmware updaters: a phone that cannot update is less safe (profiles/ dumps)
+    "com.android.updater": "Xiaomi/HyperOS system updater (profiles/xiaomi, profiles/redmi, profiles/poco)",
+    "com.wssyncmldm": "Samsung firmware update client (profiles/samsung)",
+    "com.motorola.ccc.ota": "Motorola system update client (profiles/motorola/motorola-moto-g75-5g.json)",
+    "com.oplus.cota": "Oppo/OnePlus/Realme OTA update client (profiles/oneplus/oneplus-cph2487.json)",
 }
 
 # Prefixes cover families that change suffix with the Android or OEM version.
@@ -144,6 +161,15 @@ PREFIXES: dict[str, str] = {
     "com.huawei.systemmanager.": "Huawei system manager",
     "com.coloros.securitypermission.": "ColorOS permission center",
     "com.oplus.battery.": "Oppo/OnePlus battery management",
+    # Bootloop families (UAD-ng #1358/#1302 timezone, #1353 uwb, #1150 overlay)
+    "com.samsung.android.timezone": "Samsung time zone data: bootloop (UAD-ng #1358, #1302)",
+    "com.android.uwb": "UWB stack and its resources: bootloop (UAD-ng #1353)",
+    "com.android.overlay.": "System overlays: soft brick (UAD-ng #1150)",
+}
+
+# Suffixes cover resource/overlay APKs whose prefix varies by vendor.
+SUFFIXES: dict[str, str] = {
+    ".resources": "Resource/overlay package: removing it can break boot or system UI",
 }
 
 
@@ -154,6 +180,9 @@ def reason(package: str) -> str | None:
     for prefix, why in PREFIXES.items():
         if package.startswith(prefix):
             return why
+    for suffix, why in SUFFIXES.items():
+        if package.endswith(suffix):
+            return why
     return None
 
 
@@ -163,4 +192,4 @@ def is_protected(package: str) -> bool:
 
 def patterns() -> list[tuple[str, str]]:
     """All patterns, for `phone.py protected` and the docs."""
-    return sorted(EXACT.items()) + sorted(PREFIXES.items())
+    return sorted(EXACT.items()) + sorted(PREFIXES.items()) + sorted(SUFFIXES.items())

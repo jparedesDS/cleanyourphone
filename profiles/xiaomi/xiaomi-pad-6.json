@@ -184,11 +184,6 @@
       "breaks": "Mi Share file transfer"
     },
     {
-      "package": "com.xiaomi.finddevice",
-      "why": "Find Device",
-      "breaks": "Remote locate/lock"
-    },
-    {
       "package": "com.xiaomi.mirror",
       "why": "Screen mirroring",
       "breaks": "Screen mirroring"
@@ -348,6 +343,10 @@
     {
       "package": "org.codeaurora.ims",
       "why": "IMS: VoLTE and Wi-Fi calling"
+    },
+    {
+      "package": "com.xiaomi.finddevice",
+      "why": "Protected by CleanYourPhone: Xiaomi Find Device: removing it while signed in to a Mi account can bootloop (XDA, droidwin; profiles/xiaomi)"
     }
   ],
   "notes": "Documented from the pipa firmware dump (Android 13), not tested on a physical phone. Xiaomi package lists and preloads vary by region and carrier. Tablet: dialer and SMS checks are warnings, not failures. No auto-apply; ask before every package.",

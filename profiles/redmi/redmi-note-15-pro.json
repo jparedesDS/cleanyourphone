@@ -159,11 +159,6 @@
       "breaks": "Usage analytics"
     },
     {
-      "package": "com.xiaomi.finddevice",
-      "why": "Find Device",
-      "breaks": "Remote locate/lock"
-    },
-    {
       "package": "com.xiaomi.hypercamera",
       "why": "Xiaomi Camera",
       "breaks": "Camera app"
@@ -191,11 +186,6 @@
     {
       "package": "com.miui.rom",
       "why": "Mi system update",
-      "breaks": "System update UI"
-    },
-    {
-      "package": "com.android.updater",
-      "why": "AOSP updater",
       "breaks": "System update UI"
     },
     {
@@ -474,6 +464,14 @@
     {
       "package": "com.xiaomi.dialer",
       "why": "Xiaomi dialer"
+    },
+    {
+      "package": "com.xiaomi.finddevice",
+      "why": "Protected by CleanYourPhone: Xiaomi Find Device: removing it while signed in to a Mi account can bootloop (XDA, droidwin; profiles/xiaomi)"
+    },
+    {
+      "package": "com.android.updater",
+      "why": "Protected by CleanYourPhone: Xiaomi/HyperOS system updater (profiles/xiaomi, profiles/redmi, profiles/poco)"
     }
   ],
   "notes": "Documented from the lapis firmware dump (Android 16), not tested on a physical phone. HyperOS package lists and preloads vary by region and carrier. Regional model numbers vary; the profile is pinned by fingerprint and codename. No auto-apply; ask before every package. Only system/OEM packages are listed; user apps are excluded."

@@ -57,6 +57,12 @@ Framework), `com.android.vending*` (Play Store), `com.google.android.webview*` /
 GMS breaks push notifications, banking apps, WhatsApp backups, Find My Device, location and Play
 Integrity. Disabling WebView breaks in-app browsers and many login screens.
 
+### Packages that bricked phones in other tools
+
+Other debloat tools have caused bootloops with these, so they are protected here: `com.xiaomi.finddevice`, `com.miui.core`, `com.android.location.fused`, `com.google.android.verifier`, `com.samsung.android.settingshelper`, `com.samsung.android.ese`, `com.oplus.exsystemservice`, `com.zte.linkspeedup`, the `com.samsung.android.timezone*`, `com.android.uwb*` and `com.android.overlay.*` families, and any package ending in `.resources` (resource and overlay APKs).
+
+System updaters are protected too: `com.android.updater` (Xiaomi), `com.wssyncmldm` (Samsung), `com.motorola.ccc.ota` and `com.oplus.cota` (Oppo/OnePlus/Realme). A phone that cannot update is less safe than one with a few extra apps.
+
 ### Hardware and identity
 
 `com.android.se` (eSIM/NFC secure element), `com.android.nfc` (payments, transit, tags),
