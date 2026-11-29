@@ -61,6 +61,7 @@ class FakeDevice:
         })
         self.ime = ime
         self.unknown = []
+        self.started = []
         self.dangerous = []
         # Output of `dumpsys package` (notification grants); None makes the command fail.
         self.dumpsys_package = ""
@@ -167,6 +168,9 @@ class FakeDevice:
             return self.result(out="Users:\n\tUserInfo{0:Owner:c13} running\n")
         if command == "dumpsys activity activities":
             return self.result(out="mFocusedApp=ActivityRecord{1 com.google.android.apps.nexuslauncher/.NexusLauncherActivity}\n")
+        if command.startswith("am start "):
+            self.started.append(command)
+            return self.result(out="Starting: Intent { }\n")
         if command.startswith("pm list packages"):
             return self.packages(parts[3:])
         if command.startswith("pm disable-user --user 0 "):
