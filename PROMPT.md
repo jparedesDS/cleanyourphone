@@ -40,7 +40,8 @@ The non-negotiables:
 - **Speak to me in my language.** If I write in Spanish, answer in Spanish.
 
 Start with "Step 1 of 7 — Prepare" in `SKILL.md` and guide me through the 7 steps, one instruction
-at a time. Connect with `cleanyourphone connect` (or `python tools/phone.py connect` from a clone).
+at a time. Connect with `cleanyourphone connect --qr` (Android 11+) or `cleanyourphone connect --usb`
+(from a clone: `python tools/phone.py connect --qr` or `--usb`).
 
 When you finish, give me: the backup path, the list of packages you disabled and why, what you kept
 and why, the DNS state, the battery baseline if we measured one, and the exact undo command

@@ -49,7 +49,7 @@ words. With `--json` each line is one event `{"event", "message", "next", ...}`.
 | `adb_too_old` | ADB older than 31.0.0; Wi-Fi pairing needs 31.0.0+. | Update with the printed command, or use `--usb`. |
 | `multiple_devices` | More than one phone is connected. | Ask the person **by model** which phone; then `cleanyourphone --serial <serial> <command>` for every command after (`--serial` goes before the command). |
 | `choose_method` | Bare `connect` in a non-interactive shell. | Ask the Android version, then run `--qr` or `--usb`. |
-| `qr` / `waiting_scan` | The page with the QR is open (or its file path was printed). | If the output says "Open this file in your browser", tell the person to open that file. |
+| `qr` / `waiting_scan` | The page with the QR is open (or its file path was printed). | If the output says "Open this file in your browser", see "Wi-Fi with a QR code" below. |
 | `paired` | The phone accepted the pairing. | Wait; the connection follows. |
 | `mdns_unavailable` | The computer cannot find the phone on Wi-Fi. | Same Wi-Fi, VPN off, no guest network; Windows Firewall can block mDNS. Else `--usb`. |
 | `pair_failed` | Pairing did not work. | Keep the phone on the Pair device screen, same Wi-Fi, run `connect --qr` again. |
@@ -79,6 +79,10 @@ Then run `cleanyourphone connect --qr`. It opens a page on the computer with the
 steps (`--lang es` for Spanish; otherwise the system language). The person points the phone at it.
 If the phone asks **Allow debugging?**, they tap **Allow**. Agent shells may show output only when
 the command ends, so say what to do before running it.
+
+The page is deleted when the command exits. If the output says "Open this file in your browser",
+the page could not open by itself. If your shell can run the command in the background, run it that
+way and give the person the path while it waits; otherwise use `connect --code` or `connect --usb`.
 
 ## Pairing code (fallback when the QR cannot be scanned)
 

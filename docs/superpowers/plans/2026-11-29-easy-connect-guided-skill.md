@@ -82,7 +82,7 @@ Every event JSON line: `{"event": <code>, "message": <English>, "next": <English
   - `PAGE_TEXT: dict[str, dict[str, str]]` → `"en"`/`"es"` → keys `title`, `intro`, `step_dev_options`, `step_wireless`, `step_scan`, `after_scan`, `usb_title`, `usb_steps`, `brand_title`.
   - `BRAND_NOTES: dict[str, dict[str, str]]` → lang → brand key (`samsung`, `xiaomi`, `oneplus_oppo_realme`, `motorola`, `pixel`) → where Build number / Developer options are.
   - `pick_lang(explicit: str | None) -> str` → `explicit` if in (`en`,`es`), else `es` when `locale.getlocale()[0]` (or `LANG`) starts with `es`, else `en`.
-  - `install_hint(system: str) -> str` → `Windows`: `winget install --id Google.PlatformTools -e`; `Darwin`: `brew install --cask android-platform-tools`; else `sudo apt install adb (if it is 31.0.0 or newer), otherwise download Platform-Tools from https://developer.android.com/tools/releases/platform-tools`.
+  - `install_hint(system: str) -> str` → `Windows`: `winget install --id Google.PlatformTools -e --accept-source-agreements --accept-package-agreements`; `Darwin`: `brew install --cask android-platform-tools`; else `sudo apt install adb (if it is 31.0.0 or newer), otherwise download Platform-Tools from https://developer.android.com/tools/releases/platform-tools`.
 
 - [ ] **Step 1: Write the failing tests:**
   - `test_every_code_has_text`: the set of `MESSAGES` keys equals the event-code list in this plan (copy it into the test as a literal); every message non-empty, ASCII-only (Windows consoles).

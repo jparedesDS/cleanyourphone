@@ -122,6 +122,23 @@ class SkillTest(unittest.TestCase):
         self.assertIn("echo <digits> | cleanyourphone connect --code", texts["SKILL.md"])
         self.assertIn("| cleanyourphone connect --code", texts["connect.md"])
 
+    def test_page_path_is_relayed_before_exit(self):
+        """The QR page is deleted when `connect` exits; agents often see output only then."""
+        texts = {"SKILL.md": skill_text(), "connect.md": (REFERENCES / "connect.md").read_text(encoding="utf-8")}
+        for name, text in texts.items():
+            flat = " ".join(text.split())
+            with self.subTest(file=name):
+                self.assertIn('"Open this file in your browser", the page could not open by itself', flat)
+                self.assertIn("run it that way and give the person the path while it waits", flat)
+                self.assertIn("otherwise use `connect --code` or `connect --usb`", flat)
+
+    def test_step_2_passes_page_language(self):
+        step_2 = dict(step_sections(skill_text()))[2]
+        run = step_2.split("**Run**", 1)[1].split("**Done when**", 1)[0]
+        self.assertIn("--lang es", run)
+        self.assertIn("--lang en", run)
+        self.assertIn("Spanish", run)
+
     def test_serial_is_global(self):
         """`--serial` is global: `cleanyourphone --serial x doctor`, never `doctor --serial x`."""
         texts = {

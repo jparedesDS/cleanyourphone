@@ -60,3 +60,10 @@ class DocsTest(unittest.TestCase):
         self.assertEqual(files, ["LICENSE", "THIRD_PARTY_NOTICES.md"])
         self.assertTrue((ROOT / "THIRD_PARTY_NOTICES.md").is_file())
 
+    def test_prompts_name_a_connect_method(self):
+        for name in ("PROMPT.md", "PROMPT.es.md"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            with self.subTest(document=name):
+                self.assertIsNone(re.search(r"cleanyourphone connect(?! --(?:qr|usb|code))", text))
+                self.assertIn("connect --qr", text)
+                self.assertIn("connect --usb", text)

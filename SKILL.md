@@ -104,19 +104,19 @@ for `docs/<file>`: `https://raw.githubusercontent.com/jparedesDS/cleanyourphone/
     cables only charge) and unlock it." (3) "If it asks what the USB is for, choose File transfer.
     If it asks 'Allow USB debugging?', tick 'Always allow' and tap Allow."
 - **Run** (always with a method; set the shell command timeout to at least 180000 ms, 3 minutes):
-  - Android 11 or newer: `cleanyourphone connect --qr`
+  - Android 11 or newer: `cleanyourphone connect --qr`; add `--lang es` if you speak Spanish with
+    the person, `--lang en` otherwise (the language of the QR page).
   - Android 10 or older, or not sure: `cleanyourphone connect --usb`
   - The QR cannot be scanned: the person opens "Pair device with pairing code" and types the six
-    digits to you. Pipe them on stdin, never as an argument:
-    `echo <digits> | cleanyourphone connect --code`.
+    digits to you. Pipe them on stdin, never as an argument: `echo <digits> | cleanyourphone connect --code`.
   - Never run `connect` without `--qr`, `--usb` or `--code` from your shell: with no terminal it only
-    stops with `choose_method`. If the output says "Open this file in your browser", tell the
-    person to open that file.
-- **Done when**: the output says the phone is connected (exit code 0) and `adb devices -l` shows it
-  as `device`.
+    stops with `choose_method`.
+  - If the output says "Open this file in your browser", the page could not open by itself. If your
+    shell can run the command in the background, run it that way and give the person the path while
+    it waits; otherwise use `connect --code` or `connect --usb`.
+- **Done when**: the output says connected (exit code 0) and `adb devices -l` shows the phone as `device`.
 - **If it fails** (exit code 2): say the `Next:` line in plain words and do it.
-  - `timeout`: run the same command again; every run makes a new QR. After two failed Wi-Fi tries,
-    offer the cable.
+  - `timeout`: run it again; every run makes a new QR. After two failed Wi-Fi tries, offer the cable.
   - `adb_missing` or `adb_too_old`: ask consent, run the install command it prints, run `connect`
     again. Too old for Wi-Fi and cannot update: `connect --usb`.
   - `multiple_devices`: ask which phone by model, then use `cleanyourphone --serial <serial> …`

@@ -44,7 +44,8 @@ Lo no negociable:
 - **Háblame en mi idioma.** Si te escribo en español, contéstame en español.
 
 Empieza por "Step 1 of 7 — Prepare" de `SKILL.md` y guíame por los 7 pasos, una instrucción cada
-vez. Conéctate con `cleanyourphone connect` (o `python tools/phone.py connect` desde un clon).
+vez. Conéctate con `cleanyourphone connect --qr` (Android 11+) o `cleanyourphone connect --usb`
+(desde un clon: `python tools/phone.py connect --qr` o `--usb`).
 
 Al terminar, dame: la ruta del backup, la lista de paquetes que desactivaste y por qué, lo que
 mantuviste y por qué, el estado del DNS, la línea base de batería si la medimos, y el comando exacto

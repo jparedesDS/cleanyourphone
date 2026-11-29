@@ -112,7 +112,7 @@ Flow:
    `adb_missing` / `adb_too_old`, exit 2, and print the exact install command for this OS. The CLI
    never installs anything itself; the skill tells the agent to run that command with the person's
    consent:
-   - Windows: `winget install --id Google.PlatformTools -e`
+   - Windows: `winget install --id Google.PlatformTools -e --accept-source-agreements --accept-package-agreements`
    - macOS: `brew install --cask android-platform-tools`
    - Linux: the distro package if it is 31.0.0+, else Google's official Platform-Tools zip.
    The builder verifies each command and package version before release (see "Left to the builder").
