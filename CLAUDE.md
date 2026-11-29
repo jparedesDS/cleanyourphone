@@ -87,6 +87,7 @@ one they must fail with a clear message and exit code 2.
 ## Code and tests
 
 - `tools/` is stdlib only. Do not add a runtime dependency.
+- Vendored pure-Python, licence-compatible code may live in `tools/_vendor/` with its licence header and an entry in `THIRD_PARTY_NOTICES.md`; nothing is downloaded or installed at runtime.
 - The suite must pass on Windows, macOS and Linux.
 - Add a test for every new guard, parser or profile rule.
 - `tests/test_simulation.py` uses a fake ADB transport. It proves behaviour, not a real phone.

@@ -89,6 +89,8 @@ python -m unittest discover -s tests -v
 The suite must pass on Windows, macOS and Linux. It must not need a phone or a real `adb`; use the
 fixtures in `tests/`. Add a test for every new guard, parser or profile rule.
 
+Vendored pure-Python, licence-compatible code may live in `tools/_vendor/` with its licence header and an entry in `THIRD_PARTY_NOTICES.md`; nothing is downloaded or installed at runtime.
+
 `tests/test_simulation.py` runs the real CLI against a fake ADB transport (see
 [docs/SIMULATION.md](docs/SIMULATION.md)). It may prove plan/apply/restore and guardrail behaviour,
 but it must **never** promote a profile to `verification: device`; that still needs a real phone and

@@ -38,7 +38,7 @@ Changelog = "https://github.com/jparedesDS/cleanyourphone/blob/main/CHANGELOG.md
 Issues = "https://github.com/jparedesDS/cleanyourphone/issues"
 
 [tool.setuptools]
-packages = ["cleanyourphone"]
+packages = ["cleanyourphone", "cleanyourphone._vendor"]
 package-dir = { cleanyourphone = "tools" }
 
 [tool.setuptools.dynamic]
