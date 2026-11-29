@@ -26,7 +26,7 @@
 ## Shared JSON shapes (contract for skill and app)
 
 - `ads --json`: `{"brand": str, "sdk": int, "silence_supported": bool, "rows": [{"package", "kind", "action": "disable"|"silence", "name", "what", "breaks"}], "guides": [{"brand", "title", "steps": [str], "open": [{"package", "screen": "app"|"notifications"}]}]}` — texts in the `--lang` language.
-- `bisect <sub> --json`: `{"state": "idle"|"testing"|"found"|"not_caused"|"aborted", "testing": [{"kind": "disabled"|"silenced", "package"}], "remaining": int, "steps_left": int, "culprit": {"kind", "package", "name"} | null}`.
+- `bisect <sub> --json`: `{"state": "idle"|"testing"|"found"|"not_caused"|"aborted", "testing": [{"kind": "disabled"|"silenced", "package"}], "remaining": int, "steps_left": int, "culprit": {"kind", "package", "name"} | null, "pending": "<answer>" | null, "together": [{"kind", "package"}]}`; `steps_left` is the worst case ceil(log2 n)+1 (1 when n=1).
 - `recheck --json`: `{"reenabled": [pkg], "unsilenced": [pkg], "protected_now": [{"package", "reason"}], "fingerprint_changed": bool}`.
 - `import FILE --json`: `{"rows": [{"package", "kind": "disabled"|"silenced", "why", "installed": bool, "blocked": str|null}]}`.
 - `doctor`/`connect` hints: `{"code", "message", "next"}`; codes `xiaomi_security_settings`, `oplus_permission_monitoring`.
