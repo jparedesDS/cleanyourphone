@@ -6,6 +6,14 @@ All notable changes to CleanYourPhone are documented here. The format is based o
 
 ## [Unreleased]
 
+## 0.6.1 - 2026-11-30
+
+### Fixed
+
+- An installed CLI (`pipx install cleanyourphone`) refused `common` and failed `validate` with
+  "source file does not exist": installed profiles have no brand folders, and the package catalog
+  looked for them inside one. Source checkouts and the Windows app were not affected.
+
 ## 0.6.0 - 2026-11-30
 
 ### Added

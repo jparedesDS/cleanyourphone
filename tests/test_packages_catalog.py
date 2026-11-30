@@ -216,3 +216,23 @@ class ValidateCommandTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class InstalledFlatProfilesTest(unittest.TestCase):
+    """An installed CLI ships profiles flat (no brand folders); catalog sources must still resolve."""
+
+    def test_catalog_valid_with_flat_installed_profiles(self):
+        import shutil
+        import tempfile
+        from unittest import mock
+
+        import profiles  # noqa: E402
+
+        with tempfile.TemporaryDirectory() as tmp:
+            flat = Path(tmp) / "profiles"
+            flat.mkdir()
+            for path in profiles.PROFILES_DIR.glob("*/*.json"):
+                shutil.copy(path, flat / path.name)
+            with mock.patch.object(profiles, "PROFILES_DIR", flat):
+                errors = catalog.validate_packages(catalog.load_packages())
+        self.assertEqual(errors, [])

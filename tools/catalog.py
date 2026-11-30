@@ -360,6 +360,18 @@ def _package_list(value: Any, where: str, field: str, errors: List[str]) -> None
             errors.append(f"{where}: {field} has an invalid package name {item!r}")
 
 
+def _profile_source_exists(source: str) -> bool:
+    """A `profiles/<brand>/<id>.json` source exists in a checkout or an installed CLI.
+
+    A source checkout keeps the brand folders. An installed CLI ships every profile flat in
+    `share/cleanyourphone/profiles`, so the brand folder is not part of the installed path.
+    """
+    relative = source[len("profiles/"):]
+    return (profiles.PROFILES_DIR / relative).is_file() or (
+        profiles.PROFILES_DIR / Path(relative).name
+    ).is_file()
+
+
 def validate_packages(
     data: Any,
     *,
@@ -454,9 +466,7 @@ def validate_packages(
                 )
                 if not ok:
                     errors.append(f"{where}: source must be a profiles/...json path or https URL: {source!r}")
-                elif source.startswith("profiles/") and not (
-                    profiles.PROFILES_DIR / source[len("profiles/"):]
-                ).is_file():
+                elif source.startswith("profiles/") and not _profile_source_exists(source):
                     errors.append(f"{where}: source file does not exist: {source}")
     return errors
 

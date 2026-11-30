@@ -52,7 +52,7 @@ class DocsTest(unittest.TestCase):
         sys.path.insert(0, str(ROOT / "tools"))
         import phone
 
-        self.assertEqual(phone.VERSION, "0.6.0")
+        self.assertEqual(phone.VERSION, "0.6.1")
         pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         self.assertIn("cleanyourphone.phone.VERSION", pyproject)  # version comes from phone.VERSION
         text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")

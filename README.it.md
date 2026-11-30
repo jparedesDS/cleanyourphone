@@ -62,7 +62,7 @@ prompt, un comando, reversibile, open source e la persona resta al comando.
 | Parte | Stato |
 |---|---|
 | **Skill** | Prodotto principale, in questo repository. |
-| **CLI** | `0.6.0`, pubblicata su PyPI come `cleanyourphone` / `cyp`. |
+| **CLI** | `0.6.1`, pubblicata su PyPI come `cleanyourphone` / `cyp`. |
 | **App per Windows** | `0.5.0` Early MVP, opzionale, non firmata. |
 | **Sito web** | Disponibile in 10 lingue su [cleanyourphone.org](https://cleanyourphone.org/). |
 | **Feedback** | Modulo opzionale web/app/skill verso Discord; nessuna telemetria automatica. |
