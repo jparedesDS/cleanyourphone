@@ -732,6 +732,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
     rows = profiles.classify(profile, enabled, disabled, holders, ime)
     auto = profiles.build_matches(profile, probe)
     verification = profiles.verification_level(profile)
+    sdk = int(probe.get("sdk") or 0)
     for row in rows:
         name = catalog.entry_name(row["package"])
         if name:
@@ -744,6 +745,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
                 "match": matches,
                 "verification": verification,
                 "auto_apply": auto,
+                "tested_android": sdk >= ui.TESTED_SDK,
                 "rows": rows,
             }
         )
@@ -762,6 +764,8 @@ def cmd_plan(args: argparse.Namespace) -> int:
     print(f"Match:   {'yes' if matches else 'NO - this profile is for another model/firmware'}")
     print(f"Verification: {verification}")
     print(f"Auto-apply: {auto_reason}")
+    if ui.MIN_WRITE_SDK <= sdk < ui.TESTED_SDK:
+        print(f"Android: {ui.ANDROID_6_7_LABEL}; check each app before changing anything.")
     print("")
     for row in rows:
         label = f"{row['name']['en']} ({row['package']})" if row.get("name") else row["package"]

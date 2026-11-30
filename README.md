@@ -236,7 +236,8 @@ Then ask: **"Clean my phone"** or **"Use cleanyourphone on my Pixel"**.
   [docs/ADS.md](docs/ADS.md).
 - Works on any phone with no profile: `cleanyourphone common` lists low-risk apps (risk words `low`,
   `care`, `expert`; nothing pre-ticked) from a catalog of 422. Android 6 and newer can change apps;
-  Android 5 only gets a report; Android 6–7 are not yet tested on a real phone.
+  Android 5 only gets a report; Android 6–7 are not yet tested on a real phone. On Android 6 the Home
+  app must have been chosen with "Always" (press Home, pick the launcher, "Always"), or nothing changes.
 - Produces a report: what changed, why, what was kept, the backup path and the undo command.
 - Treats `documented` profiles as manual evidence: no `disable` list, no auto-apply, one package at
   a time after review.

@@ -17,9 +17,13 @@ leaves out protected packages, the dialer, SMS and Home apps, the keyboard, the 
 list, anything `bisect` found to be needed and anything already changed. Rows are sorted by risk,
 then name. An empty list is a fine answer: say "nothing common to remove on this phone" and stop.
 
+Only apps that came with the phone are listed (also when updated from the store); apps the person
+installed are left out.
+
 Exit 2: the phone is Android 5 (read-only: `Android 5: CleanYourPhone can only show a report on this
 phone; it cannot turn apps off without root.`), or its roles cannot be read. Say that in plain words
-and change nothing.
+and change nothing. On Android 6, "cannot read the current HOME app" means no Home app was chosen
+with "Always": the fix is in `references/triage.md` (Android 5 to 7).
 
 ## Show it
 
@@ -40,7 +44,10 @@ and change nothing.
 3. **Test restart after the first batch.** Run `cleanyourphone reboot --wait` (give the shell at
    least 300000 ms). Then have the person check, one message at a time: a call in and out, an SMS,
    the camera, and the home screen. If it reports `status: "different_phone"`, another phone came
-   back: connect the phone you were cleaning and run `cleanyourphone verify`.
+   back: connect the phone you were cleaning and run `cleanyourphone verify`. Any other failure
+   (exit 2: `offline`, `unauthorized`, `wifi_dropped`, `timeout`; exit 1: `verify_failed`) ends the
+   round: do its `Next:` line, apply no more batches, then `cleanyourphone verify` or
+   `cleanyourphone restore`.
 4. If all four work, apply the remaining batches (each followed by `verify`), then one final
    restart as in Step 7.
 5. If something fails: `cleanyourphone restore` puts everything back; to find which app did it, use

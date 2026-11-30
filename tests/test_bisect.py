@@ -858,6 +858,18 @@ class UnsureTests(unittest.TestCase):
             code, data, out, err = bisect(device, "fixed")
             self.assertEqual((data["state"], data["culprit"]["package"]), ("found", FEEDBACK))
 
+    def test_restart_with_nothing_left_says_so(self):
+        with sim.simulated(ts.pixel(), backup=False) as device:
+            code, data, out, err = self.unsure_after_updater_turns_protected(device)
+            self.assertEqual(data["state"], "unsure")
+            for package in (WELLBEING, FEEDBACK):  # an update removes the other two suspects
+                device.enabled.discard(package)
+                device.disabled.discard(package)
+            code, out, err = sim.run_cli(device, "bisect", "restart")
+            self.assertEqual(code, 2, out + err)
+            self.assertIn("nothing left to search", err)
+            self.assertNotIn("no recorded change", err)
+
     def test_wave_a_state_file_resumes(self):
         """Review Focus 4: a 0.5.0 state file (no `dropped`, state `testing`) resumes under 0.6.0."""
         items = suspects(5)

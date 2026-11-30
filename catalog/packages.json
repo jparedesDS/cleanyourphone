@@ -2866,8 +2866,8 @@
         "motorola"
       ],
       "name": {
-        "en": "1Weather",
-        "es": "1Weather"
+        "en": "Weather (1Weather)",
+        "es": "El tiempo (1Weather)"
       },
       "what": {
         "en": "A preloaded weather app with ads.",
@@ -3190,7 +3190,7 @@
       ],
       "name": {
         "en": "MIUI analytics",
-        "es": "Analíticas de MIUI"
+        "es": "Análisis de uso de MIUI"
       },
       "what": {
         "en": "Sends usage statistics to Xiaomi.",
@@ -3216,8 +3216,8 @@
         "xiaomi"
       ],
       "name": {
-        "en": "Quick apps",
-        "es": "Aplicaciones rápidas"
+        "en": "Quick content pages",
+        "es": "Páginas de contenido rápido"
       },
       "what": {
         "en": "Opens small web-based apps and promoted content pages without installing them.",
@@ -3296,7 +3296,7 @@
       ],
       "name": {
         "en": "App Vault",
-        "es": "Bóveda de apps"
+        "es": "Bóveda de aplicaciones (App Vault)"
       },
       "what": {
         "en": "The page of cards and suggestions to the left of the home screen.",
@@ -3323,7 +3323,7 @@
       ],
       "name": {
         "en": "Mi Weather",
-        "es": "Mi Tiempo"
+        "es": "El Tiempo de Xiaomi"
       },
       "what": {
         "en": "Xiaomi's weather app and widget.",
@@ -6742,8 +6742,8 @@
         "oplus"
       ],
       "name": {
-        "en": "Games",
-        "es": "Juegos"
+        "en": "Games (Game Space)",
+        "es": "Juegos (Game Space)"
       },
       "what": {
         "en": "A games hub with game suggestions.",
@@ -9210,7 +9210,7 @@
       ],
       "name": {
         "en": "Lock screen magazine",
-        "es": "Revista de pantalla de bloqueo"
+        "es": "Revista de la pantalla de bloqueo"
       },
       "what": {
         "en": "Changes the lock screen picture and adds stories and ads.",
@@ -9994,7 +9994,7 @@
       ],
       "name": {
         "en": "Magazine unlock",
-        "es": "Desbloqueo revista"
+        "es": "Revista de desbloqueo"
       },
       "what": {
         "en": "Changes the lock screen picture and adds stories.",

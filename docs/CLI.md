@@ -145,7 +145,8 @@ cleanyourphone common --lang es         # texts in Spanish
 ```
 
 `common` intersects `catalog/packages.json` (422 entries, each with a source and risk `low`, `care` or
-`expert`) with the enabled packages for this phone's brand and Android version. It leaves out
+`expert`) with the enabled packages that came with the phone (`pm list packages -s`, so apps the
+person installed are left out) for this phone's brand and Android version. It leaves out
 protected packages, role holders (dialer, SMS, Home, emergency), the current keyboard, the matching
 profile's `never` list, anything `bisect` found to be needed and anything already changed. Rows are
 sorted by risk, then name. JSON: `{"brand", "sdk", "tested_android", "rows": [{"package", "name",
@@ -157,8 +158,11 @@ roles that cannot be read. `common` never applies anything: apply the approved r
 at most five per batch, then `verify` and, after the first batch, `reboot --wait`
 ([references/common.md](../references/common.md)).
 
-Android support: 6 and newer can change apps; 5 is read-only; 6–7 are not yet tested on a real
-phone. Android 10 and newer with an unreadable role service refuses. `plan` and `report` JSON carry
+Android support: 6 and newer can change apps; 5 is read-only (only `doctor`, `probe`, `list` and
+`report` work; `plan` and `common` exit 2); 6–7 are not yet tested on a real phone, and `plan`
+shows that label (`plan --json`: `tested_android`). On Android 6 the Home app is read only from a
+Home app chosen with "Always"; without one, `plan`, `common` and every change exit 2
+([TROUBLESHOOTING](TROUBLESHOOTING.md)). Android 10 and newer with an unreadable role service refuses. `plan` and `report` JSON carry
 `name` (`{en, es}`) when the catalog knows the package.
 
 ## Silence

@@ -1,7 +1,8 @@
 """`common`: low-risk catalog apps on any phone, for the "no profile" path.
 
 Read-only. It lists catalog entries (catalog/packages.json) that are installed and enabled on this
-phone, for its brand or "any", not protected, not a role holder or the keyboard, not on the matching
+phone and came with it (`pm list packages -s`: apps the person installed are left out), for its
+brand or "any", not protected, not a role holder or the keyboard, not on the matching
 profile's `never` list, not kept on by bisect and not already changed by this tool.
 """
 
@@ -18,8 +19,6 @@ except ImportError:  # run from tools/
     import extra  # type: ignore
     import ui  # type: ignore
 
-MIN_SDK = 23
-TESTED_SDK = 26
 _RISK_ORDER = {risk: index for index, risk in enumerate(catalog.RISKS)}
 
 
@@ -47,10 +46,13 @@ def rows(serial: str, *, include_all: bool) -> Dict[str, Any]:
     data = _load_valid_packages()
     probe = adb.probe_device(serial)
     sdk = int(probe.get("sdk") or 0)
-    if sdk < MIN_SDK:
-        ui.die(ui.ANDROID_5_TEXT)
+    refusal = ui.android_refusal(sdk)
+    if refusal:
+        ui.die(refusal)
     blocked = extra.phone_blocker(serial, probe)
-    enabled = adb.package_set(serial, "-e")
+    # Only apps that came with the phone: `-s` keeps preinstalled apps updated from the store and
+    # leaves out apps the person installed (`-3`).
+    enabled = adb.package_set(serial, "-e") & adb.package_set(serial, "-s")
     changed = adb.package_set(serial, "-d") | _journal_changed(serial)
     brand = catalog.brand_key(probe)
     out: List[Dict[str, Any]] = []
@@ -71,7 +73,7 @@ def rows(serial: str, *, include_all: bool) -> Dict[str, Any]:
             }
         )
     out.sort(key=lambda row: (_RISK_ORDER[row["risk"]], row["name"]["en"].lower()))
-    return {"brand": brand, "sdk": sdk, "tested_android": sdk >= TESTED_SDK, "rows": out}
+    return {"brand": brand, "sdk": sdk, "tested_android": sdk >= ui.TESTED_SDK, "rows": out}
 
 
 def cmd_common(args: argparse.Namespace) -> int:

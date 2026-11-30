@@ -169,9 +169,19 @@ On-screen keyboard.
 
 ### `cmd role` is unknown
 
-Android 9 and older do not have `cmd role`. The CLI falls back to the legacy settings
-(`dialer_default_application`, `sms_default_application`) and the resolved HOME activity. The check is
-less complete; be extra careful with dialer/SMS/Home packages.
+Android 9 and older do not have `cmd role`. The CLI then reads each role with the older commands:
+the dialer from `telecom get-default-dialer`, SMS from `sms_default_application`, and Home from the
+resolved HOME activity (Android 7 and newer) or, on Android 6, only from a Home app chosen with
+"Always" (`dumpsys package preferred`). If one of them cannot be read, every change refuses (exit 2);
+there is no weaker fallback. On Android 10 and newer a missing role service also refuses.
+
+### Android 6: "cannot read the current HOME app"
+
+On Android 6 the CLI knows the Home app only when the person chose it with "Always". Most phones
+with one launcher never asked, so `plan`, `common`, `disable` and every change exit 2. Nothing changed. To
+fix it, press Home on the phone; if it asks which app to use, pick the launcher and tap **Always**
+(or Settings → Apps → ⚙ → Home app). Then run the command again. If the phone offers no choice, the
+CLI cannot change apps on it: `doctor`, `probe`, `list` and `report` still work.
 
 ## After a change
 

@@ -376,7 +376,10 @@ def validate_packages(
         ads = load_ads()
     if profile_list is None:
         profile_list = profiles.load_profiles(strict=True)
-    ads_packages = {e.get("package") for e in ads.get("entries", []) if isinstance(e, dict)}
+    ads_names = {
+        e.get("package"): e.get("name") for e in ads.get("entries", []) if isinstance(e, dict)
+    }
+    ads_packages = set(ads_names)
     never: Set[str] = set()
     for profile in profile_list:
         never |= profiles.never_packages(profile)
@@ -420,6 +423,8 @@ def validate_packages(
                     errors.append(f"{where}: risk low, but another entry depends on it")
             if package in ads_packages and risk != "low":
                 errors.append(f"{where}: also in ads.json, so it must be risk low here")
+            if package in ads_packages and ads_names[package] is not None and item.get("name") != ads_names[package]:
+                errors.append(f"{where}: name differs from ads.json (the ads.json name wins; copy it here)")
         if risk not in RISKS:
             errors.append(f"{where}: unknown risk {risk!r}")
         brands = item.get("brands")

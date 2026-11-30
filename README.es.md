@@ -237,7 +237,8 @@ Luego pide: **"Limpia mi móvil"** o **"Usa cleanyourphone en mi Pixel"**.
 - Funciona en cualquier móvil sin perfil: `cleanyourphone common` lista apps de riesgo bajo (palabras
   de riesgo `low`, `care`, `expert`; nada marcado de antemano) de un catálogo de 422. Android 6 o
   superior puede cambiar apps; en Android 5 solo hay informe; Android 6–7 aún no se han probado en un
-  móvil real.
+  móvil real. En Android 6 la app de inicio debe estar elegida con "Siempre" (pulsa Inicio, elige el
+  launcher, "Siempre"); si no, no cambia nada.
 - Genera un informe: qué cambió, por qué, qué se mantuvo, dónde está el backup y el comando de undo.
 - Trata los perfiles `documented` como evidencia manual: sin lista `disable`, sin auto-aplicar y un
   paquete cada vez después de revisar.

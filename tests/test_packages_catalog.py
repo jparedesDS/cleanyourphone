@@ -97,6 +97,12 @@ class ValidateTests(unittest.TestCase):
         errors = catalog.validate_packages(doc(entry(risk="care")), ads=ads, profile_list=[])
         self.assertTrue(any("ads.json" in e for e in errors), errors)
 
+    def test_ads_overlap_name_must_match(self):
+        ads = {"entries": [{"package": "com.example.app", "name": {"en": "Example", "es": "Otro nombre"}}]}
+        errors = catalog.validate_packages(doc(entry()), ads=ads, profile_list=[])
+        self.assertTrue(any("name differs from ads.json" in e for e in errors), errors)
+        same = {"entries": [{"package": "com.example.app", "name": {"en": "Example", "es": "Ejemplo"}}]}
+        self.assertEqual(catalog.validate_packages(doc(entry()), ads=same, profile_list=[]), [])
 
     def test_profile_source_paths_exist(self):
         errors = self.check(doc(entry(sources=["profiles/nowhere/missing-phone.json"])))

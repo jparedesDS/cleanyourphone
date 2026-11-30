@@ -632,13 +632,20 @@ def cmd_start(args: argparse.Namespace) -> int:
     return _finish(args, entry, ph.names, _checking(entry))
 
 
-def _new_search(ph: Phone, suspects: List[Dict[str, str]], last_session: bool) -> Dict[str, Any]:
+def _new_search(
+    ph: Phone, suspects: List[Dict[str, str]], last_session: bool, *, restart: bool = False
+) -> Dict[str, Any]:
     """A fresh search over `suspects`, saved with its first step pending (`start`)."""
     entry = {
         "state": "testing", "started_at": adb.now(), "last_session": last_session,
         "suspects": list(suspects), "remaining": list(suspects), "testing": [], "undone": [], "step": 1,
     }
     prune(ph, entry)
+    if not entry["suspects"] and restart:
+        ui.die(
+            "nothing left to search: every change that can still be changed is back in place. "
+            "See it with `cleanyourphone bisect status` and `cleanyourphone verify`."
+        )
     if not entry["suspects"]:
         ui.die(
             "there is nothing to check: CleanYourPhone has no recorded change on this phone"
@@ -736,7 +743,7 @@ def cmd_restart(args: argparse.Namespace) -> int:
             save_search(serial, entry)
             prune(ph, entry)
             _run_step(ph, entry, keep_going=True)
-        entry = _new_search(ph, entry["suspects"], bool(entry.get("last_session")))
+        entry = _new_search(ph, entry["suspects"], bool(entry.get("last_session")), restart=True)
         _run_step(ph, entry)
     return _finish(args, entry, ph.names, "Starting a new search.\n" + _checking(entry))
 

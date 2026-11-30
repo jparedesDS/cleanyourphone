@@ -365,6 +365,14 @@ class Android5Tests(unittest.TestCase):
         self.assertIn("Android version", err)
         self.assertEqual(pm_writes(device), [])
 
+    def test_common_unknown_sdk_is_not_called_android_5(self):
+        device = LegacyPhone(23)
+        device.props["ro.build.version.sdk"] = ""
+        code, out, err = run(device, "common", "--json")
+        self.assertEqual(code, 2)
+        self.assertIn("Android version", err)
+        self.assertNotIn(ANDROID_5, err)
+
 
 class LabelTests(unittest.TestCase):
     def test_verify_android_line_per_sdk(self):
@@ -395,6 +403,16 @@ class LabelTests(unittest.TestCase):
         code, out, err = run(LegacyPhone(24), "common", "--lang", "es")
         self.assertEqual(code, 0, err)
         self.assertIn("Android 6–7: aún no probado en un móvil real", out)
+
+    def test_plan_shows_untested_label_on_sdk_23_25(self):
+        for sdk, tested in ((23, False), (24, False), (25, False), (26, True)):
+            with self.subTest(sdk=sdk):
+                code, out, err = run(LegacyPhone(sdk), "plan", "--profile", "generic-android")
+                self.assertEqual(code, 0, out + err)
+                self.assertEqual(LABEL_6_7 in out, not tested)
+                code, out, err = run(LegacyPhone(sdk), "--json", "plan", "--profile", "generic-android")
+                self.assertEqual(code, 0, out + err)
+                self.assertIs(json.loads(out)["tested_android"], tested)
 
     def test_doctor_usb_hint_only_below_android_11(self):
         for sdk, expected in ((29, True), (30, False)):

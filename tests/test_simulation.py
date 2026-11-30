@@ -71,6 +71,8 @@ class FakeDevice:
         self.grant_ignored = set()  # `pm grant`/`pm revoke` "succeeds" but changes nothing
         # Apps that handle android.intent.action.SET_ALARM; None makes the query fail.
         self.alarms = ["com.google.android.deskclock"]
+        # Apps the person installed (`pm list packages -3`); every other package came with the phone.
+        self.user_installed = set()
 
     def render_dumpsys_package(self, only=None):
         lines = ["Packages:"]
@@ -239,8 +241,10 @@ class FakeDevice:
                 selected = self.disabled
             elif arg == "-e":
                 selected = self.enabled
-            elif arg in ("-s", "-3"):
-                selected = self.installed
+            elif arg == "-s":
+                selected = self.installed - self.user_installed
+            elif arg == "-3":
+                selected = self.installed & self.user_installed
             elif not arg.startswith("-"):
                 package_filter = arg
         values = sorted(selected)
