@@ -19,6 +19,7 @@ import argparse
 import contextlib
 import json
 import sys
+import unicodedata
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -37,6 +38,15 @@ FORMAT = "cleanyourphone-selection/1"
 MAX_IMPORT_BYTES = 1024 * 1024
 BATCH = 5
 RECHECK_KEYS = ("reenabled", "unsilenced", "protected_now", "fingerprint_changed")
+MAX_WHY = 200
+
+
+def clean_text(value: str) -> str:
+    """One line of plain text: control and format characters (newlines, tabs, ESC) become spaces,
+    runs of whitespace collapse to one, at most `MAX_WHY` characters. A selection file's reason is
+    printed to the person and relayed by an agent, so it must not be able to fake an output line."""
+    text = "".join(" " if unicodedata.category(char).startswith("C") else char for char in str(value))
+    return " ".join(text.split())[:MAX_WHY].rstrip()
 
 
 def _kept(applied: Dict[str, Any], kind: str) -> set:
@@ -69,7 +79,8 @@ def scan(serial: str, probe: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     applied = phone.load_applied(serial)
     packages = _section(applied, "packages")
     silenced = _section(applied, "silenced")
-    result: Dict[str, Any] = {"reenabled": [], "unsilenced": [], "protected_now": [], "notes": []}
+    result: Dict[str, Any] = {"reenabled": [], "unsilenced": [], "protected_now": [], "notes": [],
+                              "protected_on": set()}
     notes = result["notes"]
     if packages or silenced:
         enabled = adb.package_set(serial, "-e")
@@ -87,9 +98,18 @@ def scan(serial: str, probe: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
             reason = protected.reason(package)
             if reason:
                 result["protected_now"].append({"package": package, "reason": reason})
+                if package in enabled:
+                    result["protected_on"].add(package)
             elif package in enabled:
                 result["reenabled"].append(package)
         sdk = int((probe or {}).get("sdk") or silence.phone_sdk(serial)) if silenced else 0
+        if silenced and sdk < silence.MIN_SDK:
+            unchecked = [package for package in silenced if package not in _kept(applied, "silenced")]
+            if unchecked:
+                notes.append(
+                    f"NOTE: {len(unchecked)} silenced app(s) cannot be checked on Android "
+                    f"{(probe or {}).get('android') or 'below 13'}: it has no notification permission."
+                )
         if sdk >= silence.MIN_SDK:
             kept = _kept(applied, "silenced")
             for package in silenced:
@@ -148,10 +168,16 @@ def doctor_lines(serial: str, probe: Optional[Dict[str, Any]] = None) -> List[st
     return lines
 
 
-def _protected_line(row: Dict[str, str]) -> str:
+def _protected_line(row: Dict[str, str], on: set) -> str:
+    package = row["package"]
+    if package in on:
+        return (
+            f"PROTECTED {package}: {row['reason']}. It is on; run `cleanyourphone enable {package}` "
+            "to clear the old record."
+        )
     return (
-        f"PROTECTED {row['package']}: {row['reason']}. An older version turned it off; it should be on. "
-        f"Turn it back on: cleanyourphone enable {row['package']}"
+        f"PROTECTED {package}: {row['reason']}. An older version turned it off; it should be on. "
+        f"Turn it back on: cleanyourphone enable {package}"
     )
 
 
@@ -184,7 +210,7 @@ def cmd_recheck(args: argparse.Namespace) -> int:
         for package in data["unsilenced"]:
             print(f"  {package}")
     for row in data["protected_now"]:
-        print(_protected_line(row))
+        print(_protected_line(row, data["protected_on"]))
     if data["reenabled"] or data["unsilenced"]:
         print("Turn them off again: cleanyourphone reapply (shows what it would do), then cleanyourphone reapply --yes")
     elif not data["protected_now"]:
@@ -233,7 +259,7 @@ def cmd_reapply(args: argparse.Namespace) -> int:
     for note in data["notes"]:
         print(note)
     for row in data["protected_now"]:
-        print(_protected_line(row))
+        print(_protected_line(row, data["protected_on"]))
 
     never = profiles.never_for_phone(probe)
     holders, ime = phone.guard_roles(serial, probe)
@@ -317,7 +343,7 @@ def selection(serial: str, probe: Dict[str, Any]) -> Dict[str, Any]:
     for section, kind in (("packages", "disabled"), ("silenced", "silenced")):
         kept = _kept(applied, kind)
         rows[section] = [
-            {"package": package, "why": str((record or {}).get("why", "")) if isinstance(record, dict) else ""}
+            {"package": package, "why": clean_text(record.get("why", "")) if isinstance(record, dict) else ""}
             for package, record in _section(applied, section).items()
             if package not in kept and adb.valid_package(package)
         ]
@@ -367,6 +393,8 @@ def read_selection(path: str) -> List[Dict[str, str]]:
         data = json.loads(raw.decode("utf-8-sig"))
     except (UnicodeDecodeError, ValueError) as exc:
         ui.die(f"{path} is not valid JSON ({exc}). Nothing was changed.")
+    except RecursionError:
+        ui.die(f"{path} is nested too deeply to be a CleanYourPhone selection. Nothing was changed.")
     if not isinstance(data, dict) or data.get("format") != FORMAT:
         ui.die(f"{path} is not a CleanYourPhone selection (\"format\" must be {FORMAT!r}). Nothing was changed.")
     rows: List[Dict[str, str]] = []
@@ -383,7 +411,7 @@ def read_selection(path: str) -> List[Dict[str, str]]:
                        "Nothing was changed.")
             if (kind, package) not in seen:
                 seen.add((kind, package))
-                rows.append({"package": package, "kind": kind, "why": why})
+                rows.append({"package": package, "kind": kind, "why": clean_text(why)})
     return rows
 
 

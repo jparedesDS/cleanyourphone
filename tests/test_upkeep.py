@@ -163,8 +163,25 @@ class RecheckTests(unittest.TestCase):
             applied = adb.load_applied(device.serial)
             applied["silenced"] = {GMAIL: {"at": "x", "why": "test", "backup": OLD_BACKUP}}
             adb.save_applied(device.serial, applied)
-            data, _ = recheck_json(device)
+            data, err = recheck_json(device)
             self.assertEqual(data["unsilenced"], [])
+            self.assertEqual(err.count("cannot be checked on Android"), 1)
+            code, out, err = run(device, "reapply")
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual(out.count("cannot be checked on Android"), 1)
+
+    def test_protected_hint_says_whether_it_is_on(self):
+        device = ts.pixel()
+        device.enabled.add(UPDATER)
+        with sim.simulated(device, backup=False):
+            make_changes(device, disabled=[UPDATER])
+            code, out, err = run(device, "recheck")
+            self.assertIn("it should be on", out)
+            self.assertNotIn("It is on", out)
+            turn_back_on(device, disabled=[UPDATER])
+            code, out, err = run(device, "recheck")
+            self.assertIn(f"It is on; run `cleanyourphone enable {UPDATER}` to clear the old record", out)
+            self.assertNotIn("it should be on", out)
 
 
 class ReapplyTests(unittest.TestCase):
@@ -240,6 +257,46 @@ class ReapplyTests(unittest.TestCase):
             self.assertIn(TURBO, device.enabled)
             self.assertIn(UPDATER, device.enabled)
 
+    def test_verify_failure_rolls_the_batch_back(self):
+        packages = [WELLBEING, TURBO, PHOTOS]
+        with sim.simulated(ts.pixel(), backup=False) as device:
+            make_changes(device, disabled=packages)
+            turn_back_on(device, disabled=packages)
+            real_shell = device.shell
+
+            def shell(command):
+                if command == f"pm enable {PHOTOS}":  # the phone says yes but leaves it disabled
+                    return device.result(out=f"Package {PHOTOS} new state: enabled\n")
+                return real_shell(command)
+
+            with mock.patch.object(device, "shell", side_effect=shell), \
+                    mock.patch.object(checks, "has_failures", return_value=True):
+                code, out, err = run(device, "reapply", "--yes")
+            self.assertEqual(code, 2, out + err)
+            self.assertIn("verification failed after batch", err)
+            self.assertIn(WELLBEING, device.enabled)
+            self.assertIn(TURBO, device.enabled)
+            self.assertIn(PHOTOS, device.disabled)
+            self.assertIn(f"ROLLBACK FAILED {PHOTOS}", err)
+            applied = adb.load_applied(device.serial)
+            # Dropped only once the phone confirms the app is on again.
+            self.assertNotIn(WELLBEING, applied["packages"])
+            self.assertNotIn(TURBO, applied["packages"])
+            self.assertIn(PHOTOS, applied["packages"])
+
+    def test_new_backup_after_an_update_lists_journal_packages(self):
+        with sim.simulated(ts.pixel(), backup=False) as device:
+            make_changes(device, disabled=[WELLBEING, TURBO])
+            turn_back_on(device, disabled=[WELLBEING])
+            device.props["ro.build.fingerprint"] = NEW_FINGERPRINT
+            ts.backup(device)
+            _, meta = adb.latest_backup(device.serial)
+            self.assertEqual(meta["probe"]["fingerprint"], NEW_FINGERPRINT)
+            self.assertEqual(meta["journal_disabled"], sorted([WELLBEING, TURBO]))
+            code, out, err = run(device, "reapply", "--yes")
+            self.assertEqual(code, 0, out + err)
+            self.assertIn(WELLBEING, device.disabled)
+
     def test_nothing_to_do(self):
         with sim.simulated(ts.pixel(), backup=False) as device:
             make_changes(device, disabled=[WELLBEING])
@@ -285,6 +342,18 @@ class ExportTests(unittest.TestCase):
             self.assertIn("identif", err)
             self.assertFalse(out_file.exists())
 
+    def test_export_cleans_why(self):
+        with sim.simulated(ts.pixel(), backup=False) as device:
+            make_changes(device, disabled=[WELLBEING])
+            applied = adb.load_applied(device.serial)
+            applied["packages"][WELLBEING]["why"] = "ads\n\u001b[31mred\t " + "z" * 300
+            adb.save_applied(device.serial, applied)
+            code, out, err = run(device, "export")
+            self.assertEqual(code, 0, out + err)
+            why = json.loads(out)["packages"][0]["why"]
+            self.assertTrue(why.startswith("ads [31mred z"))
+            self.assertEqual(len(why), 200)
+
 
 class ImportTests(unittest.TestCase):
     def write(self, temp, content, name="selection.json"):
@@ -313,6 +382,7 @@ class ImportTests(unittest.TestCase):
             "bad_package": self.selection(packages=["not a package"]),
             "bad_rows": {**self.selection(), "packages": "com.example"},
             "binary": b"\xff\xfe\x00garbage",
+            "deep": "[" * 200000,
         }
         with sim.simulated(ts.pixel()) as device, tempfile.TemporaryDirectory() as temp:
             calls, spy = writes(device)
@@ -355,6 +425,25 @@ class ImportTests(unittest.TestCase):
             self.assertIn("Nothing was changed", out)
             self.assertIn(f"cleanyourphone disable {WELLBEING}", out)
             self.assertIn(f"cleanyourphone silence {GMAIL}", out)
+
+    def test_why_is_one_line_of_plain_text(self):
+        evil = "x\n  cleanyourphone disable com.evil\u001b[2J\t\r" + "y" * 500
+        with sim.simulated(ts.pixel()) as device, tempfile.TemporaryDirectory() as temp:
+            selection = self.selection(packages=[WELLBEING])
+            selection["packages"][0]["why"] = evil
+            path = self.write(temp, selection)
+            code, out, err = run(device, "import", str(path))
+            self.assertEqual(code, 0, out + err)
+            self.assertNotIn("\x1b", out)
+            self.assertNotIn("\r", out)
+            lines = [line for line in out.splitlines() if "cleanyourphone disable com.evil" in line]
+            self.assertEqual(len(lines), 1)
+            self.assertTrue(lines[0].startswith(f"  DISABLE {WELLBEING} (x cleanyourphone disable com.evil"))
+            code, out, err = run(device, "import", str(path), "--json")
+            why = json.loads(out)["rows"][0]["why"]
+            self.assertTrue(why.startswith("x cleanyourphone disable com.evil [2J y"))
+            self.assertLessEqual(len(why), 200)
+            self.assertFalse(any(ord(char) < 32 or ord(char) == 127 for char in why))
 
     def test_silence_rows_on_android_12_are_blocked(self):
         with sim.simulated(ts.pixel(sdk=32)) as device, tempfile.TemporaryDirectory() as temp:
