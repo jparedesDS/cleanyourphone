@@ -1,7 +1,8 @@
 # Restore
 
-Every change the CLI makes is reversible. It records what it disabled (per phone serial) and
-re-enables exactly that. It does not touch packages that were already disabled before the backup.
+Every change the CLI makes is reversible. It records what it disabled (per phone, under a hash of
+the phone's serial number, so the record is found again over USB or Wi-Fi) and re-enables exactly
+that. It does not touch packages that were already disabled before the backup.
 If that record is lost, the backup can reconstruct the difference; see
 [If the journal is lost](#if-the-journal-is-lost). If you used raw `adb` instead of the CLI, read
 [Manual undo](#manual-undo) first: `restore` cannot see those changes.

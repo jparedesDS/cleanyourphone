@@ -1,0 +1,177 @@
+"""Shape and safety checks for SKILL.md and its reference files."""
+import re
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+SKILL = ROOT / "SKILL.md"
+REFERENCES = ROOT / "references"
+RAW_BASE = "https://raw.githubusercontent.com/jparedesDS/cleanyourphone/main/references/"
+STEP_LABELS = ("**Say**", "**Run**", "**Done when**", "**If it fails**")
+
+
+def skill_text() -> str:
+    return SKILL.read_text(encoding="utf-8")
+
+
+def frontmatter(text: str) -> dict:
+    match = re.match(r"---\n(.*?)\n---\n", text, re.S)
+    if not match:
+        return {}
+    fields = {}
+    for line in match.group(1).splitlines():
+        key, _, value = line.partition(":")
+        fields[key.strip()] = value.strip()
+    return fields
+
+
+def step_sections(text: str) -> list:
+    """Return [(number, body)] for every '## Step N of 7' heading, in file order."""
+    parts = re.split(r"^(## Step (\d) of 7\b.*)$", text, flags=re.M)
+    sections = []
+    for index in range(1, len(parts), 3):
+        body = parts[index + 2]
+        body = re.split(r"^## ", body, maxsplit=1, flags=re.M)[0]
+        sections.append((int(parts[index + 1]), body))
+    return sections
+
+
+class SkillTest(unittest.TestCase):
+    def test_frontmatter(self):
+        fields = frontmatter(skill_text())
+        self.assertEqual(fields.get("name"), "cleanyourphone")
+        description = fields.get("description", "")
+        self.assertTrue(description.startswith("Use when"), description)
+        self.assertLessEqual(len(description), 500)
+
+    def test_length_budget(self):
+        lines = skill_text().splitlines()
+        self.assertLessEqual(len(lines), 250, f"SKILL.md has {len(lines)} lines")
+
+    def test_seven_steps(self):
+        sections = step_sections(skill_text())
+        self.assertEqual([number for number, _ in sections], [1, 2, 3, 4, 5, 6, 7])
+        for number, body in sections:
+            for label in STEP_LABELS:
+                with self.subTest(step=number, label=label):
+                    self.assertIn(label, body)
+
+    def test_reference_links_exist(self):
+        text = skill_text()
+        linked = set(re.findall(r"references/([A-Za-z0-9_-]+\.md)", text))
+        self.assertTrue(linked, "SKILL.md links no reference file")
+        for name in sorted(linked):
+            with self.subTest(linked=name):
+                self.assertTrue((REFERENCES / name).is_file(), name)
+        on_disk = {path.name for path in REFERENCES.glob("*.md")}
+        self.assertEqual(on_disk - linked, set(), "reference files not linked from SKILL.md")
+        self.assertIn(RAW_BASE, text)
+
+    def test_no_protected_copy(self):
+        text = skill_text()
+        for name in ("com.android.providers", "com.google.android.gsf", "com.android.se"):
+            with self.subTest(package=name):
+                self.assertNotIn(name, text)
+
+    def test_rules_kept(self):
+        text = skill_text()
+        for needle in (
+            "pm disable-user --user 0",
+            "backup",
+            "verify",
+            "restore",
+            "cleanyourphone protected",
+            "at most 5",
+            # The never-list must stay spelled out in Rule 1.
+            "pm uninstall",
+            "pm hide",
+            "pm clear",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, text)
+        finish = dict(step_sections(text)).get(7, "")
+        self.assertIn("Wireless debugging", finish)
+
+    def test_connect_guidance(self):
+        text = skill_text()
+        self.assertIn("connect --qr", text)
+        self.assertIn("connect --usb", text)
+        step2 = dict(step_sections(text)).get(2, "")
+        run = step2.split("**Run**", 1)[-1].split("**Done when**", 1)[0]
+        calls = re.findall(r"(?:cleanyourphone|cyp|phone\.py) connect\b[^\n`]*", run)
+        self.assertTrue(calls, "Step 2 Run has no connect call")
+        for call in calls:
+            with self.subTest(call=call):
+                self.assertRegex(call, r"--(qr|usb|code)\b")
+
+    def test_stop_conditions(self):
+        text = skill_text()
+        self.assertIn("## Stop conditions", text)
+        section = text.split("## Stop conditions", 1)[1].split("\n## ", 1)[0]
+        for needle in ("TV", "box", "Device Owner", "more than one user", "SDK below 26", "30%"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, section)
+
+    def test_code_digits_never_in_argv(self):
+        texts = {"SKILL.md": skill_text()}
+        texts.update({path.name: path.read_text(encoding="utf-8") for path in REFERENCES.glob("*.md")})
+        for name, text in texts.items():
+            with self.subTest(file=name):
+                # No `--code` followed by digits or a placeholder for them: the code goes on stdin.
+                self.assertNotRegex(text, r"--code[ =]+(?:\d|<)")
+        self.assertIn("echo <digits> | cleanyourphone connect --code", texts["SKILL.md"])
+        self.assertIn("| cleanyourphone connect --code", texts["connect.md"])
+
+    def test_page_path_is_relayed_before_exit(self):
+        """The QR page is deleted when `connect` exits; agents often see output only then."""
+        texts = {"SKILL.md": skill_text(), "connect.md": (REFERENCES / "connect.md").read_text(encoding="utf-8")}
+        for name, text in texts.items():
+            flat = " ".join(text.split())
+            with self.subTest(file=name):
+                self.assertIn('"Open this file in your browser", the page could not open by itself', flat)
+                self.assertIn("run it that way and give the person the path while it waits", flat)
+                self.assertIn("otherwise use `connect --code` or `connect --usb`", flat)
+
+    def test_step_2_passes_page_language(self):
+        step_2 = dict(step_sections(skill_text()))[2]
+        run = step_2.split("**Run**", 1)[1].split("**Done when**", 1)[0]
+        self.assertIn("--lang es", run)
+        self.assertIn("--lang en", run)
+        self.assertIn("Spanish", run)
+
+    def test_serial_is_global(self):
+        """`--serial` is global: `cleanyourphone --serial x doctor`, never `doctor --serial x`."""
+        texts = {
+            "SKILL.md": skill_text(),
+            "connect.md": (REFERENCES / "connect.md").read_text(encoding="utf-8"),
+        }
+        misplaced = re.compile(r"(?:cleanyourphone|cyp|phone\.py) (?!--serial)(?!connect\b)[a-z][^\n`]*--serial")
+        for name, text in texts.items():
+            for line in text.splitlines():
+                if "rejected" in line or "(not `" in line:
+                    continue  # lines that name the wrong form on purpose
+                with self.subTest(file=name, line=line):
+                    self.assertNotRegex(line, misplaced)
+        self.assertIn("cleanyourphone --serial <serial>", texts["SKILL.md"])
+        self.assertIn("adb -s <serial>", texts["SKILL.md"])
+
+    def test_moved_content(self):
+        """Old SKILL.md detail must survive in the reference it moved to."""
+        expected = {
+            "connect.md": ("_adb-tls-pairing._tcp", "Build number", "protocol fault", "Software information"),
+            "triage.md": ("com.samsung.android.app.spage", "Recents", "resolve-activity", "documented"),
+            "recovery.md": ("restore --from-backup", "safe mode", "pm enable", "docs/RESTORE.md"),
+            "dns.md": ("private_dns_specifier", "cyp-check", "YouTube", "dns restore"),
+            "manual-adb.md": ("pm list packages -f", "dumpsys device_policy", "animator_duration_scale",
+                              "pm disable-user --user 0"),
+            "feedback.md": ("scripts/feedback.py --yes", "explicit permission", "cleanyourphone.org/#feedback"),
+        }
+        for name, needles in expected.items():
+            text = (REFERENCES / name).read_text(encoding="utf-8")
+            for needle in needles:
+                with self.subTest(file=name, needle=needle):
+                    self.assertIn(needle, text)
+
+
+if __name__ == "__main__":
+    unittest.main()

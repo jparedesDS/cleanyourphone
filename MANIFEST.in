@@ -1,3 +1,5 @@
 include README.md
 include LICENSE
 recursive-include profiles *.json
+include SKILL.md
+recursive-include references *.md

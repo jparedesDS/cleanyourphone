@@ -81,8 +81,14 @@ def verify_checks(serial: str) -> List[Dict[str, str]]:
             add(label, "WARN", f"{package} not installed")
 
     disabled = adb.package_set(serial, "-d")
-    applied = adb.load_applied(serial).get("packages", {})
-    _, meta = adb.latest_backup(serial)
+    unidentified = ""
+    try:
+        applied = adb.load_applied(serial).get("packages", {})
+        _, meta = adb.latest_backup(serial)
+    except adb.UnknownDeviceError as exc:
+        # Verify is read-only: report the missing journal instead of aborting the health check.
+        unidentified = str(exc)
+        applied, meta = {}, None
     meta_fingerprint = str(((meta or {}).get("probe") or {}).get("fingerprint", "")).strip()
     if meta and meta_fingerprint and meta_fingerprint == probe["fingerprint"]:
         before = set(meta.get("enabled", []))
@@ -101,7 +107,9 @@ def verify_checks(serial: str) -> List[Dict[str, str]]:
             add("Protected packages", "PASS", "none disabled")
 
     reenabled = sorted(package for package in applied if package not in disabled)
-    if reenabled:
+    if unidentified:
+        add("Recorded changes", "WARN", f"journal and backup not read: {unidentified}")
+    elif reenabled:
         add("Recorded changes", "WARN", "re-enabled since the change (OTA?): " + ", ".join(reenabled[:8]))
     elif applied:
         add("Recorded changes", "PASS", f"{len(applied)} package(s) still disabled")

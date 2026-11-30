@@ -93,7 +93,8 @@ The phone is a daily driver, so the skill is deliberately conservative:
 
 ## How it works
 
-1. **On the phone:** enable Developer options and USB debugging. Connect it by USB.
+1. **On the phone:** enable Developer options. Your agent then guides the connection (QR code over
+   Wi-Fi, or a USB cable).
 2. **On the computer:** give your agent `SKILL.md` (or paste `PROMPT.md`).
 3. **Follow along:** the agent identifies the phone, backs up, shows a table of packages, asks what
    you use, disables in batches, reboots and verifies. `python tools/phone.py restore` undoes it.
@@ -165,25 +166,29 @@ adb version
 
 ### 2. Prepare the phone
 
-Settings → About phone → tap **Build number** 7 times → back → **Developer options** → turn on
-**USB debugging**. Connect the phone by USB and accept the **Allow USB debugging?** prompt. Keep the
-phone unlocked and above 30% battery.
+Settings → About phone → tap **Build number** 7 times → back → **Developer options**. Keep the
+phone unlocked and above 30% battery. Your agent guides the rest and connects with one command:
 
-Android 11 and newer can use **Wireless debugging** instead: turn it on, tap the words (not only the
-switch), choose **Pair device with pairing code**, and keep that dialog open. The pairing dialog has
-its own port; it is not the connection port on the main screen. See
-[docs/CONNECT.md](docs/CONNECT.md) for the first-time walkthrough and the common fixes.
+- **Android 11 or newer (Wi-Fi):** turn on **Wireless debugging**, tap its name, choose **Pair
+  device with QR code**, then run `cleanyourphone connect --qr` and point the phone at the code
+  that opens on the computer.
+- **Cable, or Android 10 and older:** turn on **USB debugging**, plug in a data cable, then run
+  `cleanyourphone connect --usb`. It says in plain words what is wrong if the phone does not show up.
+
+`connect` is available from CLI 0.4.0. See [docs/CONNECT.md](docs/CONNECT.md) for the walkthrough and
+the manual pairing fallback.
 
 ### 3. Clone and check
 
 ```bash
 git clone https://github.com/jparedesDS/cleanyourphone
 cd cleanyourphone
+python tools/phone.py connect --qr   # or --usb
 python tools/phone.py doctor
 ```
 
-The CLI is optional. `SKILL.md` contains the raw `adb` commands too, so an agent can work without
-Python. The CLI exists so the agent does not improvise the guardrails.
+The CLI is optional. The raw `adb` commands are in [references/manual-adb.md](references/manual-adb.md),
+so an agent can work without Python. The CLI exists so the agent does not improvise the guardrails.
 
 Prefer a terminal? Install the command with [pipx](https://pipx.pypa.io/):
 
@@ -217,8 +222,8 @@ mkdir -p ~/.claude/skills/cleanyourphone
 cp SKILL.md ~/.claude/skills/cleanyourphone/SKILL.md
 ```
 
-Without the repo, the skill still works: it includes the raw `adb` commands and tells the agent to
-use them.
+Without the repo, the skill still works: it points the agent to `references/manual-adb.md` for the
+raw `adb` commands. If the agent only has `SKILL.md`, it reads the other files from GitHub.
 
 Then ask: **"Clean my phone"** or **"Use cleanyourphone on my Pixel"**.
 
@@ -381,7 +386,7 @@ for your exact model, or let the agent classify manually and ask before each pac
 without Google services, many `com.google.*` packages do not exist.
 
 **Do I need Python?**
-No. The skill includes the raw `adb` commands. The CLI is a guardrail and a convenience; it is
+No. `references/manual-adb.md` has the raw `adb` commands. The CLI is a guardrail and a convenience; it is
 stdlib-only and has no dependencies. The Windows app bundles the CLI and does not require Python.
 
 **Is there a GUI?**

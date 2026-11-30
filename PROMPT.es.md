@@ -1,14 +1,12 @@
 # El prompt (español)
 
 Pega esto en Claude Code, Codex, Cursor, Gemini CLI, OpenCode o cualquier agente de código con
-acceso a shell, en un ordenador conectado al móvil por USB. Funciona en móviles y tablets Android
+acceso a shell, en un ordenador junto al móvil. Funciona en móviles y tablets Android
 (Android 8 o superior). **No** funciona en iPhone, en Android TV ni en un móvil gestionado por una
 empresa.
 
-Antes de empezar, en el móvil: Ajustes → Acerca del teléfono → toca **Número de compilación** 7
-veces → atrás → **Opciones de desarrollador** → activa **Depuración USB**. Conecta el móvil por USB y
-acepta el aviso **¿Permitir depuración USB?**. Mantén el móvil desbloqueado y con más del 30% de
-batería.
+Antes de empezar: mantén el móvil desbloqueado y con más del 30% de batería, y ten a mano su
+cable USB. Tu agente te guiará para conectarlo, paso a paso.
 
 Si has clonado el repo, dilo: el agente puede usar `tools/phone.py`, `profiles/` y `docs/` en vez de
 inventarse los comandos. El `SKILL.md` está en inglés, pero el agente debe contestarte en español.
@@ -28,7 +26,7 @@ Lo no negociable:
 
 - **Desactivar, nunca desinstalar.** Solo `pm disable-user --user 0`, un paquete por llamada de
   shell. Nada de `pm uninstall`, `pm hide`, `pm clear`, root, ROM ni restablecimiento de fábrica.
-- **Backup primero.** Ejecuta `python tools/phone.py backup` antes del primer cambio. Dime dónde
+- **Backup primero.** Ejecuta `cleanyourphone backup` (o `python tools/phone.py backup`) antes del primer cambio. Dime dónde
   está.
 - **Nunca desactives un paquete protegido.** La lista está en `tools/protected.py` y en
   `docs/SAFETY.md`. Si un paquete está ahí, recházalo. Sin excepciones.
@@ -45,8 +43,9 @@ Lo no negociable:
   autorizaciones y confirma que `adb devices` ya no lista mi móvil.
 - **Háblame en mi idioma.** Si te escribo en español, contéstame en español.
 
-Empieza haciéndome las preguntas de la sección "First response" de `SKILL.md`, luego conéctate con
-`adb devices -l` y ejecuta `python tools/phone.py doctor` y `python tools/phone.py probe`.
+Empieza por "Step 1 of 7 — Prepare" de `SKILL.md` y guíame por los 7 pasos, una instrucción cada
+vez. Conéctate con `cleanyourphone connect --qr` (Android 11+) o `cleanyourphone connect --usb`
+(desde un clon: `python tools/phone.py connect --qr` o `--usb`).
 
 Al terminar, dame: la ruta del backup, la lista de paquetes que desactivaste y por qué, lo que
 mantuviste y por qué, el estado del DNS, la línea base de batería si la medimos, y el comando exacto

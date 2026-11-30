@@ -12,19 +12,22 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-VERSION = "0.3.4"
+VERSION = "0.4.0"
 
 try:  # imported as tools.phone
-    from . import adb, checks, extra, profiles, protected, ui
+    from . import adb, checks, connect, connect_text, extra, profiles, protected, ui
 except ImportError:  # run as tools/phone.py
     import adb  # type: ignore
     import checks  # type: ignore
+    import connect  # type: ignore
+    import connect_text  # type: ignore
     import extra  # type: ignore
     import profiles  # type: ignore
     import protected  # type: ignore
@@ -296,8 +299,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     print(f"Devices ..... {adb.format_devices(found)}")
     if not found:
         print("")
-        print("Connect the phone by USB, enable Developer options > USB debugging,")
-        print("and accept the 'Allow USB debugging?' prompt.")
+        print("Run: cleanyourphone connect --qr (Android 11+) or cleanyourphone connect --usb")
         return 2
     try:
         serial = adb.pick_serial(args.serial)
@@ -320,8 +322,12 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     battery = probe["battery"]
     print(f"Battery ..... {battery.get('level', '?')}%")
 
-    folder, meta = adb.latest_backup(serial)
-    print(f"Backup ...... {folder if folder else 'none (run: python tools/phone.py backup)'}")
+    try:
+        folder, meta = adb.latest_backup(serial)
+        print(f"Backup ...... {folder if folder else 'none (run: python tools/phone.py backup)'}")
+    except adb.UnknownDeviceError:
+        folder, meta = None, None
+        print("Backup ...... unknown (cannot identify this phone over Wi-Fi; connect by USB once)")
 
     profile_error = ""
     try:
@@ -442,6 +448,9 @@ def cmd_probe(args: argparse.Namespace) -> int:
 
 def cmd_backup(args: argparse.Namespace) -> int:
     serial = adb.pick_serial(args.serial)
+    # Identify the phone before writing anything: `latest_backup` matches backups by this key, so
+    # a backup made over USB still counts after reconnecting over Wi-Fi.
+    device_key = adb.device_key(serial)
     probe = adb.probe_device(serial)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     folder = adb.BACKUP_DIR / f"{stamp}_{adb.slug(probe['brand'] + '-' + probe['model'])}"
@@ -494,6 +503,7 @@ def cmd_backup(args: argparse.Namespace) -> int:
     meta = {
         "timestamp": stamp,
         "serial": serial,
+        "device_key": device_key,
         "probe": probe,
         "enabled": sorted(enabled),
         "disabled": sorted(disabled),
@@ -758,8 +768,11 @@ def _restore_backup_dns(serial: str, meta: Dict[str, Any]) -> None:
     if isinstance(dns, dict):
         mode, specifier = extra.apply_dns(serial, dns)
         print(f"DNS restored to mode={mode}" + (f" specifier={specifier}" if specifier else ""))
-    else:
+        return
+    try:
         extra.restore_dns(serial)
+    except adb.UnknownDeviceError:
+        print("This backup has no Private DNS state and the DNS record cannot be read; leaving Private DNS alone.")
 
 
 def _restore_from_backup(
@@ -803,9 +816,19 @@ def _restore_from_backup(
         print("Dry run. Review the list, then re-run with --yes to enable these packages.")
         return 0
 
-    applied = load_applied(serial)
+    try:
+        applied: Optional[Dict[str, Any]] = load_applied(serial)
+    except adb.UnknownDeviceError:
+        applied = None
+        print(
+            "Notice: this phone cannot be identified over Wi-Fi, so the re-enabled packages are not "
+            "recorded in the undo journal. The phone itself is restored."
+        )
     for package in candidates:
-        enable_one(serial, package, applied)
+        if applied is None:
+            enable_one(serial, package, {}, record=False)
+        else:
+            enable_one(serial, package, applied)
     still_disabled = sorted(package for package in candidates if package in adb.package_set(serial, "-d"))
     if still_disabled:
         ui.die(
@@ -833,6 +856,10 @@ def cmd_restore(args: argparse.Namespace) -> int:
     packages = sorted(applied.get("packages", {}))
     if not packages:
         print("Nothing to restore: no package was disabled by this tool.")
+        print(
+            "If you made changes in an older session or over another connection, run "
+            "`cleanyourphone restore --from-backup <backup-folder>`."
+        )
         extra.restore_dns(serial)
         return 0
     disabled = adb.package_set(serial, "-d")
@@ -1034,6 +1061,29 @@ def cmd_wizard(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_connect(args: argparse.Namespace) -> int:
+    method = "qr" if args.qr else "usb" if args.usb else "code" if args.code else "auto"
+    return connect.run_connect(
+        method,
+        reporter=connect.Reporter(args.json),
+        lang=connect_text.pick_lang(args.lang),
+        timeout=args.timeout,
+        open_browser=not (args.no_browser or args.json),
+        write_file=not args.json,
+        serial=args.serial or os.environ.get("ANDROID_SERIAL"),
+    )
+
+
+def _seconds(text: str) -> float:
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number of seconds: {text}") from None
+    if not 0 < value <= 3600:
+        raise argparse.ArgumentTypeError("timeout must be between 1 and 3600 seconds")
+    return value
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="cleanyourphone",
@@ -1047,6 +1097,20 @@ def build_parser() -> argparse.ArgumentParser:
 
     doctor = sub.add_parser("doctor", help="check adb, device, backup and profile match")
     doctor.set_defaults(func=cmd_doctor)
+
+    connect_cmd = sub.add_parser("connect", help="connect a phone: Wi-Fi QR pairing or a guided USB check")
+    how = connect_cmd.add_mutually_exclusive_group()
+    how.add_argument("--qr", action="store_true", help="Wi-Fi pairing with a QR code (Android 11+)")
+    how.add_argument("--usb", action="store_true", help="wait for a USB cable connection and explain problems")
+    how.add_argument("--code", action="store_true", help="Wi-Fi pairing with the six-digit code (read from stdin)")
+    connect_cmd.add_argument("--no-browser", action="store_true", help="do not open the page; print its path")
+    connect_cmd.add_argument("--lang", choices=["en", "es"], help="language of the local page (default: system)")
+    connect_cmd.add_argument("--timeout", type=_seconds, default=90.0, metavar="SECONDS",
+                             help="seconds to wait for the phone (default 90)")
+    connect_cmd.add_argument("--json", action="store_true", default=argparse.SUPPRESS,
+                             help="newline-delimited JSON events")
+    connect_cmd.add_argument("--serial", default=argparse.SUPPRESS, help="ADB serial of the phone to use")
+    connect_cmd.set_defaults(func=cmd_connect)
 
     probe = sub.add_parser("probe", help="print model, Android version, fingerprint and state")
     probe.set_defaults(func=cmd_probe)

@@ -6,6 +6,36 @@ All notable changes to CleanYourPhone are documented here. The format is based o
 
 ## [Unreleased]
 
+## 0.4.0 - Unreleased
+
+### Added
+
+- `cleanyourphone connect`: `--qr` pairs over Wi-Fi by scanning a QR code (Android 11+), `--usb`
+  waits for a cable and says in plain words what is wrong (debugging off, not authorised, offline,
+  no data, missing driver, not seen), and `--code` is the six-digit fallback. `--json` events for
+  agents. It never changes the phone.
+- `references/`: connect, triage, recovery, DNS, manual ADB and feedback detail, opened only when a
+  step needs it.
+
+### Changed
+
+- `SKILL.md` is now a guided 7-step route (Prepare, Connect, Check, Back up, Choose, Apply, Finish)
+  that asks one question at a time and uses plain words. The raw `adb` commands moved to
+  `references/manual-adb.md`.
+- `PROMPT.md`, `PROMPT.es.md`, the READMEs and `docs/CONNECT.md` lead with `connect`.
+  `docs/CONNECT.md` documents `--serial` as a global option placed before the command.
+
+### Fixed
+
+- The undo journal, the Private DNS record and the backup lookup are keyed by a hash of the phone's
+  serial number instead of the ADB connection name, so `restore` and `disable` still find them after
+  reconnecting over Wi-Fi or USB. Older records move over on first use; the state files hold no raw
+  serial number.
+
+### Known limits
+
+- USB was not tested on Android 8-10. Reports are welcome.
+
 ## [0.3.4] - 2026-11-11
 
 ### Added

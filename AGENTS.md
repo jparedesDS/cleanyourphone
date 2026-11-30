@@ -22,7 +22,9 @@ longer without making it safer or clearer is probably a bad change.
 | `PROMPT.md`, `PROMPT.es.md` | The short prompt people paste into an agent that does not support skills, in English and Spanish. |
 | `README.md`, `README.es.md` | Front page and Spanish translation. |
 | `CLAUDE.md` | Short Claude Code entry point. `AGENTS.md` remains canonical. |
-| `tools/phone.py` | Cross-platform ADB CLI: `doctor`, `probe`, `backup`, `list`, `roles`, `plan`, `apply`, `wizard`, `disable`, `enable`, `restore`, `verify`, `battery`, `dns`, `report`, `profiles`, `protected`, `validate`. Stdlib only. |
+| `tools/phone.py` | Cross-platform ADB CLI: `doctor`, `probe`, `backup`, `list`, `roles`, `plan`, `apply`, `wizard`, `connect`, `disable`, `enable`, `restore`, `verify`, `battery`, `dns`, `report`, `profiles`, `protected`, `validate`. Stdlib only. |
+| `tools/connect.py`, `tools/qr.py` | `cleanyourphone connect`: QR pairing, USB diagnosis and the event codes; `qr.py` is a small QR encoder. Stdlib only. |
+| `references/` | Detail the guided 7-step `SKILL.md` links to: `connect.md`, `triage.md`, `recovery.md`, `dns.md`, `manual-adb.md`, `feedback.md`. |
 | `tools/protected.py` | The packages that must never be disabled, with a reason for each. Imported by the CLI and the tests. |
 | `pyproject.toml` | Installs the same CLI as `cleanyourphone` and `cyp`; source stays in `tools/`. |
 | `profiles/` | One JSON file per model/firmware. `verification`, `sources`, `disable`, `ask`, `never`. |
@@ -88,6 +90,8 @@ python -m unittest discover -s tests -v
 
 The suite must pass on Windows, macOS and Linux. It must not need a phone or a real `adb`; use the
 fixtures in `tests/`. Add a test for every new guard, parser or profile rule.
+
+Vendored pure-Python, licence-compatible code may live in `tools/_vendor/` with its licence header and an entry in `THIRD_PARTY_NOTICES.md`; nothing is downloaded or installed at runtime.
 
 `tests/test_simulation.py` runs the real CLI against a fake ADB transport (see
 [docs/SIMULATION.md](docs/SIMULATION.md)). It may prove plan/apply/restore and guardrail behaviour,

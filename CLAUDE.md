@@ -38,7 +38,9 @@ repository.
 | `SKILL.md` | The product: agent-agnostic procedure and safety rules. |
 | `PROMPT.md`, `PROMPT.es.md` | Short prompts for agents that do not load skills. |
 | `README.md`, `README.es.md` | Front page and Spanish translation. |
-| `tools/phone.py` | The CLI: `doctor`, `probe`, `backup`, `list`, `roles`, `plan`, `apply`, `wizard`, `disable`, `enable`, `restore`, `verify`, `battery`, `dns`, `report`, `profiles`, `protected`, `validate`. |
+| `tools/phone.py` | The CLI: `doctor`, `probe`, `backup`, `list`, `roles`, `plan`, `apply`, `wizard`, `connect`, `disable`, `enable`, `restore`, `verify`, `battery`, `dns`, `report`, `profiles`, `protected`, `validate`. |
+| `tools/connect.py`, `tools/qr.py` | `cleanyourphone connect` (QR pairing, USB diagnosis) and its QR encoder. |
+| `references/` | Detail the guided 7-step `SKILL.md` links to: connect, triage, recovery, dns, manual-adb, feedback. |
 | `tools/protected.py` | Packages that must never be disabled. Source of truth. |
 | `profiles/` | One JSON file per model/firmware. |
 | `tests/` | Stdlib `unittest` suite. No phone or real `adb` needed. |
@@ -87,6 +89,7 @@ one they must fail with a clear message and exit code 2.
 ## Code and tests
 
 - `tools/` is stdlib only. Do not add a runtime dependency.
+- Vendored pure-Python, licence-compatible code may live in `tools/_vendor/` with its licence header and an entry in `THIRD_PARTY_NOTICES.md`; nothing is downloaded or installed at runtime.
 - The suite must pass on Windows, macOS and Linux.
 - Add a test for every new guard, parser or profile rule.
 - `tests/test_simulation.py` uses a fake ADB transport. It proves behaviour, not a real phone.

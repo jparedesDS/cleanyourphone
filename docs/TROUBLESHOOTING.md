@@ -20,11 +20,15 @@ python tools\phone.py doctor
 
 ### `unauthorized`
 
+First run `cleanyourphone connect --usb` (or `--qr` for Wi-Fi): it says in plain words what is wrong.
+
 The phone has not accepted the computer's key. Unlock the phone, unplug/replug the cable, and accept
 **Allow USB debugging?**. If the prompt does not appear, revoke the USB debugging authorisations in
 Developer options and replug.
 
 ### `offline`
+
+First run `cleanyourphone connect --usb`: it tells cable, driver and authorisation problems apart.
 
 Usually a cable, hub or driver problem. Try another cable, another USB port, and `adb kill-server`
 then `adb start-server`. On Windows, install the OEM USB driver if the phone is not recognized.
@@ -36,7 +40,8 @@ python tools/phone.py doctor
 python tools/phone.py --serial <serial> probe
 ```
 
-Or set `ANDROID_SERIAL=<serial>`.
+`--serial` is a global option and goes before the command (`cleanyourphone --serial <serial> probe`).
+Or set `ANDROID_SERIAL=<serial>`. `connect` also lists the phones by model when it finds several.
 
 ### The phone disconnects during the session
 

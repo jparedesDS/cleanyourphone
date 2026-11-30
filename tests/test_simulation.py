@@ -101,6 +101,8 @@ class FakeDevice:
             self.dangerous.append(command)
         if parts[0] == "getprop":
             key = parts[1] if len(parts) > 1 else ""
+            if not key:
+                return self.result(out="".join(f"[{k}]: [{v}]\n" for k, v in sorted(self.props.items())))
             if key == "sys.boot_completed":
                 return self.result(out="1\n")
             return self.result(out=str(self.props.get(key, "")) + "\n")
@@ -143,6 +145,10 @@ class FakeDevice:
         if command.startswith("settings get global "):
             key = parts[-1]
             return self.result(out=self.settings.get(key, "") + "\n")
+        if command.startswith("settings list "):
+            return self.result(out="".join(f"{key}={value}\n" for key, value in sorted(self.settings.items())))
+        if command == "ime list -s":
+            return self.result(out=(self.ime + "/.Gboard\n") if self.ime else "")
         if command.startswith("settings put global "):
             key = parts[-2]
             value = " ".join(parts[-1:])
@@ -207,6 +213,7 @@ def device_for(profile, *, serial="SIM-SERIAL", build=None, fingerprint=None,
         "ro.boot.verifiedbootstate": "green",
         "ro.boot.flash.locked": "1",
         "ro.debuggable": "0",
+        "ro.serialno": serial,
     }
     roles = {name: [value] if value else [] for name, value in ROLES.items()}
     if is_tablet:
@@ -238,6 +245,7 @@ def simulated(device, backup=True):
         adb.APPLIED_PATH = Path(temp.name) / "state" / "applied.json"
         adb.CHANGES_PATH = Path(temp.name) / "state" / "changes.json"
         adb.ADB = "fake-adb"
+        adb.forget_device_keys()
         if backup:
             folder = adb.BACKUP_DIR / "2026-10-30T00-00-00"
             folder.mkdir(parents=True)
@@ -260,6 +268,7 @@ def simulated(device, backup=True):
         adb.APPLIED_PATH = old_applied
         adb.CHANGES_PATH = old_changes
         adb.ADB = old_adb
+        adb.forget_device_keys()
         temp.cleanup()
 
 

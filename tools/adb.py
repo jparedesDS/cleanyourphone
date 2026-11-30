@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 
 def _source_root() -> Optional[Path]:
@@ -54,6 +56,10 @@ class AdbError(RuntimeError):
     """A problem before or while talking to the phone."""
 
 
+class UnknownDeviceError(AdbError):
+    """The phone cannot be identified over this connection (Wi-Fi and no usable serial number)."""
+
+
 class StateError(RuntimeError):
     """A local state file is corrupt or unreadable. Never guess: stop and keep the evidence."""
 
@@ -95,8 +101,16 @@ def find_adb() -> Optional[str]:
     if found:
         return found
     home = Path.home()
-    candidates = [
-        Path(os.environ.get("LOCALAPPDATA", "")) / "Android/Sdk/platform-tools/adb.exe",
+    local = os.environ.get("LOCALAPPDATA")
+    candidates: List[Path] = []
+    if local:
+        winget = Path(local) / "Microsoft" / "WinGet"
+        candidates += [
+            Path(local) / "Android/Sdk/platform-tools/adb.exe",
+            winget / "Links" / "adb.exe",
+            *sorted(winget.glob("Packages/Google.PlatformTools*/platform-tools/adb.exe"))[:1],
+        ]
+    candidates += [
         home / "AppData/Local/Android/Sdk/platform-tools/adb.exe",
         home / "Library/Android/sdk/platform-tools/adb",
         home / "Android/Sdk/platform-tools/adb",
@@ -148,9 +162,9 @@ def shell(command: str, serial: Optional[str] = None, timeout: int = 120) -> str
     return result.stdout.strip()
 
 
-def devices() -> List[Dict[str, str]]:
+def devices(timeout: int = 120) -> List[Dict[str, str]]:
     """Parse `adb devices -l`."""
-    result = adb_run(["devices", "-l"])
+    result = adb_run(["devices", "-l"], timeout=timeout)
     if result.returncode != 0:
         raise AdbError((result.stderr or result.stdout or "adb devices failed").strip())
     found: List[Dict[str, str]] = []
@@ -561,12 +575,103 @@ def read_json(path: Path, default: Any, strict: bool = False) -> Any:
 
 
 def write_json(path: Path, data: Any) -> None:
+    """Write JSON atomically: a temp file in the same folder, then `os.replace`.
+
+    A crash or a full disk mid-write leaves the previous file intact instead of a truncated journal.
+    """
+    text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 APPLIED_PATH = STATE_DIR / "applied.json"
 CHANGES_PATH = STATE_DIR / "changes.json"
+
+
+# Over USB the ADB transport serial is the phone serial. Over Wi-Fi it is `IP:port` or an mDNS
+# name (`adb-<serialno>-<suffix>._adb-tls-connect._tcp`) that changes between sessions, so local
+# state is keyed by a hash of the phone's own serial number instead.
+_NETWORK_SERIAL_RE = re.compile(r":\d+$")
+_MDNS_SERIAL_RE = re.compile(r"^adb-(?P<serialno>.+)-[A-Za-z0-9]+(?: \(\d+\))?\._adb[A-Za-z-]*\._tcp\.?$")
+# Serial numbers that many different phones report; they do not identify one phone.
+_GENERIC_SERIALS = {"", "unknown", "0123456789abcdef"}
+
+
+class _Identity(NamedTuple):
+    key: str  # "sn-" + 16 hex chars
+    read: str  # the serial number the phone reported via getprop, or ""
+    migrate: Tuple[str, ...]  # raw keys older versions used that certainly mean this phone
+    backup_serials: Tuple[str, ...]  # recorded serials an old backup may carry (read-only match)
+
+
+_DEVICE_IDS: Dict[str, _Identity] = {}
+
+
+def forget_device_keys() -> None:
+    """Drop the per-process cache of transport serial -> device key."""
+    _DEVICE_IDS.clear()
+
+
+def _serialno(value: str) -> str:
+    value = (value or "").strip()
+    if value.lower() in _GENERIC_SERIALS or re.fullmatch(r"0+", value):
+        return ""
+    return value
+
+
+def _is_network_serial(serial: str) -> bool:
+    """True for a Wi-Fi transport: `IP:port`, `[IPv6]:port` or an mDNS service name."""
+    return bool(_NETWORK_SERIAL_RE.search(serial)) or "._tcp" in serial
+
+
+def _mdns_serialno(name: str) -> str:
+    match = _MDNS_SERIAL_RE.match(name)
+    return _serialno(match.group("serialno")) if match else ""
+
+
+def _identity(serial: str) -> _Identity:
+    """Identify the phone behind a transport serial. Raises UnknownDeviceError if it cannot."""
+    cached = _DEVICE_IDS.get(serial)
+    if cached:
+        return cached
+    read = _serialno(getprop(serial, "ro.serialno")) or _serialno(getprop(serial, "ro.boot.serialno"))
+    value = read or _mdns_serialno(serial)
+    usb = not _is_network_serial(serial)
+    if not value and usb:
+        value = serial
+    if not value:
+        raise UnknownDeviceError(
+            "cannot identify this phone over Wi-Fi: it reports no serial number, so its backup and "
+            "undo journal could not be matched to it. Connect it by USB and run the command again."
+        )
+    key = "sn-" + hashlib.sha256(value.encode("utf-8")).hexdigest()[:16]
+    # Never migrate a bare IP:port or another session's Wi-Fi name: a different phone may have
+    # used it. Only the serial number itself and a USB transport serial are safe.
+    migrate = tuple(dict.fromkeys(name for name in (value, serial if usb else "") if name and name != key))
+    backup_serials = tuple(dict.fromkeys(name for name in (value, serial) if name != key))
+    identity = _Identity(key, read, migrate, backup_serials)
+    _DEVICE_IDS[serial] = identity
+    return identity
+
+
+def device_key(serial: str) -> str:
+    """A stable id for the physical phone behind an ADB transport serial, USB or Wi-Fi.
+
+    Reads `ro.serialno` (then `ro.boot.serialno`), then the serial inside an mDNS transport name,
+    then a USB transport serial. Only a hash is returned, so state files never hold a raw serial
+    number. Raises AdbError when a Wi-Fi phone cannot be identified.
+    """
+    return _identity(serial).key
 
 
 def _load_devices(path: Path) -> Dict[str, Any]:
@@ -583,50 +688,118 @@ def _load_devices(path: Path) -> Dict[str, Any]:
     return devices
 
 
+def _merge_applied(current: Any, older: Any) -> Any:
+    """Merge an older journal entry into the current one; the current record wins per package."""
+    if not isinstance(older, dict) or not isinstance(older.get("packages", {}), dict):
+        raise StateError(f"state file {APPLIED_PATH} is corrupt: an older entry for this phone is not a journal")
+    if current is None:
+        return older
+    if not isinstance(current, dict):
+        raise StateError(f"state file {APPLIED_PATH} is corrupt: the entry for this phone must be an object")
+    packages = current.get("packages", {})
+    if not isinstance(packages, dict):
+        raise StateError(f"state file {APPLIED_PATH} is corrupt: packages for this phone must be an object")
+    merged = {**older, **current}
+    merged["packages"] = {**older.get("packages", {}), **packages}
+    return merged
+
+
+def _merge_changes(current: Any, older: Any) -> Any:
+    """Merge an older settings record into the current one; the current record wins per setting."""
+    if not isinstance(older, dict) or not isinstance(current, (dict, type(None))):
+        raise StateError(f"state file {CHANGES_PATH} is corrupt: changes for this phone must be an object")
+    return {**older, **(current or {})}
+
+
+def _phone_entries(path: Path, serial: str, merge: Callable[[Any, Any], Any]) -> Tuple[Dict[str, Any], str]:
+    """Load a state file and move this phone's entries under older raw keys to its stable key.
+
+    Older versions keyed entries by the transport serial. Moved: the phone's serial number, a USB
+    transport serial, and an mDNS name whose serial equals the one the phone reports. A bare
+    IP:port is never moved (another phone may have had it). Entries are merged, never dropped, and
+    the file is rewritten only when something moved.
+    """
+    devices = _load_devices(path)
+    identity = _identity(serial)
+    key = identity.key
+    found = [name for name in identity.migrate if name in devices]
+    if identity.read:
+        found += [
+            name for name in devices
+            if name not in found and name != key and _mdns_serialno(name) == identity.read
+        ]
+    if found:
+        entry = devices.get(key)
+        for name in found:
+            entry = merge(entry, devices[name])
+        for name in found:
+            del devices[name]
+        devices[key] = entry
+        write_json(path, {"devices": devices})
+    return devices, key
+
+
 def load_applied(serial: str) -> Dict[str, Any]:
-    """Changes this tool made on one phone. State is keyed by serial, never shared."""
-    device = _load_devices(APPLIED_PATH).get(serial)
+    """Changes this tool made on one phone, keyed by `device_key`, never shared between phones."""
+    devices, key = _phone_entries(APPLIED_PATH, serial, _merge_applied)
+    device = devices.get(key)
     if not isinstance(device, dict):
         return {"packages": {}}
     packages = device.get("packages", {})
     if not isinstance(packages, dict):
-        raise StateError(f"state file {APPLIED_PATH} is corrupt: packages for {serial} must be an object")
+        raise StateError(f"state file {APPLIED_PATH} is corrupt: packages for this phone must be an object")
     device["packages"] = packages
     return device
 
 
 def save_applied(serial: str, data: Dict[str, Any]) -> None:
+    key = device_key(serial)
     devices = _load_devices(APPLIED_PATH)
-    devices[serial] = data
+    devices[key] = data
     write_json(APPLIED_PATH, {"devices": devices})
 
 
 def load_changes(serial: str) -> Dict[str, Any]:
-    """Settings (currently Private DNS) this tool changed on one phone."""
-    device = _load_devices(CHANGES_PATH).get(serial)
+    """Settings (currently Private DNS) this tool changed on one phone, keyed by `device_key`."""
+    devices, key = _phone_entries(CHANGES_PATH, serial, _merge_changes)
+    device = devices.get(key)
     if device is None:
         return {}
     if not isinstance(device, dict):
-        raise StateError(f"state file {CHANGES_PATH} is corrupt: changes for {serial} must be an object")
+        raise StateError(f"state file {CHANGES_PATH} is corrupt: changes for this phone must be an object")
     return device
 
 
 def save_changes(serial: str, data: Dict[str, Any]) -> None:
+    key = device_key(serial)
     devices = _load_devices(CHANGES_PATH)
-    devices[serial] = data
+    devices[key] = data
     write_json(CHANGES_PATH, {"devices": devices})
 
 
+def _backup_is_for(meta: Dict[str, Any], key: str, legacy: Tuple[str, ...]) -> bool:
+    recorded = meta.get("device_key")
+    if recorded:
+        return recorded == key
+    # Backups made before the stable key recorded only the transport serial.
+    return meta.get("serial") in legacy
+
+
 def latest_backup(serial: Optional[str] = None) -> Tuple[Optional[Path], Optional[Dict[str, Any]]]:
-    """Return (folder, meta) for the newest backup, optionally for one serial."""
+    """Return (folder, meta) for the newest backup, optionally for the phone behind one serial."""
     if not BACKUP_DIR.exists():
         return None, None
+    if serial:
+        identity = _identity(serial)
+        key, legacy = identity.key, identity.backup_serials
+    else:
+        key, legacy = "", ()
     candidates: List[Tuple[str, Path, Dict[str, Any]]] = []
     for meta_path in BACKUP_DIR.glob("*/meta.json"):
         meta = read_json(meta_path, None)
         if not isinstance(meta, dict):
             continue
-        if serial and meta.get("serial") != serial:
+        if serial and not _backup_is_for(meta, key, legacy):
             continue
         candidates.append((str(meta.get("timestamp", "")), meta_path.parent, meta))
     if not candidates:
