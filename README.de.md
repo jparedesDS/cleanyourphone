@@ -62,8 +62,8 @@ Prinzip gebaut: ein Prompt, ein Befehl, reversibel, Open Source, und die Person 
 | Teil | Status |
 |---|---|
 | **Skill** | Hauptprodukt, in diesem Repository. |
-| **CLI** | `0.3.4`, auf PyPI als `cleanyourphone` / `cyp`. |
-| **Windows-App** | `0.2.3` frühe MVP-Version, optional, nicht signiert. |
+| **CLI** | `0.6.0`, auf PyPI als `cleanyourphone` / `cyp`. |
+| **Windows-App** | `0.5.0` frühe MVP-Version, optional, nicht signiert. |
 | **Website** | In 10 Sprachen unter [cleanyourphone.org](https://cleanyourphone.org/). |
 | **Feedback** | Optionales Web-/App-/Skill-Formular an Discord; keine automatische Telemetrie. |
 
@@ -157,7 +157,7 @@ Windows-Ablauf: verbinden, prüfen, Backup, überprüfen, anwenden, verifizieren
 - **Kein Root, keine Deinstallation, keine App auf dem Smartphone installiert.** Der Installer ist
   nicht signiert; prüfe die SHA-256 vor dem Ausführen.
 
-[Herunterladen `v0.2.3`](https://github.com/jparedesDS/cleanyourphone-app/releases/latest) ·
+[Herunterladen `v0.5.0`](https://github.com/jparedesDS/cleanyourphone-app/releases/latest) ·
 [Quellcode](https://github.com/jparedesDS/cleanyourphone-app) ·
 [Verbindungsanleitung](docs/CONNECT.md).
 
