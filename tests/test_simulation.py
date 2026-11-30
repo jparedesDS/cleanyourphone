@@ -375,6 +375,25 @@ class SimulationTests(unittest.TestCase):
             self.assertEqual(device.disabled, set())
             self.assertEqual(device.unknown, [])
 
+    def test_probe_json_reports_device_key(self):
+        profile = profiles.load_profile("google-pixel-8")
+        device = device_for(profile)
+        with simulated(device):
+            code, out, err = run_cli(device, "--json", "probe")
+            self.assertEqual(code, 0, out + err)
+            key = json.loads(out)["device_key"]
+            self.assertEqual(key, adb.device_key(device.serial))
+            self.assertNotIn(device.serial, key)
+
+    def test_probe_json_device_key_is_null_when_unidentifiable(self):
+        profile = profiles.load_profile("google-pixel-8")
+        device = device_for(profile)
+        with simulated(device):
+            with mock.patch.object(adb, "device_key", side_effect=adb.AdbError("cannot identify")):
+                code, out, err = run_cli(device, "--json", "probe")
+            self.assertEqual(code, 0, out + err)
+            self.assertIsNone(json.loads(out)["device_key"])
+
     def test_restore_from_backup_when_journal_is_lost(self):
         profile = profiles.load_profile("google-pixel-8")
         device = device_for(
