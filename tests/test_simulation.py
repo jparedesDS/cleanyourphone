@@ -371,6 +371,59 @@ class SimulationTests(unittest.TestCase):
             self.assertEqual(device.disabled, set())
             self.assertEqual(device.unknown, [])
 
+    def _dns_puts(self, device):
+        return [c for c in self.calls if "settings put" in c]
+
+    def _dry_run_restore(self, device):
+        self.calls = []
+        real = device.shell
+
+        def spy(command):
+            self.calls.append(command)
+            return real(command)
+
+        with mock.patch.object(device, "shell", spy):
+            return run_cli(device, "restore", "--dry-run")
+
+    def test_restore_dry_run_empty_journal_never_changes_dns(self):
+        device = device_for(profiles.load_profile("google-pixel-8"))
+        with simulated(device):
+            adb.save_changes(device.serial, {"dns": {"before": {"mode": "hostname", "specifier": "dns.example.com"}}})
+            before = dict(device.settings)
+            code, out, err = self._dry_run_restore(device)
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual(self._dns_puts(device), [])
+            self.assertEqual(device.settings, before)
+            self.assertIn("WOULD RESTORE DNS mode=hostname specifier=dns.example.com", out)
+            self.assertIn("dns", adb.load_changes(device.serial))  # record untouched
+
+    def test_restore_dry_run_empty_journal_without_dns_record_prints_nothing_about_dns(self):
+        device = device_for(profiles.load_profile("google-pixel-8"))
+        with simulated(device):
+            code, out, err = self._dry_run_restore(device)
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual(self._dns_puts(device), [])
+            self.assertNotIn("DNS", out)
+
+    def test_restore_dry_run_with_packages_never_changes_dns(self):
+        device = device_for(
+            profiles.load_profile("google-pixel-8"),
+            build="BP2A.250705.008",
+            fingerprint="google/shiba/shiba:16/BP2A.250705.008/1234567:user/release-keys",
+        )
+        with simulated(device):
+            code, out, err = run_cli(device, "apply", "--profile", "google-pixel-8", "--yes")
+            self.assertEqual(code, 0, out)
+            adb.save_changes(device.serial, {"dns": {"before": {"mode": "off", "specifier": ""}}})
+            disabled = set(device.disabled)
+            self.assertTrue(disabled)
+            code, out, err = self._dry_run_restore(device)
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual(self._dns_puts(device), [])
+            self.assertEqual(device.disabled, disabled)
+            self.assertIn("WOULD RESTORE DNS mode=off", out)
+            self.assertIn("WOULD ENABLE", out)
+
     def test_restore_from_backup_when_journal_is_lost(self):
         profile = profiles.load_profile("google-pixel-8")
         device = device_for(

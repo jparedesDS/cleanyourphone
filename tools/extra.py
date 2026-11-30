@@ -143,6 +143,26 @@ def apply_dns(serial: str, before: Any) -> tuple:
     return mode, specifier
 
 
+def _dns_target(before: Dict[str, Any]) -> tuple:
+    mode = str(before.get("mode") or "opportunistic")
+    specifier = str(before.get("specifier") or "")
+    if mode not in ("off", "opportunistic", "hostname"):
+        mode = "opportunistic"
+    if mode == "hostname" and not specifier:
+        mode = "opportunistic"
+    return mode, specifier
+
+
+def preview_restore_dns(serial: str, before: Any = None) -> None:
+    """Dry-run counterpart of `restore_dns`: read the record, print what would happen, change nothing."""
+    if before is None:
+        before = adb.load_changes(serial).get("dns", {}).get("before")
+    if not isinstance(before, dict) or not before:
+        return
+    mode, specifier = _dns_target(before)
+    print(f"WOULD RESTORE DNS mode={mode}" + (f" specifier={specifier}" if specifier else ""))
+
+
 def restore_dns(serial: str) -> None:
     changes = adb.load_changes(serial)
     before = changes.get("dns", {}).get("before")
