@@ -46,7 +46,7 @@ class DocsTest(unittest.TestCase):
 
         self.assertEqual(phone.VERSION, "0.5.0")
         text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        self.assertIn("## 0.5.0 - Unreleased", text)
+        self.assertIn("## 0.5.0 - ", text)
         section = text.split("## 0.5.0", 1)[1].split("\n## ", 1)[0]
         for needle in ("ads", "silence", "bisect", "recheck", "reapply", "export", "import"):
             with self.subTest(needle=needle):
