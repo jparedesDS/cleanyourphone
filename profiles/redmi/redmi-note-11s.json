@@ -255,8 +255,8 @@
     },
     {
       "package": "com.xiaomi.ugd",
-      "why": "Xiaomi user growth/ads",
-      "breaks": "Promotions and recommendations"
+      "why": "Updatable GPU driver service (Xiaomi)",
+      "breaks": "Graphics driver updates from Xiaomi"
     }
   ],
   "never": [
