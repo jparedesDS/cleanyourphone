@@ -93,11 +93,6 @@
       "breaks": "Only game mode."
     },
     {
-      "package": "com.motorola.livewallpaper",
-      "why": "Moving wallpapers from Motorola.",
-      "breaks": "Those wallpapers. If one is set, the wallpaper resets."
-    },
-    {
       "package": "com.motorola.mobiledesktop.core",
       "why": "Background part of desktop mode.",
       "breaks": "Desktop mode."

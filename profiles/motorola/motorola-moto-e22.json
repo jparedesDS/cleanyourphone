@@ -43,11 +43,6 @@
       "breaks": "Only the shop demo."
     },
     {
-      "package": "com.motorola.livewallpaper",
-      "why": "Moving wallpapers from Motorola.",
-      "breaks": "Those wallpapers. If one is set, the wallpaper resets."
-    },
-    {
       "package": "com.motorola.motocare",
       "why": "Device checks and repair help.",
       "breaks": "Those checks."

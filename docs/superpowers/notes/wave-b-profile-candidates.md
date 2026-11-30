@@ -29,6 +29,13 @@ dump gets no profile. Every profile is `verification: documented`, `tested: []`,
   (g13/g23: only `MotoHelpfeedback.apk`), and on g34/g54 `com.motorola.help.extlog`,
   `com.motorola.moto`, `com.motorola.dolby.dolbyui` and `com.google.android.apps.safetyhub` (XML
   only, no APK that matches).
+- The package name itself must be declared inside a file, not inferred from an APK file name. For
+  every name-matched ask the content of a per-package XML in the dump was checked for the exact
+  package (`package="..."` or `name="..."`). Dropped because it failed: `com.motorola.livewallpaper`
+  (e22, g13-g23, g34, g54: the APK is `MotoLiveWallpaper3` and the privapp XML declares
+  `com.motorola.livewallpaper3`), and `com.afmobi.boomplayer` and, on infinix-smart-7 and
+  infinix-hot-20, `com.transsion.plat.appupdate` (only a file name in `all_files.txt`, no cached
+  file content to read).
 - `ask` holds only packages that have a `catalog/packages.json` entry for the phone's brand (or
   `any`) with risk `low` or `care`; `why`/`breaks` are the catalog's English `what`/`breaks` text.
   `expert` entries are left out of documented profiles.
@@ -60,26 +67,26 @@ dump gets no profile. Every profile is `verification: documented`, `tested: []`,
 | vivo | vivo Y16 (V2204, Android 12) | Entry-level Y-series (2022) sold in Spain and Latin America. | [dumps/vivo/v2204](https://dumps.tadiphone.dev/dumps/vivo/v2204/tree/?h=full_k65v1_64_bsp-user-12-SP1A.210812.003-compiler02171720-release-keys) | profile `profiles/vivo/vivo-y16.json` (17 ask) |
 | vivo | vivo Y20 (V2027, Android 11) | Entry-level Y-series (2020) sold in Spain; European (EEA) fingerprint. | [dumps/vivo/2027](https://dumps.tadiphone.dev/dumps/vivo/2027/tree/?h=qssi-user-11-RP1A.200720.012-eng.compil.20210720.223852-release-keys) | profile `profiles/vivo/vivo-y20.json` (17 ask) |
 | TECNO | TECNO Camon 20 Pro 5G (TECNO CK8n, Android 14) | Mid-price Camon line (2023) sold in Latin America. | [dumps/tecno/tecno-ck8n](https://dumps.tadiphone.dev/dumps/tecno/tecno-ck8n/tree/?h=sys_tssi_64_armv82_tecno-user-14-UP1A.231005.007-614108-release-keys) | profile `profiles/tecno/tecno-camon-20-pro-5g.json` (3 ask) |
-| TECNO | TECNO Spark 10 5G (TECNO KI8, Android 13) | Entry-level 5G Spark (2023). | [Android-Dumps/tecno/TECNO-KI8](https://gitlab.com/Android-Dumps/tecno/TECNO-KI8) | profile `profiles/tecno/tecno-spark-10-5g.json` (27 ask) |
+| TECNO | TECNO Spark 10 5G (TECNO KI8, Android 13) | Entry-level 5G Spark (2023). | [Android-Dumps/tecno/TECNO-KI8](https://gitlab.com/Android-Dumps/tecno/TECNO-KI8) | profile `profiles/tecno/tecno-spark-10-5g.json` (26 ask) |
 | TECNO | TECNO KI5n, KG6k, LH8n | Other TECNO dumps in the archive. | [archive](https://dumps.tadiphone.dev/?q=tecno) | skipped: KI5n and KG6k marketing names could not be confirmed; LH8n is the POVA 5 Pro 5G, not a cheap model; cap of five TECNO models reached. |
 | TECNO | TECNO Spark 10 Pro (TECNO KI7, Android 13) | Entry-level Spark series (2023) sold in Latin America. | [dumps/tecno/tecno-ki7](https://dumps.tadiphone.dev/dumps/tecno/tecno-ki7/tree/?h=sys_tssi_64_armv82_tecno-user-13-TP1A.220624.014-680176-release-keys) | skipped: the dump is valid, but its APK manifests could not be read: dumps.tadiphone.dev refused connections from 14:00 to past 15:25 on 2026-11-30. Without them only 2 catalog package(s) are confirmed (all_files.txt alone), below the 3 a profile needs. Retry the manifest scan, then rebuild. |
 | TECNO | TECNO Spark 10C (KI5k), Spark 20C (BG7), Spark Go 2024 (BG6) | Cheapest Spark models in Latin America. | no dump | skipped: not found in GitLab Android-Dumps or in the non-China builds on dumps.tadiphone.dev. |
 | TECNO | TECNO Spark 20 (TECNO KJ5, Android 13) | Entry-level Spark series (2023) sold in Latin America. | [dumps/tecno/tecno-kj5](https://dumps.tadiphone.dev/dumps/tecno/tecno-kj5/tree/?h=sys_tssi_64_tecno-user-13-TP1A.220624.014-798204-release-keys) | skipped: the dump is valid, but its APK manifests could not be read: dumps.tadiphone.dev refused connections from 14:00 to past 15:25 on 2026-11-30. Without them only 1 catalog package(s) are confirmed (all_files.txt alone), below the 3 a profile needs. Retry the manifest scan, then rebuild. |
 | TECNO | TECNO Spark Go 2023 (TECNO BF7n, Android 12) | Lowest-price Spark Go line (2023). | [dumps/tecno/tecno-bf7n](https://dumps.tadiphone.dev/dumps/tecno/tecno-bf7n/tree/?h=sys_tssi_64_tecno-user-12-SP1A.210812.016-303456-release-keys) | skipped: the dump is valid, but its APK manifests could not be read: dumps.tadiphone.dev refused connections from 14:00 to past 15:25 on 2026-11-30. Without them only 2 catalog package(s) are confirmed (all_files.txt alone), below the 3 a profile needs. Retry the manifest scan, then rebuild. |
-| Infinix | Infinix Hot 20 (Infinix X6826, Android 12) | Budget Hot line (2022) sold in Latin America. | [dumps/infinix/infinix-x6826](https://dumps.tadiphone.dev/dumps/infinix/infinix-x6826/tree/?h=sys_tssi_64_infinix-user-12-SP1A.210812.016-272605-release-keys) | profile `profiles/infinix/infinix-hot-20.json` (29 ask) |
-| Infinix | Infinix Hot 20S (Infinix X6827, Android 12) | Budget Hot line (2022). | [dumps/infinix/infinix-x6827](https://dumps.tadiphone.dev/dumps/infinix/infinix-x6827/tree/?h=sys_tssi_64_infinix-user-12-SP1A.210812.016-528988-release-keys) | profile `profiles/infinix/infinix-hot-20s.json` (32 ask) |
-| Infinix | Infinix Smart 7 (Infinix X6515, Android 12) | Lowest-price Smart line (2023) sold in Latin America. | [dumps/infinix/infinix-x6515](https://dumps.tadiphone.dev/dumps/infinix/infinix-x6515/tree/?h=sys_tssi_64_infinix-user-12-SP1A.210812.016-196998-release-keys) | profile `profiles/infinix/infinix-smart-7.json` (31 ask) |
+| Infinix | Infinix Hot 20 (Infinix X6826, Android 12) | Budget Hot line (2022) sold in Latin America. | [dumps/infinix/infinix-x6826](https://dumps.tadiphone.dev/dumps/infinix/infinix-x6826/tree/?h=sys_tssi_64_infinix-user-12-SP1A.210812.016-272605-release-keys) | profile `profiles/infinix/infinix-hot-20.json` (27 ask) |
+| Infinix | Infinix Hot 20S (Infinix X6827, Android 12) | Budget Hot line (2022). | [dumps/infinix/infinix-x6827](https://dumps.tadiphone.dev/dumps/infinix/infinix-x6827/tree/?h=sys_tssi_64_infinix-user-12-SP1A.210812.016-528988-release-keys) | profile `profiles/infinix/infinix-hot-20s.json` (31 ask) |
+| Infinix | Infinix Smart 7 (Infinix X6515, Android 12) | Lowest-price Smart line (2023) sold in Latin America. | [dumps/infinix/infinix-x6515](https://dumps.tadiphone.dev/dumps/infinix/infinix-x6515/tree/?h=sys_tssi_64_infinix-user-12-SP1A.210812.016-196998-release-keys) | profile `profiles/infinix/infinix-smart-7.json` (29 ask) |
 | Infinix | Infinix Hot 40i (Infinix X6528, Android 13) | Budget Hot line (2023) sold in Latin America (X6528B is the Brazilian variant). | [dumps/infinix/infinix-x6528](https://dumps.tadiphone.dev/dumps/infinix/infinix-x6528/tree/?h=X6528-user-13-TP1A.220624.014-472-release-keys) | skipped: the dump is valid, but its APK manifests could not be read: dumps.tadiphone.dev refused connections from 14:00 to past 15:25 on 2026-11-30. Without them only 2 catalog package(s) are confirmed (all_files.txt alone), below the 3 a profile needs. Retry the manifest scan, then rebuild. |
 | Infinix | Infinix Smart 8 (X6525B) | Cheapest Infinix in Latin America. | [dump](https://dumps.tadiphone.dev/dumps/infinix/infinix-x6525b/) | skipped: public listings disagree on whether X6525B is the Smart 8 or the Smart 8 Pro. |
 | Infinix | Infinix Smart 9 (Infinix X6532, Android 14) | Lowest-price Smart line (2024). | [dumps/infinix/infinix-x6532](https://dumps.tadiphone.dev/dumps/infinix/infinix-x6532/tree/?h=sys_tssi_32_ago_infinix-user-14-UP1A.231005.007-683107-release-keys) | skipped: the dump is valid, but its APK manifests could not be read: dumps.tadiphone.dev refused connections from 14:00 to past 15:25 on 2026-11-30. Without them only 1 catalog package(s) are confirmed (all_files.txt alone), below the 3 a profile needs. Retry the manifest scan, then rebuild. |
 | Honor | Honor 200 / 400 / Magic series (eli, elp, ptp, rea, ver, sun) | Only Honor dumps with a global (OVS) build. | [archive](https://dumps.tadiphone.dev/?q=honor) | skipped: not cheap phones, and the dumps carry a generic Qualcomm fingerprint with no model; out of scope. |
 | Honor | Honor X6 / X6a / X6b, X8 / X8a / X8b, 90 Lite | Best-selling cheap Honor lines in Spain and Latin America. | no dump | skipped: not found (GitLab Android-Dumps has no Honor group; dumps.tadiphone.dev has no dump of these models). |
 | Honor | Honor hnrky-m1 dump (model unknown) | Cheap Honor sold in Latin America. | [dump](https://dumps.tadiphone.dev/dumps/honor/hnrky-m1/) | skipped: the dump has only the system partition (179 APKs, no product/preload partition), no README and a generic MediaTek fingerprint (alps/vnd_k65v1_64_bsp), so neither the model nor a device fingerprint can be confirmed. |
-| Motorola | Moto E22 (moto e22, Android 12) | Lowest-price moto e (2022) sold in Spain and Latin America. | [dumps/motorola/borag](https://dumps.tadiphone.dev/dumps/motorola/borag/tree/?h=borag-user-12-SOVS32.121-40-2-30355-release-keys) | profile `profiles/motorola/motorola-moto-e22.json` (4 ask) |
-| Motorola | Moto G13 / G23 (penangf, Android 14) | Budget moto g (2023) sold in Spain and Latin America; both share codename penangf. | [dumps/motorola/penangf](https://dumps.tadiphone.dev/dumps/motorola/penangf/tree/?h=penangf_g-user-14-UHA34.29-10-183-release-keys) | profile `profiles/motorola/motorola-moto-g13-g23.json` (5 ask) |
+| Motorola | Moto E22 (moto e22, Android 12) | Lowest-price moto e (2022) sold in Spain and Latin America. | [dumps/motorola/borag](https://dumps.tadiphone.dev/dumps/motorola/borag/tree/?h=borag-user-12-SOVS32.121-40-2-30355-release-keys) | profile `profiles/motorola/motorola-moto-e22.json` (3 ask) |
+| Motorola | Moto G13 / G23 (penangf, Android 14) | Budget moto g (2023) sold in Spain and Latin America; both share codename penangf. | [dumps/motorola/penangf](https://dumps.tadiphone.dev/dumps/motorola/penangf/tree/?h=penangf_g-user-14-UHA34.29-10-183-release-keys) | profile `profiles/motorola/motorola-moto-g13-g23.json` (4 ask) |
 | Motorola | Moto G22 (moto g22, Android 12) | Budget moto g (2022) sold in Spain and Latin America. | [dumps/motorola/hawaiip](https://dumps.tadiphone.dev/dumps/motorola/hawaiip/tree/?h=sys_mssi_64_cn-user-12-STAS32.79-77-28-50-4-77-28-50-4-release-keys) | profile `profiles/motorola/motorola-moto-g22.json` (3 ask) |
-| Motorola | Moto G34 5G (moto g34 5G, Android 14) | Budget 5G moto g (2024) sold in Spain and Latin America. | [dumps/motorola/fogos](https://dumps.tadiphone.dev/dumps/motorola/fogos/tree/?h=user-14-U1UGS34.23-110-2-1-ac445f-release-keys) | profile `profiles/motorola/motorola-moto-g34-5g.json` (19 ask) |
-| Motorola | Moto G54 5G (moto g54 5G, Android 14) | In Counterpoint's Q2 2024 Latin America top 10. | [dumps/motorola/cancunf](https://dumps.tadiphone.dev/dumps/motorola/cancunf/tree/?h=user-14-U1TDJ34.100-9ea96d-release-keys) | profile `profiles/motorola/motorola-moto-g54-5g.json` (17 ask) |
+| Motorola | Moto G34 5G (moto g34 5G, Android 14) | Budget 5G moto g (2024) sold in Spain and Latin America. | [dumps/motorola/fogos](https://dumps.tadiphone.dev/dumps/motorola/fogos/tree/?h=user-14-U1UGS34.23-110-2-1-ac445f-release-keys) | profile `profiles/motorola/motorola-moto-g34-5g.json` (18 ask) |
+| Motorola | Moto G54 5G (moto g54 5G, Android 14) | In Counterpoint's Q2 2024 Latin America top 10. | [dumps/motorola/cancunf](https://dumps.tadiphone.dev/dumps/motorola/cancunf/tree/?h=user-14-U1TDJ34.100-9ea96d-release-keys) | profile `profiles/motorola/motorola-moto-g54-5g.json` (16 ask) |
 | Motorola | Moto E32s (moto e32(s), Android 12) | Lowest-price moto e (2022). | [dumps/motorola/hawaiipl](https://dumps.tadiphone.dev/dumps/motorola/hawaiipl/tree/?h=sys_mssi_64_cn-user-12-STC32.60-52-52-release-keys) | skipped: cap of five Motorola models reached (the dump was inventoried; no profile written). |
 | Motorola | Moto G32 (moto g32, Android 13) | Budget moto g (2022) sold in Spain and Latin America. | [dumps/motorola/devon](https://dumps.tadiphone.dev/dumps/motorola/devon/tree/?h=user-13-T2SN33.73-22-3-8d297-release-keys) | skipped: cap of five Motorola models reached (the dump was inventoried; no profile written). |
 | Motorola | moto g04 / g24 / e14 | In Counterpoint's Q2 2024 Latin America top 10 (g04, g24). | no dump | skipped: no dump identified for these models (the g24 codename fogorow has no public dump). |
@@ -308,7 +315,6 @@ The dump path behind each `ask` package. Paths are relative to the dump root.
 
 ### `profiles/tecno/tecno-spark-10-5g.json`
 
-- `com.afmobi.boomplayer`: `product/operator/app/Boomplay/Boomplay.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/transsion_prebuilt/com.afmobi.boomplayer.txt`
 - `com.facebook.appmanager`: `product/app/MetaAppManager/MetaAppManager.apk (AndroidManifest.xml package)`
 - `com.facebook.katana`: `product/operator/app/FacebookStub/FacebookStub.apk (AndroidManifest.xml package)`
 - `com.facebook.services`: `product/priv-app/MetaServices/MetaServices.apk (AndroidManifest.xml package)`
@@ -338,7 +344,6 @@ The dump path behind each `ask` package. Paths are relative to the dump root.
 
 ### `profiles/infinix/infinix-smart-7.json`
 
-- `com.afmobi.boomplayer`: `product/operator/app/Boomplay/Boomplay.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/transsion_prebuilt/com.afmobi.boomplayer.txt`
 - `com.facebook.appmanager`: `product/app/MetaAppManager/MetaAppManager.apk (AndroidManifest.xml package)`
 - `com.facebook.katana`: `product/operator/app/FacebookStub/FacebookStub.apk (AndroidManifest.xml package)`
 - `com.facebook.services`: `product/priv-app/MetaServices/MetaServices.apk (AndroidManifest.xml package)`
@@ -367,12 +372,10 @@ The dump path behind each `ask` package. Paths are relative to the dump root.
 - `com.transsion.filemanagerx`: `system_ext/app/OSFileManager/OSFileManager.apk (AndroidManifest.xml package)`
 - `com.transsion.letswitch`: `system_ext/app/LetsSwitch/LetsSwitch.apk (AndroidManifest.xml package)`
 - `com.transsion.notebook`: `system_ext/app/TranssionNote/TranssionNote.apk (AndroidManifest.xml package)`
-- `com.transsion.plat.appupdate`: `system_ext/priv-app/AppUpdate/AppUpdate.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/com.transsion.plat.appupdate.xml`
 - `com.transsion.soundrecorder`: `system_ext/app/TranssionSoundRecorder/TranssionSoundRecorder.apk (AndroidManifest.xml package)`
 
 ### `profiles/infinix/infinix-hot-20.json`
 
-- `com.afmobi.boomplayer`: `product/operator/app/Boomplay/Boomplay.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/transsion_prebuilt/com.afmobi.boomplayer.txt`
 - `com.facebook.appmanager`: `product/app/MetaAppManager/MetaAppManager.apk (AndroidManifest.xml package)`
 - `com.facebook.katana`: `product/operator/app/FacebookStub/FacebookStub.apk (AndroidManifest.xml package)`
 - `com.facebook.services`: `product/priv-app/MetaServices/MetaServices.apk (AndroidManifest.xml package)`
@@ -399,12 +402,10 @@ The dump path behind each `ask` package. Paths are relative to the dump root.
 - `com.transsion.calculator`: `system_ext/app/TranssionCalculator/TranssionCalculator.apk (AndroidManifest.xml package)`
 - `com.transsion.compass`: `product/operator/app/TranCompassApk/TranCompassApk.apk (AndroidManifest.xml package)`
 - `com.transsion.notebook`: `system_ext/app/TranssionNote/TranssionNote.apk (AndroidManifest.xml package)`
-- `com.transsion.plat.appupdate`: `system_ext/priv-app/AppUpdate/AppUpdate.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/com.transsion.plat.appupdate.xml`
 - `com.transsion.soundrecorder`: `system_ext/app/TranssionSoundRecorder/TranssionSoundRecorder.apk (AndroidManifest.xml package)`
 
 ### `profiles/infinix/infinix-hot-20s.json`
 
-- `com.afmobi.boomplayer`: `product/operator/app/Boomplay/Boomplay.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/transsion_prebuilt/com.afmobi.boomplayer.txt`
 - `com.facebook.appmanager`: `product/app/MetaAppManager/MetaAppManager.apk (AndroidManifest.xml package)`
 - `com.facebook.katana`: `product/operator/app/FacebookStub/FacebookStub.apk (AndroidManifest.xml package)`
 - `com.facebook.services`: `product/priv-app/MetaServices/MetaServices.apk (AndroidManifest.xml package)`
@@ -447,7 +448,6 @@ The dump path behind each `ask` package. Paths are relative to the dump root.
 
 - `com.motorola.help`: `system/system/priv-app/MotoHelp/MotoHelp.apk` (APK listed; matched to the package by file name, manifest not read), with `system/system/etc/permissions/com.motorola.help.xml`
 - `com.motorola.demo`: `system/system/system_ext/priv-app/DemoMode/DemoMode.apk` (APK listed; matched to the package by file name, manifest not read), with `system/system/system_ext/etc/permissions/privapp-permissions-com.motorola.demo.xml`
-- `com.motorola.livewallpaper`: `system/system/system_ext/priv-app/MotoLiveWallpaper3/MotoLiveWallpaper3.apk` (APK listed; matched to the package by file name, manifest not read), with `system/system/system_ext/etc/sysconfig/hiddenapi-whitelist-com.motorola.livewallpaper.xml`
 - `com.motorola.motocare`: `system/system/system_ext/priv-app/MotoCare/MotoCare.apk` (APK listed; matched to the package by file name, manifest not read), with `system/system/system_ext/etc/permissions/privapp-permissions-com.motorola.motocare.xml`
 
 ### `profiles/motorola/motorola-moto-g34-5g.json`
@@ -464,7 +464,6 @@ The dump path behind each `ask` package. Paths are relative to the dump root.
 - `com.motorola.demo`: `system_ext/priv-app/DemoMode/DemoMode.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/privapp-permissions-com.motorola.demo.xml`
 - `com.motorola.freeform`: `system_ext/priv-app/MotoFreeForm/MotoFreeForm.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/com.motorola.freeform.xml`
 - `com.motorola.gamemode`: `product/priv-app/GameMode/GameMode.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/default-permissions/default-permissions-com.motorola.gamemode.xml`
-- `com.motorola.livewallpaper`: `system_ext/priv-app/MotoLiveWallpaper3/MotoLiveWallpaper3.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/enable-disable-packages/enable-disable-com.motorola.livewallpaper.xml`
 - `com.motorola.mobiledesktop`: `product/priv-app/MotoDesktop/MotoDesktop.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/default-permissions/default-permissions-com.motorola.mobiledesktop.xml`
 - `com.motorola.mobiledesktop.core`: `system_ext/priv-app/MotoDesktopCore/MotoDesktopCore.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/default-permissions/default-permissions-com.motorola.mobiledesktop.core.xml`
 - `com.motorola.motcameradesktop`: `system_ext/priv-app/MotCameraDesktop/MotCameraDesktop.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/permissions/feature-com.motorola.motcameradesktop.xml`
@@ -486,7 +485,6 @@ The dump path behind each `ask` package. Paths are relative to the dump root.
 - `com.motorola.demo`: `system_ext/priv-app/DemoMode/DemoMode.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/privapp-permissions-com.motorola.demo.xml`
 - `com.motorola.freeform`: `system_ext/priv-app/MotoFreeForm/MotoFreeForm.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/com.motorola.freeform.xml`
 - `com.motorola.gamemode`: `product/priv-app/GameMode/GameMode.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/default-permissions/default-permissions-com.motorola.gamemode.xml`
-- `com.motorola.livewallpaper`: `system_ext/priv-app/MotoLiveWallpaper3/MotoLiveWallpaper3.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/enable-disable-packages/enable-disable-com.motorola.livewallpaper.xml`
 - `com.motorola.mobiledesktop.core`: `system_ext/priv-app/MotoDesktopCore/MotoDesktopCore.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/default-permissions/default-permissions-com.motorola.mobiledesktop.core.xml`
 - `com.motorola.motcameradesktop`: `system_ext/priv-app/MotCameraDesktop/MotCameraDesktop.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/privapp-permissions-com.motorola.motcameradesktop.xml`
 - `com.motorola.motocare`: `system_ext/priv-app/MotoCare/MotoCare.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/privapp-permissions-com.motorola.motocare.xml`
@@ -497,5 +495,4 @@ The dump path behind each `ask` package. Paths are relative to the dump root.
 - `com.glance.lockscreenM`: `system/system/priv-app/GlanceMotorola/GlanceMotorola.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/permissions/feature-com.glance.lockscreenM.xml`
 - `com.motorola.demo`: `system_ext/priv-app/DemoMode/DemoMode.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/privapp-permissions-com.motorola.demo.xml`
 - `com.motorola.gamemode`: `product/priv-app/GameMode/GameMode.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/default-permissions/default-permissions-com.motorola.gamemode.xml`
-- `com.motorola.livewallpaper`: `system_ext/priv-app/MotoLiveWallpaper3/MotoLiveWallpaper3.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/afw-com.motorola.livewallpaper.xml`
 - `com.motorola.motocare`: `system_ext/priv-app/MotoCare/MotoCare.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/privapp-permissions-com.motorola.motocare.xml`

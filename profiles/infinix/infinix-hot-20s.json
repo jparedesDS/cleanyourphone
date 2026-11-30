@@ -33,11 +33,6 @@
   "disable": [],
   "ask": [
     {
-      "package": "com.afmobi.boomplayer",
-      "why": "A music streaming app.",
-      "breaks": "Only Boomplay and its downloads."
-    },
-    {
       "package": "com.facebook.appmanager",
       "why": "Installs and updates Facebook apps in the background.",
       "breaks": "Nothing you use. Facebook apps still update from the Play Store."
