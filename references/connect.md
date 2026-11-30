@@ -54,7 +54,7 @@ words. With `--json` each line is one event `{"event", "message", "next", ...}`.
 | `mdns_unavailable` | The computer cannot find the phone on Wi-Fi. | Same Wi-Fi, VPN off, no guest network; Windows Firewall can block mDNS. Else `--usb`. |
 | `pair_failed` | Pairing did not work. | Keep the phone on the Pair device screen, same Wi-Fi, run `connect --qr` again. |
 | `connect_failed` | Paired, but the connection did not open. | Turn Wireless debugging off and on, run `connect --qr` again. |
-| `timeout` | Nobody scanned in time (90 s default). | Run the same command again; every run makes a new QR. Offer USB after two tries. |
+| `timeout` | Nobody scanned in time (90 s default). After `connect --usb` the event carries `"method": "usb"` and its `next` asks to check the cable, the lock screen and USB debugging. | QR: run the same command again; every run makes a new QR. Offer USB after two tries. USB: relay the `next` step, then run `connect --usb` again. |
 | `usb_waiting` | Waiting for a phone on the cable. | Make sure the cable is plugged in and the phone unlocked. |
 | `usb_unauthorized` | The phone is asking to allow this computer. | "Look at the phone, tick **Always allow from this computer**, tap **Allow**." |
 | `usb_offline` | Connected but not answering. | Unplug, replug, unlock. Then another cable or port. |

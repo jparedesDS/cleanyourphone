@@ -567,6 +567,23 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(self.codes(events), ["usb_waiting", "usb_debugging_off", "timeout"])
         listing.assert_called_once_with("Windows")
 
+    def test_usb_timeout_does_not_suggest_a_cable(self):
+        code, events, _, _ = self.run_flow("usb", {"version": VERSION_OK, "devices -l": HEADER},
+                                           listing=mock.Mock(return_value=WPD_SAMPLE), timeout=20)
+        self.assertEqual(code, 2)
+        last = events[-1]
+        self.assertEqual(last["event"], "timeout")
+        self.assertEqual(last["method"], "usb")
+        self.assertEqual(last["next"], connect_text.USB_TIMEOUT_NEXT)
+        self.assertNotIn("USB cable", last["next"])
+
+    def test_qr_timeout_still_offers_the_cable(self):
+        code, events, _, _ = self.run_flow("qr", {"version": VERSION_OK, "devices -l": HEADER,
+                                                  "mdns check": "mdns daemon version", "mdns services": ""},
+                                           timeout=20)
+        self.assertEqual(events[-1]["event"], "timeout")
+        self.assertIn("USB cable", events[-1]["next"])
+
     def test_usb_diagnosis_per_os(self):
         for system, text, expected in (
             ("Darwin", "Pixel:\n  Vendor ID: 0x18d1  (Google Inc.)\n", "usb_debugging_off"),

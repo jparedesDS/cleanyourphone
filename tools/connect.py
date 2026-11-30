@@ -219,8 +219,11 @@ class Reporter:
         stream.write(text + end)
         stream.flush()
 
-    def emit(self, code: str, *, human_lines: Tuple[str, ...] = (), **fields: Any) -> None:
-        message, next_step = connect_text.MESSAGES[code]
+    def emit(
+        self, code: str, *, human_lines: Tuple[str, ...] = (), next_step: Optional[str] = None, **fields: Any
+    ) -> None:
+        message, default_next = connect_text.MESSAGES[code]
+        next_step = default_next if next_step is None else next_step
         if self.json_mode:
             self._line(json.dumps({"event": code, "message": message, "next": next_step, **fields}))
             return
@@ -602,7 +605,7 @@ def _connect_usb(run: _Run) -> int:
             restarted = True
             _restart_server(run)
         run.sleep(POLL_SECONDS)
-    return run.fail("timeout")
+    return run.fail("timeout", method="usb", next_step=connect_text.USB_TIMEOUT_NEXT)
 
 
 def _connect(run: _Run, method: str) -> int:
