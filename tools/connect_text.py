@@ -82,6 +82,12 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "interrupted": ("Stopped. Nothing was changed on the phone.", ""),
 }
 
+# `timeout` after `connect --usb`: the person already has the cable in, so do not suggest one.
+USB_TIMEOUT_NEXT = (
+    "Run connect again. Check that the cable is plugged in, the phone is unlocked and "
+    "USB debugging is on."
+)
+
 PAGE_TEXT: dict[str, dict[str, str]] = {
     "en": {
         "title": "Connect your phone",

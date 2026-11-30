@@ -61,7 +61,45 @@ class FakeDevice:
         })
         self.ime = ime
         self.unknown = []
+        self.started = []
         self.dangerous = []
+        # Output of `dumpsys package` (notification grants); None makes the command fail.
+        self.dumpsys_package = ""
+        # POST_NOTIFICATIONS per package (Android 13+). When a dict, `dumpsys package` is rendered
+        # from it and `pm revoke`/`pm grant` change it; a package absent never requested it.
+        self.notifications = None
+        self.grant_ignored = set()  # `pm grant`/`pm revoke` "succeeds" but changes nothing
+        # Apps that handle android.intent.action.SET_ALARM; None makes the query fail.
+        self.alarms = ["com.google.android.deskclock"]
+
+    def render_dumpsys_package(self, only=None):
+        lines = ["Packages:"]
+        for package in sorted(self.installed):
+            if only is not None and package != only:
+                continue
+            lines.append(f"  Package [{package}] (1a2b3c):")
+            lines.append("    User 0: installed=true")
+            lines.append("      runtime permissions:")
+            if package in self.notifications:
+                state = "true" if self.notifications[package] else "false"
+                lines.append(f"        android.permission.POST_NOTIFICATIONS: granted={state}, flags=[ USER_SET ]")
+        return "\n".join(lines) + "\n"
+
+    def permission(self, verb, parts):
+        package = parts[2] if len(parts) > 2 else ""
+        permission = parts[3] if len(parts) > 3 else ""
+        failed = f"Exception occurred while executing '{verb}':\n"
+        if package not in self.installed:
+            return self.result(255, err=failed + f"java.lang.IllegalArgumentException: Unknown package: {package}\n")
+        if permission != "android.permission.POST_NOTIFICATIONS":
+            self.unknown.append(" ".join(parts))
+            return self.result(255, err=failed + f"java.lang.IllegalArgumentException: Unknown permission: {permission}\n")
+        if self.notifications is None or package not in self.notifications:
+            return self.result(255, err=failed + f"java.lang.SecurityException: Package {package} has not requested "
+                               f"permission {permission}\n")
+        if package not in self.grant_ignored:
+            self.notifications[package] = verb == "grant"
+        return self.result(out="")
 
     @property
     def installed(self):
@@ -114,10 +152,25 @@ class FakeDevice:
             else:
                 out = "Device Owner: none\nProfile Owner: none\n"
             return self.result(out=out)
+        if command == "dumpsys package":
+            if self.notifications is not None:
+                return self.result(out=self.render_dumpsys_package())
+            if self.dumpsys_package is None:
+                return self.result(1, err="Can't find service: package\n")
+            return self.result(out=self.dumpsys_package)
+        if parts[:2] == ["dumpsys", "package"] and len(parts) == 3:
+            if self.notifications is not None:
+                return self.result(out=self.render_dumpsys_package(only=parts[2]))
+            if self.dumpsys_package is None:
+                return self.result(1, err="Can't find service: package\n")
+            return self.result(out=self.dumpsys_package)
         if command == "pm list users":
             return self.result(out="Users:\n\tUserInfo{0:Owner:c13} running\n")
         if command == "dumpsys activity activities":
             return self.result(out="mFocusedApp=ActivityRecord{1 com.google.android.apps.nexuslauncher/.NexusLauncherActivity}\n")
+        if command.startswith("am start "):
+            self.started.append(command)
+            return self.result(out="Starting: Intent { }\n")
         if command.startswith("pm list packages"):
             return self.packages(parts[3:])
         if command.startswith("pm disable-user --user 0 "):
@@ -127,6 +180,8 @@ class FakeDevice:
             self.enabled.discard(package)
             self.disabled.add(package)
             return self.result(out=f"Package {package} new state: disabled-user\n")
+        if parts[:2] in (["pm", "revoke"], ["pm", "grant"]):
+            return self.permission(parts[1], parts)
         if command.startswith("pm enable "):
             package = parts[-1]
             if package not in self.installed:
@@ -154,6 +209,19 @@ class FakeDevice:
             value = " ".join(parts[-1:])
             self.settings[key] = value
             return self.result(out="")
+        if command.startswith("cmd package resolve-activity") and "SET_ALARM" in command:
+            if len(self.alarms or []) == 1:
+                return self.result(out=f"priority=0 preferredOrder=0\n{self.alarms[0]}/.HandleApiCalls\n")
+            return self.result(out="No activity found\n")
+        if command.startswith("cmd package query-activities") and "SET_ALARM" in command:
+            if self.alarms is None:
+                return self.result(255, err="Exception occurred while executing 'query-activities':\n"
+                                   "java.lang.SecurityException: not allowed\n")
+            out = f"{len(self.alarms)} activities found:\n"
+            for index, package in enumerate(self.alarms):
+                out += (f"  Activity #{index}:\n    ActivityInfo:\n      name={package}.HandleApiCalls\n"
+                        f"      packageName={package}\n")
+            return self.result(out=out)
         if command.startswith("cmd package resolve-activity"):
             package = self.roles.get("HOME", ["com.google.android.apps.nexuslauncher"])[0]
             return self.result(out=f"priority=0\n{package}/.Main\n")
@@ -302,6 +370,59 @@ class SimulationTests(unittest.TestCase):
             self.assertEqual(code, 0, out)
             self.assertEqual(device.disabled, set())
             self.assertEqual(device.unknown, [])
+
+    def _dns_puts(self, device):
+        return [c for c in self.calls if "settings put" in c]
+
+    def _dry_run_restore(self, device):
+        self.calls = []
+        real = device.shell
+
+        def spy(command):
+            self.calls.append(command)
+            return real(command)
+
+        with mock.patch.object(device, "shell", spy):
+            return run_cli(device, "restore", "--dry-run")
+
+    def test_restore_dry_run_empty_journal_never_changes_dns(self):
+        device = device_for(profiles.load_profile("google-pixel-8"))
+        with simulated(device):
+            adb.save_changes(device.serial, {"dns": {"before": {"mode": "hostname", "specifier": "dns.example.com"}}})
+            before = dict(device.settings)
+            code, out, err = self._dry_run_restore(device)
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual(self._dns_puts(device), [])
+            self.assertEqual(device.settings, before)
+            self.assertIn("WOULD RESTORE DNS mode=hostname specifier=dns.example.com", out)
+            self.assertIn("dns", adb.load_changes(device.serial))  # record untouched
+
+    def test_restore_dry_run_empty_journal_without_dns_record_prints_nothing_about_dns(self):
+        device = device_for(profiles.load_profile("google-pixel-8"))
+        with simulated(device):
+            code, out, err = self._dry_run_restore(device)
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual(self._dns_puts(device), [])
+            self.assertNotIn("DNS", out)
+
+    def test_restore_dry_run_with_packages_never_changes_dns(self):
+        device = device_for(
+            profiles.load_profile("google-pixel-8"),
+            build="BP2A.250705.008",
+            fingerprint="google/shiba/shiba:16/BP2A.250705.008/1234567:user/release-keys",
+        )
+        with simulated(device):
+            code, out, err = run_cli(device, "apply", "--profile", "google-pixel-8", "--yes")
+            self.assertEqual(code, 0, out)
+            adb.save_changes(device.serial, {"dns": {"before": {"mode": "off", "specifier": ""}}})
+            disabled = set(device.disabled)
+            self.assertTrue(disabled)
+            code, out, err = self._dry_run_restore(device)
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual(self._dns_puts(device), [])
+            self.assertEqual(device.disabled, disabled)
+            self.assertIn("WOULD RESTORE DNS mode=off", out)
+            self.assertIn("WOULD ENABLE", out)
 
     def test_restore_from_backup_when_journal_is_lost(self):
         profile = profiles.load_profile("google-pixel-8")

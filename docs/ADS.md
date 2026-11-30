@@ -1,5 +1,8 @@
 # Ads and Private DNS
 
+To turn off the ad and spam apps themselves, see `cleanyourphone ads` in [CLI.md](CLI.md#ads-and-spam).
+This page is about Private DNS.
+
 CleanYourPhone can point Android's Private DNS at a resolver that blocks many ad and tracker domains.
 It is not a full ad blocker: it works at DNS level and has no access to traffic inside an app.
 

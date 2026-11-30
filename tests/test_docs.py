@@ -39,6 +39,43 @@ class DocsTest(unittest.TestCase):
         self.assertIn("## 0.4.0", text)
         self.assertIn("Android 8", text)
 
+    def test_changelog_and_version_are_050(self):
+        import sys
+        sys.path.insert(0, str(ROOT / "tools"))
+        import phone
+
+        self.assertEqual(phone.VERSION, "0.5.0")
+        text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("## 0.5.0 - Unreleased", text)
+        section = text.split("## 0.5.0", 1)[1].split("\n## ", 1)[0]
+        for needle in ("ads", "silence", "bisect", "recheck", "reapply", "export", "import"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, section)
+
+    def test_wave_a_commands_are_documented(self):
+        cli = (ROOT / "docs" / "CLI.md").read_text(encoding="utf-8")
+        for needle in ("`ads", "`ads open", "--notifications", "`silence", "`unsilence", "bisect start",
+                       "bisect fixed", "bisect still-broken", "bisect status", "bisect abort",
+                       "`recheck", "`reapply", "`export", "`import", "reboot --wait"):
+            with self.subTest(document="docs/CLI.md", needle=needle):
+                self.assertIn(needle, cli)
+        safety = (ROOT / "docs" / "SAFETY.md").read_text(encoding="utf-8")
+        for needle in ("POST_NOTIFICATIONS", "pm grant", "alarm", "Android 13"):
+            with self.subTest(document="docs/SAFETY.md", needle=needle):
+                self.assertIn(needle, safety)
+        for name in ("CLAUDE.md", "AGENTS.md"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            for needle in ("tools/catalog.py", "tools/brand_text.py", "tools/silence.py",
+                           "tools/bisect_search.py", "tools/upkeep.py", "`catalog/`", "ads.md",
+                           "tools/reboot.py", "`reboot`"):
+                with self.subTest(document=name, needle=needle):
+                    self.assertIn(needle, text)
+
+    def test_ads_doc_points_to_the_ads_command(self):
+        head = (ROOT / "docs" / "ADS.md").read_text(encoding="utf-8").split(chr(10) + "## ", 1)[0]
+        self.assertIn("cleanyourphone ads", head)
+        self.assertIn("CLI.md", head)
+
     def test_serial_is_documented_as_a_global_option(self):
         for name in ("docs/CONNECT.md", "docs/TROUBLESHOOTING.md"):
             text = (ROOT / name).read_text(encoding="utf-8")

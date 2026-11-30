@@ -165,12 +165,79 @@ class SkillTest(unittest.TestCase):
             "manual-adb.md": ("pm list packages -f", "dumpsys device_policy", "animator_duration_scale",
                               "pm disable-user --user 0"),
             "feedback.md": ("scripts/feedback.py --yes", "explicit permission", "cleanyourphone.org/#feedback"),
+            "ads.md": ("ads --json", "ads open", "--notifications", "silence_supported", "Google Play",
+                       "Nothing is recorded"),
         }
         for name, needles in expected.items():
             text = (REFERENCES / name).read_text(encoding="utf-8")
             for needle in needles:
                 with self.subTest(file=name, needle=needle):
                     self.assertIn(needle, text)
+
+    def test_wave_a_guidance(self):
+        """Only ads and spam first; silence, the 10-package reboot, bisect, recheck and export."""
+        text = skill_text()
+        steps = dict(step_sections(text))
+        flat = {number: " ".join(body.split()) for number, body in steps.items()}
+        for needle in ("ads --json", "references/ads.md", "cleanyourphone silence", "bisect",
+                       "recheck", "reapply", "export"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, text)
+        self.assertIn("HINT:", flat[3])
+        offer = ("If you're not sure what to remove, we can remove only the ads and spam. You'll see the "
+                 "list and untick anything you use.")
+        self.assertIn(offer, flat[5])
+        self.assertIn("ads --json", flat[5])
+        self.assertLess(flat[5].index(offer), flat[5].index("What bothers you most"))
+        for needle in ("cleanyourphone silence", "Android 13", "ads open <package> --notifications",
+                       "More than 10", "reboot"):
+            with self.subTest(step=6, needle=needle):
+                self.assertIn(needle, flat[6])
+        for needle in ("bisect start", "recheck", "reapply", "export", "backup"):
+            with self.subTest(step=7, needle=needle):
+                self.assertIn(needle, flat[7])
+
+    def test_fix_round_guidance(self):
+        """Restarts through `reboot --wait`, unsure rows unticked, manual steps undone by hand."""
+        text = skill_text()
+        steps = dict(step_sections(text))
+        flat = {number: " ".join(body.split()) for number, body in steps.items()}
+        self.assertIn("unknown means keep", flat[5])
+        self.assertIn("you do this on the phone", flat[5])
+        self.assertIn("cleanyourphone reboot --wait", flat[6])
+        self.assertIn("cleanyourphone reboot --wait", flat[7])
+        for raw in ("adb reboot", "wait-for-device", "sys.boot_completed", "adb shell sync"):
+            with self.subTest(raw=raw):
+                self.assertNotIn(raw, flat[7])
+        for needle in ("wifi_dropped", "cleanyourphone connect --qr", "scan the code again", "undo by hand",
+                       "adb kill-server", "Revocar autorizaciones de depuración USB", "NFC payment",
+                       "Wi-Fi calling", "smartwatch", "always call"):
+            with self.subTest(step=7, needle=needle):
+                self.assertIn(needle, flat[7])
+        self.assertIn("USB debugging (Security settings)", flat[2])
+        self.assertRegex(flat[3], r"HINT:.*wait for \"done\"")
+        self.assertIn("waits 15 s so the phone saves the changes", flat[7])
+        self.assertIn("Exit 1: see `references/recovery.md`", flat[7])
+        ads_lines = (REFERENCES / "ads.md").read_text(encoding="utf-8").splitlines()
+        self.assertFalse([line for line in ads_lines if len(line) > 140 and not line.startswith(">")])
+        stops = " ".join(text.split("## Stop conditions", 1)[1].split(chr(10) + "## ", 1)[0].split())
+        self.assertIn("Unknown is not permission".lower(), stops.lower())
+        self.assertIn("Ajustes", stops)
+        self.assertIn("Never remove users with adb", stops)
+        rule7 = " ".join(text.split("7. **Reboot", 1)[1].split("8. **", 1)[0].split())
+        self.assertIn("more than 10", rule7)
+        self.assertIn("docs/BATTERY.md", text)
+        ads = " ".join((REFERENCES / "ads.md").read_text(encoding="utf-8").split())
+        self.assertIn("If they are unsure about a row, untick it: unknown means keep.", ads)
+        self.assertIn("Deja de funcionar:", ads)
+        self.assertIn("lo haces tú en el teléfono", ads)
+
+    def test_recovery_has_the_bisect_flow(self):
+        text = (REFERENCES / "recovery.md").read_text(encoding="utf-8")
+        for needle in ("bisect start", "bisect fixed", "bisect still-broken", "bisect status",
+                       "bisect abort", "pending", "¿Sigue fallando?", "up to", "cleanyourphone restore"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, text)
 
 
 if __name__ == "__main__":

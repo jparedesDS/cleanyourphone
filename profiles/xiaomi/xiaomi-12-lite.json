@@ -194,11 +194,6 @@
       "breaks": "Mi Music player"
     },
     {
-      "package": "com.xiaomi.finddevice",
-      "why": "Find Device",
-      "breaks": "Remote locate/lock"
-    },
-    {
       "package": "com.xiaomi.misettings",
       "why": "Mi Settings",
       "breaks": "Some Mi settings screens"
@@ -357,6 +352,11 @@
     {
       "package": "org.codeaurora.ims",
       "why": "IMS: VoLTE and Wi-Fi calling"
+    },
+    {
+      "package": "com.xiaomi.finddevice",
+      "why": "Find Device: locate/lock the phone; removing it can stop the phone from booting while signed in to a Mi account",
+      "breaks": "Remote locate/lock"
     }
   ],
   "notes": "Documented from the taoyao firmware dump (Android 13), not tested on a physical phone. Xiaomi package lists and preloads vary by region and carrier. No auto-apply; ask before every package."

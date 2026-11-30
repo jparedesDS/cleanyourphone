@@ -25,6 +25,31 @@ with `cmd package install-existing`), but it can break OTA updates, factory rese
 OEM's restore flow. `pm hide`, `pm block` and `pm clear` have their own side effects. None of them
 are used here.
 
+## Silencing notifications
+
+Some ad sources are apps the person still uses (a store, a theme app). For those the skill offers to
+turn off notifications instead of the app. On Android 13 or newer (SDK 33+) `cleanyourphone silence`
+runs:
+
+```bash
+adb shell pm revoke <package> android.permission.POST_NOTIFICATIONS
+```
+
+The undo is `pm grant <package> android.permission.POST_NOTIFICATIONS` (`cleanyourphone unsilence`,
+and `restore` does it for every silenced app). Silence has the same guards as disable: a backup for
+the current build, the protected list, the role holders, at most five per batch, a read-back of the
+permission and the undo journal.
+
+**The alarm rule.** Never silence the clock or any app that can show alarms (every handler of
+`android.intent.action.SET_ALARM`, the default one and the known clock apps): without its
+notification permission the alarm screen can stay hidden. The dialer, SMS app, launcher and keyboard
+are never silenced either. The CLI refuses them, and `ads` does not offer them.
+
+On Android 8 to 12 there is no notification permission to revoke. The CLI refuses with
+`silence_unsupported`, and the skill opens the app's notification screen
+(`cleanyourphone ads open <package> --notifications`) so the person switches it off; that is not
+recorded and `restore` cannot undo it.
+
 ## The protected list
 
 `tools/protected.py` is the hard denylist. The CLI refuses these packages before it runs anything.
@@ -56,6 +81,12 @@ controller, apps cannot ask for permissions; without the installer, nothing inst
 Framework), `com.android.vending*` (Play Store), `com.google.android.webview*` / `com.android.webview*`. Disabling
 GMS breaks push notifications, banking apps, WhatsApp backups, Find My Device, location and Play
 Integrity. Disabling WebView breaks in-app browsers and many login screens.
+
+### Packages that bricked phones in other tools
+
+Other debloat tools have caused bootloops with these, so they are protected here: `com.xiaomi.finddevice`, `com.miui.core`, `com.android.location.fused`, `com.google.android.verifier`, `com.samsung.android.settingshelper`, `com.samsung.android.ese`, `com.oplus.exsystemservice`, `com.zte.linkspeedup`, the `com.samsung.android.timezone*`, `com.android.uwb*` and `com.android.overlay.*` families, and any package ending in `.resources` (resource and overlay APKs).
+
+System updaters are protected too: `com.android.updater` (Xiaomi), `com.wssyncmldm` (Samsung), `com.motorola.ccc.ota` and `com.oplus.cota` (Oppo/OnePlus/Realme). A phone that cannot update is less safe than one with a few extra apps.
 
 ### Hardware and identity
 

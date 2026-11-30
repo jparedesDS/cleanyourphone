@@ -318,6 +318,21 @@ class UnidentifiedPhoneTests(unittest.TestCase):
             self.assertIn("Profiles ....", out)
             self.assertIn("Auto-apply ..", out)
 
+    def test_report_degrades_like_doctor(self):
+        device = self.phone()
+        with sim.simulated(device):
+            code, out, err = sim.run_cli(device, "report")
+            self.assertEqual(code, 0, out + err)
+            self.assertIn("cannot identify this phone", out)
+            self.assertIn("Report written to", out)
+            report = Path(out.split("Report written to ", 1)[1].strip().splitlines()[0])
+            text = report.read_text(encoding="utf-8")
+            self.assertIn("unknown", text)
+            self.assertNotIn(WIFI_IP, text)
+            code, out, err = sim.run_cli(device, "--json", "report")
+            self.assertEqual(code, 0, out + err)
+            self.assertIs(json.loads(out[out.index("{"):])["identified"], False)
+
     def test_verify_warns_instead_of_aborting(self):
         device = self.phone()
         with sim.simulated(device):

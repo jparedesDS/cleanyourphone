@@ -155,18 +155,13 @@
     },
     {
       "package": "com.xiaomi.ugd",
-      "why": "Xiaomi user growth/ads",
-      "breaks": "Promotions and recommendations"
+      "why": "Updatable GPU driver service (Xiaomi)",
+      "breaks": "Graphics driver updates from Xiaomi"
     },
     {
       "package": "com.xiaomi.uatalive",
       "why": "Xiaomi usage/telemetry",
       "breaks": "Usage analytics"
-    },
-    {
-      "package": "com.xiaomi.finddevice",
-      "why": "Find Device",
-      "breaks": "Remote locate/lock"
     },
     {
       "package": "com.xiaomi.hypercamera",
@@ -196,11 +191,6 @@
     {
       "package": "com.miui.rom",
       "why": "Mi system update",
-      "breaks": "System update UI"
-    },
-    {
-      "package": "com.android.updater",
-      "why": "AOSP updater",
       "breaks": "System update UI"
     },
     {
@@ -434,6 +424,16 @@
     {
       "package": "com.xiaomi.dialer",
       "why": "Xiaomi dialer"
+    },
+    {
+      "package": "com.xiaomi.finddevice",
+      "why": "Find Device: locate/lock the phone; removing it can stop the phone from booting while signed in to a Mi account",
+      "breaks": "Remote locate/lock"
+    },
+    {
+      "package": "com.android.updater",
+      "why": "System updater: installs system and security updates; without it the phone stops getting them",
+      "breaks": "System update UI"
     }
   ],
   "notes": "Documented from the songyuan firmware dump (Android 16), not tested on a physical phone. HyperOS package lists and preloads vary by region and carrier. No auto-apply; ask before every package. Only system/OEM packages are listed; user apps are excluded."

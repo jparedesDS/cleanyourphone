@@ -1254,5 +1254,52 @@ class ChangeTests(unittest.TestCase):
                     phone.guard_writable("SERIAL")
 
 
+class Utf8OutputTests(unittest.TestCase):
+    """A piped stdout on Windows defaults to the ANSI code page; the CLI must still write UTF-8."""
+
+    def env(self):
+        import os
+        env = {k: v for k, v in os.environ.items() if k not in ("PYTHONIOENCODING", "PYTHONUTF8")}
+        env["PYTHONUTF8"] = "0"
+        return env
+
+    def run_tools(self, code):
+        return subprocess.run(
+            [sys.executable, "-c", code], cwd=str(ROOT), env=self.env(), capture_output=True, timeout=60
+        )
+
+    def test_help_is_utf8(self):
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "phone.py"), "ads", "--help"],
+            cwd=str(ROOT), env=self.env(), capture_output=True, timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("usage:", result.stdout.decode("utf-8", errors="strict"))
+
+    def test_non_ascii_json_and_errors_are_utf8(self):
+        code = (
+            "import sys; sys.path.insert(0, 'tools')\n"
+            "import extra, phone, ui\n"
+            "def fake(args):\n"
+            "    ui.print_json({'what': 'Qué deja de funcionar: el móvil ✓'})\n"
+            "    print('Acción ✓', file=sys.stderr)\n"
+            "    return 0\n"
+            "extra.cmd_protected = fake\n"
+            "sys.exit(phone.main(['protected']))\n"
+        )
+        result = self.run_tools(code)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout.decode("utf-8", errors="strict"))
+        self.assertEqual(data["what"], "Qué deja de funcionar: el móvil ✓")
+        self.assertIn("Acción ✓", result.stderr.decode("utf-8", errors="strict"))
+
+    def test_streams_without_reconfigure_are_left_alone(self):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            phone.utf8_streams()  # StringIO has no reconfigure: no error
+            print("móvil")
+        self.assertEqual(out.getvalue(), "móvil\n")
+
+
 if __name__ == "__main__":
     unittest.main()

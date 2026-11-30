@@ -98,6 +98,38 @@ EXACT: dict[str, str] = {
     "com.coloros.phonemanager": "ColorOS phone manager",
     "com.coloros.telephony": "ColorOS telephony",
     "com.oplus.telephony": "Oppo/OnePlus telephony",
+
+    # Packages that bricked phones in other debloat tools, or OTA updaters.
+    # Sources: "UAD-ng #N" is an issue at
+    # https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/issues/N;
+    # "profiles/..." is a firmware dump in this repo.
+    # com.xiaomi.finddevice source: https://forum.xda-developers.com/t/how-can-i-deactiavte-or-disable-com-xiaomi-finddevice.4355127/
+    "com.xiaomi.finddevice": "Xiaomi Find Device: removing it while signed in to a Mi account can bootloop",
+    # source: UAD-ng #1322
+    "com.miui.core": "MIUI/HyperOS core: removing it causes errors",
+    # source: UAD-ng #1107
+    "com.android.location.fused": "Fused location provider",
+    # source: UAD-ng #1441
+    "com.google.android.verifier": "Google package verifier",
+    # source: profiles/ firmware dump
+    # source: UAD-ng #1469
+    "com.samsung.android.settingshelper": "Samsung settings helper: removing it can stop the phone from starting",
+    # source: profiles/ firmware dump
+    # source: UAD-ng #1449
+    "com.samsung.android.ese": "Samsung embedded secure element: removing it can stop the phone from starting",
+    # source: UAD-ng #1104
+    "com.oplus.exsystemservice": "Oppo/Realme system service: removing it can stop the phone from starting",
+    # source: UAD-ng #1101
+    "com.zte.linkspeedup": "ZTE link speed-up: removing it can break things",
+    # OTA / firmware updaters: a phone that cannot update is less safe (profiles/ dumps)
+    # source: profiles/ firmware dump
+    "com.android.updater": "Xiaomi/HyperOS system updater",
+    # source: profiles/ firmware dump
+    "com.wssyncmldm": "Samsung firmware update client",
+    # source: profiles/ firmware dump
+    "com.motorola.ccc.ota": "Motorola system update client",
+    # source: profiles/ firmware dump
+    "com.oplus.cota": "Oppo/OnePlus/Realme OTA update client",
 }
 
 # Prefixes cover families that change suffix with the Android or OEM version.
@@ -144,6 +176,18 @@ PREFIXES: dict[str, str] = {
     "com.huawei.systemmanager.": "Huawei system manager",
     "com.coloros.securitypermission.": "ColorOS permission center",
     "com.oplus.battery.": "Oppo/OnePlus battery management",
+    # Bootloop families (UAD-ng #1358/#1302 timezone, #1353 uwb, #1150 overlay)
+    # source: UAD-ng #1358, #1302
+    "com.samsung.android.timezone": "Samsung time zone data: removing it can stop the phone from starting",
+    # source: UAD-ng #1353
+    "com.android.uwb": "UWB stack and its resources: removing it can stop the phone from starting",
+    # source: UAD-ng #1150
+    "com.android.overlay.": "System overlays: removing it can break the phone",
+}
+
+# Suffixes cover resource/overlay APKs whose prefix varies by vendor.
+SUFFIXES: dict[str, str] = {
+    ".resources": "Resource/overlay package: removing it can break boot or system UI",
 }
 
 
@@ -154,6 +198,9 @@ def reason(package: str) -> str | None:
     for prefix, why in PREFIXES.items():
         if package.startswith(prefix):
             return why
+    for suffix, why in SUFFIXES.items():
+        if package.endswith(suffix):
+            return why
     return None
 
 
@@ -163,4 +210,4 @@ def is_protected(package: str) -> bool:
 
 def patterns() -> list[tuple[str, str]]:
     """All patterns, for `phone.py protected` and the docs."""
-    return sorted(EXACT.items()) + sorted(PREFIXES.items())
+    return sorted(EXACT.items()) + sorted(PREFIXES.items()) + sorted(SUFFIXES.items())

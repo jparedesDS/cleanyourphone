@@ -23,9 +23,10 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, TextIO, Tuple
 
 try:  # imported as tools.connect
-    from . import adb, connect_text, qr
+    from . import adb, brand_text, connect_text, qr
 except ImportError:  # run from tools/
     import adb  # type: ignore
+    import brand_text  # type: ignore
     import connect_text  # type: ignore
     import qr  # type: ignore
 
@@ -218,8 +219,11 @@ class Reporter:
         stream.write(text + end)
         stream.flush()
 
-    def emit(self, code: str, *, human_lines: Tuple[str, ...] = (), **fields: Any) -> None:
-        message, next_step = connect_text.MESSAGES[code]
+    def emit(
+        self, code: str, *, human_lines: Tuple[str, ...] = (), next_step: Optional[str] = None, **fields: Any
+    ) -> None:
+        message, default_next = connect_text.MESSAGES[code]
+        next_step = default_next if next_step is None else next_step
         if self.json_mode:
             self._line(json.dumps({"event": code, "message": message, "next": next_step, **fields}))
             return
@@ -380,7 +384,9 @@ class _Run:
         return 2
 
     def done(self, row: Dict[str, str]) -> int:
-        self.reporter.emit("connected", **phone_label(row))
+        hints = _brand_hints(self, row)
+        lines = tuple(f"HINT: {hint['message']} Next: {hint['next']}" for hint in hints)
+        self.reporter.emit("connected", human_lines=lines, hints=hints, **phone_label(row))
         return 0
 
     def is_interactive(self) -> bool:
@@ -390,6 +396,19 @@ class _Run:
             return bool(self.stdin.isatty())
         except (AttributeError, ValueError):
             return False
+
+
+def _brand_hints(run: _Run, row: Dict[str, str]) -> List[Dict[str, str]]:
+    """Brand hints for the connected phone from one shell call; any failure means no hints."""
+    try:
+        result = adb.adb_run(["shell", brand_text.PROPS_COMMAND], serial=row.get("serial") or None,
+                             timeout=_step(run, 5))
+        if result.returncode != 0:
+            return []
+        fields, props = brand_text.parse_props(result.stdout or "")
+        return brand_text.brand_hints(fields, props)
+    except Exception:  # a failed read must never fail the connect
+        return []
 
 
 def _step(run: _Run, cap: int = STEP_TIMEOUT) -> int:
@@ -586,7 +605,7 @@ def _connect_usb(run: _Run) -> int:
             restarted = True
             _restart_server(run)
         run.sleep(POLL_SECONDS)
-    return run.fail("timeout")
+    return run.fail("timeout", method="usb", next_step=connect_text.USB_TIMEOUT_NEXT)
 
 
 def _connect(run: _Run, method: str) -> int:

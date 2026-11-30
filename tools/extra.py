@@ -11,13 +11,15 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 try:  # imported as tools.extra
-    from . import adb, bench, checks, profiles, protected, ui
+    from . import adb, bench, catalog, checks, profiles, protected, silence, ui
 except ImportError:  # run from tools/
     import adb  # type: ignore
     import bench  # type: ignore
+    import catalog  # type: ignore
     import checks  # type: ignore
     import profiles  # type: ignore
     import protected  # type: ignore
+    import silence  # type: ignore
     import ui  # type: ignore
 
 BATTERY_DIR = Path(os.environ.get("CLEANYOURPHONE_BATTERY", adb.ROOT / "battery"))
@@ -139,6 +141,26 @@ def apply_dns(serial: str, before: Any) -> tuple:
         adb.shell("settings put global private_dns_specifier null", serial=serial)
     adb.shell(f"settings put global private_dns_mode {mode}", serial=serial)
     return mode, specifier
+
+
+def _dns_target(before: Dict[str, Any]) -> tuple:
+    mode = str(before.get("mode") or "opportunistic")
+    specifier = str(before.get("specifier") or "")
+    if mode not in ("off", "opportunistic", "hostname"):
+        mode = "opportunistic"
+    if mode == "hostname" and not specifier:
+        mode = "opportunistic"
+    return mode, specifier
+
+
+def preview_restore_dns(serial: str, before: Any = None) -> None:
+    """Dry-run counterpart of `restore_dns`: read the record, print what would happen, change nothing."""
+    if before is None:
+        before = adb.load_changes(serial).get("dns", {}).get("before")
+    if not isinstance(before, dict) or not before:
+        return
+    mode, specifier = _dns_target(before)
+    print(f"WOULD RESTORE DNS mode={mode}" + (f" specifier={specifier}" if specifier else ""))
 
 
 def restore_dns(serial: str) -> None:
@@ -302,8 +324,14 @@ def cmd_battery(args: argparse.Namespace) -> int:
 def cmd_report(args: argparse.Namespace) -> int:
     serial = adb.pick_serial(args.serial)
     probe = adb.probe_device(serial)
-    folder, meta = adb.latest_backup(serial)
-    applied = adb.load_applied(serial)
+    unidentified = ""
+    try:
+        folder, meta = adb.latest_backup(serial)
+        applied = adb.load_applied(serial)
+    except adb.UnknownDeviceError as exc:
+        # Read-only, like doctor: report what can be read instead of aborting.
+        unidentified = str(exc)
+        folder, meta, applied = None, None, {}
     result = checks.verify_checks(serial)
     dns = adb.dns_status(serial)
 
@@ -315,7 +343,8 @@ def cmd_report(args: argparse.Namespace) -> int:
         f"- Android: {probe['android']} (SDK {probe['sdk']})",
         f"- Build: {probe['build']}",
         f"- Fingerprint: `{probe['fingerprint']}`",
-        f"- Backup: `{folder}`" if folder else "- Backup: none",
+        f"- Backup: `{folder}`" if folder else ("- Backup: unknown (cannot identify this phone; connect by USB once)"
+                                                if unidentified else "- Backup: none"),
         f"- Managed: {'unknown' if probe['managed'] is None else ('yes' if probe['managed'] else 'no')}",
         f"- Private DNS: `{dns['mode']}`" + (f" `{dns['specifier']}`" if dns["specifier"] else ""),
         "",
@@ -330,7 +359,16 @@ def cmd_report(args: argparse.Namespace) -> int:
                 f"| `{package}` | {record.get('why', '')} | {record.get('at', '')} | {record.get('profile', '')} |"
             )
     else:
-        lines.append("(none)")
+        lines.append("unknown (cannot identify this phone)" if unidentified else "(none)")
+
+    lines += ["", "## Notifications silenced by this tool", ""]
+    silenced = applied.get("silenced", {})
+    if silenced:
+        lines += ["| Package | Why | When |", "|---|---|---|"]
+        for package, record in sorted(silenced.items()):
+            lines.append(f"| `{package}` | {record.get('why', '')} | {record.get('at', '')} |")
+    else:
+        lines.append("unknown (cannot identify this phone)" if unidentified else "(none)")
 
     lines += ["", "## Verification", "", "| Check | Status | Detail |", "|---|---|---|"]
     for check in result:
@@ -351,9 +389,14 @@ def cmd_report(args: argparse.Namespace) -> int:
     path = (folder / "report.md") if folder else (adb.STATE_DIR / "report.md")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines), encoding="utf-8")
+    if unidentified:
+        print(f"NOTE: {unidentified} The report has no backup or undo record.")
     print(f"Report written to {path}")
     if args.json:
-        ui.print_json({"path": str(path), "packages": packages, "checks": result, "dns": dns})
+        ui.print_json(
+            {"path": str(path), "identified": not unidentified, "packages": packages, "silenced": silenced,
+             "checks": result, "dns": dns}
+        )
     return 1 if checks.has_failures(result) else 0
 
 
@@ -471,7 +514,123 @@ def cmd_bench(args: argparse.Namespace) -> int:
     return 2
 
 
+def _load_valid_ads() -> Dict[str, Any]:
+    try:
+        data = catalog.load_ads()
+    except ValueError as exc:
+        ui.die(str(exc))
+    errors = catalog.validate_ads(data)
+    if errors:
+        ui.die("the ads catalog is invalid:\n  " + "\n  ".join(errors))
+    return data
+
+
+def cmd_ads(args: argparse.Namespace) -> int:
+    if getattr(args, "ads_command", None) == "open":
+        return cmd_ads_open(args)
+    data = _load_valid_ads()
+    serial = adb.pick_serial(args.serial)
+    probe = adb.probe_device(serial)
+    try:
+        holders, _supported = adb.role_holders(serial)
+        ime = adb.read_default_ime(serial)
+    except adb.AdbError as exc:
+        ui.die(f"cannot read the current role holders or keyboard: {exc}. Refusing to suggest changes.")
+    role_apps = {
+        package for role in ("DIALER", "SMS", "HOME", "EMERGENCY") for package in holders.get(role, [])
+    }
+    never = profiles.never_for_phone(probe)
+    try:
+        kept = adb.load_applied(serial).get("kept") or {}
+    except adb.UnknownDeviceError:
+        kept = {}  # read-only: without the journal nothing is known to be kept
+
+    def blocked(package: str):
+        why = protected.reason(package)
+        if why:
+            return why
+        if package in kept:
+            return "kept on: turning it off broke something (found by bisect)"
+        if package in role_apps:
+            return "holds a phone role"
+        if package == ime:
+            return "is the current keyboard"
+        if package in never:
+            return "never touch on this phone's profile"
+        return None
+
+    enabled = adb.package_set(serial, "-e")
+    brand = catalog.brand_key(probe)
+    rows = catalog.ads_rows(data, enabled, brand, args.lang, blocked)
+    if any(row["action"] == "silence" for row in rows):
+        alarms = silence.alarm_packages(serial)
+        rows = [row for row in rows if not (row["action"] == "silence" and row["package"] in alarms)]
+    guides = catalog.guides_for(data, brand, args.lang)
+    for guide in guides:
+        guide["open"] = [item for item in guide["open"] if item.get("package") in enabled]
+    sdk = int(probe.get("sdk") or 0)
+    result = {
+        "brand": brand,
+        "sdk": sdk,
+        "silence_supported": sdk >= silence.MIN_SDK,
+        "rows": rows,
+        "guides": guides,
+    }
+    if args.json:
+        ui.print_json(result)
+        return 0
+    es = args.lang == "es"
+    labels = ("Nombre", "Acción", "Qué es", "Qué deja de funcionar") if es else ("NAME", "ACTION", "WHAT IT IS", "WHAT BREAKS")
+    verbs = {"disable": "desactivar", "silence": "silenciar"} if es else {"disable": "disable", "silence": "silence"}
+    for row in rows:
+        print(f"{labels[0]}: {row['name']} ({row['package']})")
+        print(f"  {labels[1]}: {verbs.get(row['action'], row['action'])}")
+        print(f"  {labels[2]}: {row['what']}")
+        print(f"  {labels[3]}: {row['breaks']}")
+    if not rows:
+        print("No hay fuentes de anuncios conocidas en este móvil." if es else "No known ad sources on this phone.")
+    for guide in guides:
+        print()
+        print(guide["title"])
+        for number, step in enumerate(guide["steps"], 1):
+            print(f"  {number}. {step}")
+    return 0
+
+
+def cmd_ads_open(args: argparse.Namespace) -> int:
+    package = args.package
+    if not adb.valid_package(package):
+        ui.die(f"invalid package name: {package!r}")
+    serial = adb.pick_serial(args.serial)
+    if not adb.package_installed(serial, package):
+        ui.die(f"{package} is not installed on this phone")
+    if args.notifications:
+        command = (
+            f"am start -a android.settings.APP_NOTIFICATION_SETTINGS "
+            f"--es android.provider.extra.APP_PACKAGE {package}"
+        )
+    else:
+        command = f"am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:{package}"
+    result = adb.adb_run(["shell", command], serial=serial)
+    output = ((result.stdout or "") + "\n" + (result.stderr or "")).strip()
+    if result.returncode != 0 or "Error" in output:
+        ui.die(f"the phone did not open the screen: {output or 'no output'}")
+    print("Opened on the phone. Look at the screen and flip the switch yourself.")
+    return 0
+
+
 def add_subparsers(sub: argparse._SubParsersAction) -> None:
+    ads = sub.add_parser("ads", help="show ad and spam sources on this phone; `ads open PKG` opens its settings")
+    ads.add_argument("--lang", choices=["en", "es"], default="en")
+    ads.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+    ads_sub = ads.add_subparsers(dest="ads_command")
+    ads_open = ads_sub.add_parser("open", help="open an app's info or notification screen on the phone")
+    ads_open.add_argument("package")
+    ads_open.add_argument("--notifications", action="store_true")
+    ads_open.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+    ads.set_defaults(func=cmd_ads)
+    ads_open.set_defaults(func=cmd_ads)
+
     battery = sub.add_parser("battery", help="battery baseline: reset, snapshot, compare")
     battery_sub = battery.add_subparsers(dest="battery_command", required=True)
     reset = battery_sub.add_parser("reset", help="reset batterystats before an idle test")

@@ -224,11 +224,6 @@
       "breaks": "Weather app and widget"
     },
     {
-      "package": "com.xiaomi.finddevice",
-      "why": "Find Device",
-      "breaks": "Remote locate/lock"
-    },
-    {
       "package": "com.xiaomi.mirror",
       "why": "Screen mirroring",
       "breaks": "Screen mirroring"
@@ -415,6 +410,11 @@
     {
       "package": "com.miui.securitycenter",
       "why": "Security app: permissions, privacy, battery"
+    },
+    {
+      "package": "com.xiaomi.finddevice",
+      "why": "Find Device: locate/lock the phone; removing it can stop the phone from booting while signed in to a Mi account",
+      "breaks": "Remote locate/lock"
     }
   ],
   "notes": "Documented from the cattail firmware dump (Android 11), not tested on a physical phone. Redmi package lists and preloads vary by region and carrier. No auto-apply; ask before every package."

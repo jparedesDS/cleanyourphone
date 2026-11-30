@@ -249,11 +249,6 @@
       "breaks": "O2 carrier entitlement"
     },
     {
-      "package": "com.xiaomi.finddevice",
-      "why": "Find Device",
-      "breaks": "Remote locate/lock"
-    },
-    {
       "package": "com.xiaomi.misettings",
       "why": "Mi Settings",
       "breaks": "Some Mi settings screens"
@@ -265,8 +260,8 @@
     },
     {
       "package": "com.xiaomi.ugd",
-      "why": "Xiaomi user growth/ads",
-      "breaks": "Promotions and recommendations"
+      "why": "Updatable GPU driver service (Xiaomi)",
+      "breaks": "Graphics driver updates from Xiaomi"
     }
   ],
   "never": [
@@ -461,6 +456,11 @@
     {
       "package": "com.xiaomi.bluetooth",
       "why": "Xiaomi Bluetooth"
+    },
+    {
+      "package": "com.xiaomi.finddevice",
+      "why": "Find Device: locate/lock the phone; removing it can stop the phone from booting while signed in to a Mi account",
+      "breaks": "Remote locate/lock"
     }
   ],
   "notes": "Documented from the rock firmware dump (Android 14), not tested on a physical phone. Redmi package lists and preloads vary by region and carrier. No auto-apply; ask before every package."

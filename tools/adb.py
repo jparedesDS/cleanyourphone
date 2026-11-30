@@ -341,6 +341,81 @@ def probe_device(serial: str) -> Dict[str, Any]:
     }
 
 
+POST_NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"
+_DUMPSYS_PACKAGE_RE = re.compile(r"^Package \[([^\]]+)\]")
+_DUMPSYS_USER_RE = re.compile(r"^User (\d+):")
+_GRANT_RE = re.compile(rf"^{re.escape(POST_NOTIFICATIONS)}:\s*granted=(true|false)\b")
+
+
+def parse_notification_grants(dumpsys_text: str) -> Dict[str, bool]:
+    """Per package, whether POST_NOTIFICATIONS is granted to user 0, from `dumpsys package`.
+
+    Reads only the top-level `Packages:` section (not hidden system packages or shared users) and
+    only `runtime permissions:` lists; install-time permission lists are ignored. Packages without
+    the permission line are absent.
+    """
+    grants: Dict[str, bool] = {}
+    in_packages = False
+    package: Optional[str] = None
+    user: Optional[int] = None
+    runtime_indent: Optional[int] = None
+    for raw in dumpsys_text.splitlines():
+        stripped = raw.strip()
+        if not stripped:
+            continue
+        indent = len(raw) - len(raw.lstrip())
+        if indent == 0:
+            in_packages = stripped == "Packages:"
+            package, user, runtime_indent = None, None, None
+            continue
+        if not in_packages:
+            continue
+        if runtime_indent is not None and indent <= runtime_indent:
+            runtime_indent = None
+        match = _DUMPSYS_PACKAGE_RE.match(stripped)
+        if match:
+            package = match.group(1) if valid_package(match.group(1)) else None
+            user, runtime_indent = None, None
+            continue
+        if package is None:
+            continue
+        match = _DUMPSYS_USER_RE.match(stripped)
+        if match:
+            user = int(match.group(1))
+            continue
+        if stripped.endswith("permissions:"):
+            runtime_indent = indent if stripped == "runtime permissions:" else None
+            continue
+        if runtime_indent is None or user not in (None, 0):
+            continue
+        match = _GRANT_RE.match(stripped)
+        if match and package not in grants:
+            grants[package] = match.group(1) == "true"
+    return grants
+
+
+def notification_grants(serial: str, sdk: Optional[int] = None) -> Dict[str, bool]:
+    """POST_NOTIFICATIONS state per package; `{}` below Android 13 (SDK 33). Raises AdbError."""
+    if sdk is None:
+        try:
+            sdk = int(getprop(serial, "ro.build.version.sdk") or 0)
+        except ValueError:
+            sdk = 0
+    if sdk < 33:
+        return {}
+    return parse_notification_grants(shell("dumpsys package", serial=serial))
+
+
+def notification_grant(serial: str, package: str) -> Optional[bool]:
+    """POST_NOTIFICATIONS for one package from `dumpsys package <pkg>`; None when not listed.
+
+    Callers check the SDK first (Android 13+). Raises AdbError.
+    """
+    if not valid_package(package):
+        raise ValueError(f"invalid package name: {package!r}")
+    return parse_notification_grants(shell(f"dumpsys package {package}", serial=serial)).get(package)
+
+
 def _shell_or_empty(command: str, serial: str) -> str:
     """Run a read-only shell command, returning '' instead of aborting a backup or probe."""
     try:
@@ -701,6 +776,9 @@ def _merge_applied(current: Any, older: Any) -> Any:
         raise StateError(f"state file {APPLIED_PATH} is corrupt: packages for this phone must be an object")
     merged = {**older, **current}
     merged["packages"] = {**older.get("packages", {}), **packages}
+    older_silenced, silenced = older.get("silenced", {}), current.get("silenced", {})
+    if isinstance(older_silenced, dict) and isinstance(silenced, dict) and (older_silenced or silenced):
+        merged["silenced"] = {**older_silenced, **silenced}
     return merged
 
 
@@ -749,6 +827,10 @@ def load_applied(serial: str) -> Dict[str, Any]:
     if not isinstance(packages, dict):
         raise StateError(f"state file {APPLIED_PATH} is corrupt: packages for this phone must be an object")
     device["packages"] = packages
+    silenced = device.get("silenced", {})
+    if not isinstance(silenced, dict):
+        raise StateError(f"state file {APPLIED_PATH} is corrupt: silenced apps for this phone must be an object")
+    device["silenced"] = silenced
     return device
 
 

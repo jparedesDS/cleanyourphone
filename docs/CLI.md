@@ -71,9 +71,18 @@ Override them with environment variables:
 | `plan --profile ID` | Shows `DISABLE`, `ASK`, `BLOCKED`, `SKIP` and `MISSING` rows without changing anything. |
 | `apply --profile ID --yes` | Applies a tested device profile's `disable` list in batches of five. |
 | `wizard` | Guided flow: detect, choose profile, back up, review every package, then apply. |
+| `ads [--lang en\|es] [--json]` | Lists the ad and spam sources on this phone from the built-in catalog, with what each is, what stops working and the suggested action (0.5.0). Changes nothing. |
+| `ads open PKG [--notifications]` | Opens that app's info screen, or its notification screen, on the phone. Changes and records nothing. |
 | `disable PKG...` | Disables up to five reviewed packages. |
 | `enable PKG...` | Re-enables packages. |
-| `restore` | Re-enables everything this tool disabled and restores Private DNS. Use `--from-backup DIR` if the undo journal is lost. |
+| `silence PKG...` | Android 13+: turns off up to five apps' notifications (0.5.0). |
+| `unsilence PKG...` | Turns their notifications back on. |
+| `restore` | Re-enables everything this tool disabled, turns silenced notifications back on and restores Private DNS. Use `--from-backup DIR` if the undo journal is lost. |
+| `bisect start\|fixed\|still-broken\|status\|abort` | Finds which change broke something, one test at a time (0.5.0). See below. |
+| `recheck [--json]` | After a system update: lists changes the phone undid and packages that are now protected. Reads only. |
+| `reapply [--yes]` | Turns those changes on again through every guard. Dry run without `--yes`. |
+| `export [--out FILE]` | Writes this phone's selection to a JSON file, with no serial, fingerprint or IP. |
+| `import FILE [--json]` | Shows what a selection file would change on this phone. Never applies. |
 | `verify` | Checks dialer, SMS, Home, keyboard, Play and protected packages. |
 | `dns providers` | List the built-in ad-blocking Private DNS presets. |
 | `dns status` | Show the current Private DNS mode and specifier. |
@@ -83,7 +92,8 @@ Override them with environment variables:
 | `bench snapshot [--label before\|after]` | Save RAM, processes, package counts, animation/refresh and DNS state. |
 | `bench compare BEFORE AFTER` | Compare two snapshots; writes a Markdown report. |
 | `bench list` | List saved snapshots, newest first. |
-| `battery`, `report` | Battery baselines and reporting helpers. |
+| `reboot --wait [--timeout SECONDS]` | Restarts the phone once, waits for it (default 180 s) and runs `verify` (0.5.0). See below. |
+| `battery`, `report` | Battery baselines and reporting helpers. `report` still writes a report (without backup or undo record, `"identified": false` in `--json`) when the phone cannot be identified over Wi-Fi. |
 | `profiles`, `protected`, `validate` | Catalog, protected list and profile validation. |
 
 Run `cleanyourphone --help` or `cleanyourphone <command> --help` for the full list.
@@ -108,6 +118,88 @@ a terminal it stops with `choose_method`. A walkthrough for people is in [CONNEC
 
 `--serial` is a global option and goes before the command:
 `cleanyourphone --serial <serial> doctor`.
+
+## Ads and spam
+
+```bash
+cleanyourphone ads --lang es --json                      # rows and brand guides, texts in Spanish
+cleanyourphone ads open com.miui.msa.global              # the app's info screen
+cleanyourphone ads open com.xiaomi.mipicks --notifications   # its notification screen
+```
+
+`ads` intersects `catalog/ads.json` with the enabled packages and leaves out protected packages,
+role holders (dialer, SMS, Home, emergency), the current keyboard, alarm apps (for silencing), the
+profile's `never` list and anything `bisect` found to be needed. JSON:
+`{"brand", "sdk", "silence_supported", "rows": [{"package", "kind", "action", "name", "what",
+"breaks"}], "guides": [{"brand", "title", "steps", "open"}]}`. A row's `action` is `disable` or
+`silence`; a brand store that is the only store (no Google Play enabled) is only offered for
+`silence`. `ads` never applies anything: apply the approved rows with `disable` and `silence`.
+
+## Silence
+
+`silence PKG...` runs `pm revoke <pkg> android.permission.POST_NOTIFICATIONS` on Android 13 or
+newer (SDK 33+), with the same guards as `disable`: backup for the current build, protected list,
+role holders and alarm apps, at most five per call, a read-back check and the undo journal. An app
+that never asked to send notifications prints `SKIP <pkg>: nothing to silence`. `unsilence` runs
+`pm grant`. On Android 12 or older it stops with `silence_unsupported` and points to
+`ads open PKG --notifications`, where the person switches notifications off by hand (not recorded).
+
+## Reboot
+
+```bash
+cleanyourphone reboot --wait                 # settle 15 s, sync, restart once, wait, then verify
+cleanyourphone --json reboot --wait --timeout 240
+```
+
+It replaces raw `adb reboot`, `adb wait-for-device` and `getprop sys.boot_completed` polling, which
+hang or time out in an agent's shell. It first waits 15 s so Android saves the disabled-app and
+permission state (restarting at once can bring apps back); that pause is not counted in `--timeout`.
+Every wait is bounded: the command never waits longer than
+`--timeout` (default 180 s) before `verify`, and each adb call gets at most the time left; give the
+shell command about two minutes more than `--timeout`. Exit `0`: restarted and `verify` passed;
+`1`: restarted but a check failed (`verify_failed`); `2`: `offline`, `unauthorized` (unlock the
+phone and accept the prompt), `wifi_dropped` (turn Wireless debugging on again and run
+`cleanyourphone connect --qr`) or `timeout`. Over Wi-Fi (an `IP:port` or mDNS serial) any end state
+other than `device` is `wifi_dropped`, and the command stops early once the phone has been gone or
+offline for 60 s. JSON: `{"status": "ok|verify_failed|offline|unauthorized|wifi_dropped|timeout",
+"message", "next", "checks": [{"check", "status", "detail"}]}`; `checks` is filled once the phone
+is back (`ok`, `verify_failed`) and `next` is null for `ok`.
+Without `--wait` it refuses and does nothing.
+
+## Bisect
+
+```bash
+cleanyourphone bisect start [--last-session]   # suspects = the changes in the undo journal
+cleanyourphone bisect fixed                    # the problem is gone in this test
+cleanyourphone bisect still-broken             # it still happens
+cleanyourphone bisect status [--json]          # resume: the current test and what to ask
+cleanyourphone bisect abort                    # put everything back as before the search
+```
+
+Each test turns half of the remaining suspects back on through the normal guards and `verify`. The
+search is saved per phone (`~/.cleanyourphone/bisect.json`) and survives a closed session. JSON:
+`{"state": "idle|testing|found|not_caused|aborted", "testing", "remaining", "steps_left", "culprit",
+"pending", "together"}`. `steps_left` is a worst case ("up to N tests"). `pending` names the answer
+to run again when a step was interrupted. `together` lists apps that only worked when undone
+together. A found app stays on, leaves the journal with a `kept` note and is not offered again.
+`restore` ends any search.
+
+## After an update or a reset
+
+```bash
+cleanyourphone recheck --json        # {"reenabled", "unsilenced", "protected_now", "fingerprint_changed", "bisect_in_progress"}
+cleanyourphone backup                # an update changes the build: back up again first
+cleanyourphone reapply               # dry run; then: cleanyourphone reapply --yes
+cleanyourphone export --out mine.json
+cleanyourphone import mine.json --json   # plan rows for this phone; apply with disable / silence
+```
+
+`reapply` needs a backup for the current build, re-checks the protected list and roles, and skips
+packages an update removed. `import` refuses files over 1 MB or in another format (exit 2) and lists
+packages that are not installed, protected, role holders or kept on after `bisect` as blocked
+(`"blocked": "kept on: found by bisect"`). While a `bisect` search is in progress, `recheck` does not
+list the apps it undid for a test (`"bisect_in_progress": true`) and `reapply` refuses until the
+search is finished or aborted.
 
 ## The wizard
 
@@ -147,7 +239,8 @@ confirming.
 
 The CLI keeps the rules in [SKILL.md](../SKILL.md):
 
-- The only state change is `pm disable-user --user 0`; the undo is `pm enable`.
+- The only state changes are `pm disable-user --user 0` (undo `pm enable`) and, on Android 13+,
+  `pm revoke ... POST_NOTIFICATIONS` (undo `pm grant`).
 - No uninstall, root, ROM, bootloader unlock, Magisk or Shizuku.
 - Back up before the first change.
 - Refuse protected packages and current dialer, SMS, Home or keyboard holders.

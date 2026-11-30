@@ -104,11 +104,6 @@
       "breaks": "Storage cleanup UI"
     },
     {
-      "package": "com.android.updater",
-      "why": "AOSP updater",
-      "breaks": "System update UI"
-    },
-    {
       "package": "com.android.wallpaper",
       "why": "Wallpaper picker",
       "breaks": "Wallpaper picker"
@@ -319,11 +314,6 @@
       "breaks": "O2 carrier entitlement"
     },
     {
-      "package": "com.xiaomi.finddevice",
-      "why": "Find Device",
-      "breaks": "Remote locate/lock"
-    },
-    {
       "package": "com.xiaomi.hypercamera",
       "why": "Xiaomi Camera",
       "breaks": "Camera app"
@@ -355,8 +345,8 @@
     },
     {
       "package": "com.xiaomi.ugd",
-      "why": "Xiaomi user growth/ads",
-      "breaks": "Promotions and recommendations"
+      "why": "Updatable GPU driver service (Xiaomi)",
+      "breaks": "Graphics driver updates from Xiaomi"
     }
   ],
   "never": [
@@ -563,6 +553,16 @@
     {
       "package": "com.xiaomi.phone",
       "why": "Xiaomi phone service"
+    },
+    {
+      "package": "com.android.updater",
+      "why": "System updater: installs system and security updates; without it the phone stops getting them",
+      "breaks": "System update UI"
+    },
+    {
+      "package": "com.xiaomi.finddevice",
+      "why": "Find Device: locate/lock the phone; removing it can stop the phone from booting while signed in to a Mi account",
+      "breaks": "Remote locate/lock"
     }
   ],
   "notes": "Documented from the taiko firmware dump (Android 16), not tested on a physical phone. Redmi package lists and preloads vary by region and carrier. Regional model numbers vary; the profile is pinned by fingerprint and codename. Tablet: dialer and SMS checks are warnings, not failures. No auto-apply; ask before every package.",
