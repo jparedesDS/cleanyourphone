@@ -53,8 +53,15 @@ class ExpandedProtectedTests(unittest.TestCase):
 
 
 class PlainWhyTests(unittest.TestCase):
-    def test_finddevice_has_a_url_source(self):
-        self.assertIn("https://", protected.reason("com.xiaomi.finddevice"))
+    def test_finddevice_reason_is_plain(self):
+        self.assertIn("bootloop", protected.reason("com.xiaomi.finddevice"))
+
+    def test_reasons_have_no_source_paths_or_urls(self):
+        reasons = list(protected.EXACT.values()) + list(protected.PREFIXES.values())
+        for text in reasons:
+            self.assertNotIn("profiles/", text)
+            self.assertNotIn("http", text)
+        self.assertNotIn("profiles/", protected.reason("com.android.updater"))
 
     def test_profile_why_texts_have_no_internal_noise(self):
         import profiles

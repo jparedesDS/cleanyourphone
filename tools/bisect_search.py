@@ -469,6 +469,13 @@ def prune(ph: Phone, entry: Dict[str, Any]) -> List[Dict[str, str]]:
             reason = _now_blocked(ph, item, holders, ime)
             if reason:
                 on = bool(ph.undone_now([item]))
+                if not on:
+                    undo = "unsilence" if item["kind"] == "silenced" else "enable"
+                    ui.die(
+                        f"{ph.names(package)} is now protected and still off. Turn it back on first: "
+                        f"`cleanyourphone {undo} {package}` (or `unsilence {package}`), then run the same "
+                        "command again."
+                    )
                 print(f"SKIP {package}: {upkeep.protected_line(package, reason, on, item['kind'])}")
                 drop.append(item)
                 entry.setdefault("left_on", []).append({**item, "on": on})

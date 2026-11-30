@@ -718,13 +718,22 @@ class ProtectedSuspectTests(unittest.TestCase):
             self.assertIn(WELLBEING, device.disabled)
             self.assertNotIn("bisect abort", out + err)
 
-    def test_protected_suspect_still_off_is_not_touched(self):
+    def test_protected_suspect_still_off_stops_before_any_change(self):
         with sim.simulated(self.phone_with_updater(), backup=False) as device:
             make_changes(device, [("disabled", UPDATER), ("disabled", WELLBEING)])
+            before = (set(device.disabled), set(device.enabled))
             code, out, err = sim.run_cli(device, "bisect", "start")
-            self.assertIn(f"SKIP {UPDATER}: now protected", out)
-            self.assertIn(f"Turn it back on: cleanyourphone enable {UPDATER}", out)
-            self.assertIn(UPDATER, device.disabled)  # the search never changes it
+            self.assertEqual(code, 2, out + err)
+            self.assertIn("System updater is now protected and still off. Turn it back on first: "
+                          f"`cleanyourphone enable {UPDATER}`", err)
+            self.assertIn("then run the same command again.", err)
+            self.assertNotIn("bisect abort", err)
+            self.assertEqual((set(device.disabled), set(device.enabled)), before)
+            self.assertIsNone(bisect_search.in_progress(device.serial))
+            code, out, err = sim.run_cli(device, "enable", UPDATER)
+            self.assertEqual(code, 0, out + err)
+            code, out, err = sim.run_cli(device, "bisect", "start")
+            self.assertEqual(code, 0, out + err)
 
     def test_protected_mid_search_is_left_on_and_abort_finishes(self):
         with sim.simulated(self.phone_with_updater(), backup=False) as device:

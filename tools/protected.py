@@ -103,20 +103,26 @@ EXACT: dict[str, str] = {
     # Sources: "UAD-ng #N" is an issue at
     # https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/issues/N;
     # "profiles/..." is a firmware dump in this repo.
-    "com.xiaomi.finddevice": "Xiaomi Find Device: removing it while signed in to a Mi account can bootloop "
-    "(https://forum.xda-developers.com/t/how-can-i-deactiavte-or-disable-com-xiaomi-finddevice.4355127/)",
+    # com.xiaomi.finddevice source: https://forum.xda-developers.com/t/how-can-i-deactiavte-or-disable-com-xiaomi-finddevice.4355127/
+    "com.xiaomi.finddevice": "Xiaomi Find Device: removing it while signed in to a Mi account can bootloop",
     "com.miui.core": "MIUI/HyperOS core: exceptions after removal (UAD-ng #1322)",
     "com.android.location.fused": "Fused location provider (UAD-ng #1107)",
     "com.google.android.verifier": "Google package verifier (UAD-ng #1441)",
-    "com.samsung.android.settingshelper": "Samsung settings helper: bootloop (UAD-ng #1469; profiles/samsung)",
-    "com.samsung.android.ese": "Samsung embedded secure element: bootloop (UAD-ng #1449; profiles/samsung)",
+    # source: profiles/ firmware dump
+    "com.samsung.android.settingshelper": "Samsung settings helper: bootloop (UAD-ng #1469)",
+    # source: profiles/ firmware dump
+    "com.samsung.android.ese": "Samsung embedded secure element: bootloop (UAD-ng #1449)",
     "com.oplus.exsystemservice": "Oppo/Realme system service: bootloop (UAD-ng #1104)",
     "com.zte.linkspeedup": "ZTE link speed-up: breakage (UAD-ng #1101)",
     # OTA / firmware updaters: a phone that cannot update is less safe (profiles/ dumps)
-    "com.android.updater": "Xiaomi/HyperOS system updater (profiles/xiaomi, profiles/redmi, profiles/poco)",
-    "com.wssyncmldm": "Samsung firmware update client (profiles/samsung)",
-    "com.motorola.ccc.ota": "Motorola system update client (profiles/motorola/motorola-moto-g75-5g.json)",
-    "com.oplus.cota": "Oppo/OnePlus/Realme OTA update client (profiles/oneplus/oneplus-cph2487.json)",
+    # source: profiles/ firmware dump
+    "com.android.updater": "Xiaomi/HyperOS system updater",
+    # source: profiles/ firmware dump
+    "com.wssyncmldm": "Samsung firmware update client",
+    # source: profiles/ firmware dump
+    "com.motorola.ccc.ota": "Motorola system update client",
+    # source: profiles/ firmware dump
+    "com.oplus.cota": "Oppo/OnePlus/Realme OTA update client",
 }
 
 # Prefixes cover families that change suffix with the Android or OEM version.
