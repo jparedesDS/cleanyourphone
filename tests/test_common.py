@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 import adb  # noqa: E402
 import bisect_search  # noqa: E402
+import catalog  # noqa: E402
 import test_simulation as sim  # noqa: E402
 
 MSA = "com.miui.msa.global"  # xiaomi, low
@@ -89,11 +90,21 @@ class CommonTests(unittest.TestCase):
                 self.assertNotIn(MSA, packages(out))
                 self.assertIn(MIPICKS, packages(out))
         with self.subTest("protected"):
+            import protected  # noqa: E402
+
             device = phone()
-            device.enabled.add("com.android.systemui")
             with sim.simulated(device, backup=False):
-                code, out, err = common(device, "--all")
-            self.assertNotIn("com.android.systemui", packages(out))
+                code, out, err = common(device)
+                self.assertIn(MSA, packages(out))  # listed when not flagged
+                flag = lambda package: "test: protected" if package == MSA else None  # noqa: E731
+                # Validation also uses protected.reason, so skip it: this tests the runtime check.
+                with mock.patch.object(protected, "reason", side_effect=flag), mock.patch(
+                    "common._load_valid_packages", return_value=catalog.load_packages()
+                ):
+                    code, out, err = common(device)
+            self.assertEqual(code, 0, err)
+            self.assertNotIn(MSA, packages(out))
+            self.assertIn(MIPICKS, packages(out))
         with self.subTest("never"):
             device = phone()
             with mock.patch("profiles.never_for_phone", return_value={MSA}):
