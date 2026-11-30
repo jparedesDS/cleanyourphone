@@ -470,16 +470,120 @@ def resolve_activity_package(
     return None
 
 
+_DUMP_FIELD_RE = re.compile(r"^([a-z_]+)=(.*)$")
+
+
+def _parse_dual_dump(text: str) -> Optional[Dict[str, List[Any]]]:
+    """The tree of a text `DualDumpOutputStream` dump, or None when its shape is not exact.
+
+    frameworks/base `core/java/com/android/internal/util/dump/DualDumpOutputStream.java`: an
+    object is `name={` … `}` (`{` … `}` inside an array), a field `name=value`, and a name written
+    more than once `name=[`, its items unnamed, then `]`. Each object maps a name to its values.
+    """
+    lines = [line.strip() for line in text.splitlines()]
+    lines = [line for line in lines if line]
+    if "{" not in lines:
+        return None
+    root: Dict[str, List[Any]] = {}
+    # Open containers: an object (dict) or an array (list) with the name its items belong to.
+    stack: List[Tuple[Any, str]] = []
+    done = False
+    for line in lines[lines.index("{"):]:
+        if done:
+            return None  # nothing may follow the root object
+        top = stack[-1][0] if stack else None
+        if line == "{":
+            if not stack:
+                stack.append((root, ""))
+            elif isinstance(top, list):
+                child: Dict[str, List[Any]] = {}
+                top.append(child)
+                stack.append((child, ""))
+            else:
+                return None
+        elif line == "}":
+            if not isinstance(top, dict):
+                return None
+            stack.pop()
+            done = not stack
+        elif line == "]":
+            if not isinstance(top, list):
+                return None
+            items, name = stack.pop()
+            stack[-1][0].setdefault(name, []).extend(items)
+        elif isinstance(top, list):
+            if "=" in line:
+                return None
+            top.append(line)
+        elif isinstance(top, dict):
+            match = _DUMP_FIELD_RE.match(line)
+            if not match:
+                return None
+            name, value = match.groups()
+            if value == "{":
+                child = {}
+                top.setdefault(name, []).append(child)
+                stack.append((child, name))
+            elif value == "[":
+                stack.append(([], name))
+            else:
+                top.setdefault(name, []).append(value)
+        else:
+            return None
+    return root if done else None
+
+
+def parse_dumpsys_role(text: str) -> Optional[Dict[str, List[str]]]:
+    """Role name -> holders for user 0 from `dumpsys role` (Android 10-13), or None if unsure.
+
+    `RoleUserState.dump` writes `user_id`, then `roles` with a `name` and one `holders` per holder
+    (none when the role has no holder) for each user (frameworks/base `services/core/java/com/
+    android/server/role/` at android-11.0.0_r1; packages/modules/Permission `service/java/com/
+    android/role/` at android-13.0.0_r1). Exactly one user 0 with a `roles` list is required,
+    every role needs exactly one name, and every holder must be a package name; a holder line with
+    commas is split. Anything else gives None, and the caller falls back to the legacy reads.
+    """
+    tree = _parse_dual_dump(text)
+    if tree is None:
+        return None
+    users = [state for state in tree.get("user_states", []) if isinstance(state, dict)]
+    user0 = [state for state in users if state.get("user_id") == ["0"]]
+    if len(user0) != 1 or len(users) != len(tree.get("user_states", [])):
+        return None
+    roles = user0[0].get("roles")
+    if not roles or not all(isinstance(role, dict) for role in roles):
+        return None
+    found: Dict[str, List[str]] = {}
+    for role in roles:
+        names = role.get("name", [])
+        if len(names) != 1 or not isinstance(names[0], str) or names[0] in found:
+            return None
+        packages: List[str] = []
+        for value in role.get("holders", []):
+            if not isinstance(value, str):
+                return None
+            for package in value.split(","):
+                package = package.strip()
+                if not valid_package(package):
+                    return None
+                packages.append(package)
+        found[names[0]] = sorted(set(packages))
+    return found
+
+
 def role_holders(serial: str, sdk: Optional[int] = None) -> Tuple[Dict[str, List[str]], bool]:
     """Return role -> package list and whether `cmd role` worked (Android 10+).
 
-    A read failure raises AdbError. Only a genuinely missing `cmd role` interface (no role service
-    before Android 10, no `get-role-holders` before Android 14) falls back to the legacy reads,
-    which leave out every role they cannot read for certain. The caller must check `missing_roles`
-    and that every holder is enabled before changing a package. `sdk` (from the probe) picks the legacy reads; it is read from the phone when not given.
+    A read failure raises AdbError. Only a genuinely missing `cmd role` interface falls back: with
+    no `get-role-holders` (Android 10-13) to the role service's own `dumpsys role`, and when that
+    cannot be parsed or there is no role service (before Android 10) to the legacy reads. Both
+    leave out every role they cannot read for certain. The caller must check `missing_roles` and
+    that every holder is enabled before changing a package. `sdk` (from the probe) picks the
+    legacy reads; it is read from the phone when not given.
     """
     holders: Dict[str, List[str]] = {}
     supported = True
+    subcommand_missing = False
     for name, role in ROLES.items():
         result = adb_run(["shell", f"cmd role get-role-holders {role}"], serial=serial)
         out = (result.stdout or "").strip()
@@ -498,7 +602,8 @@ def role_holders(serial: str, sdk: Optional[int] = None) -> Tuple[Dict[str, List
             # RoleShellCommand.java: absent at android-13.0.0_r83, present at android-14.0.0_r1).
             # On 10-13 the service answers "Unknown command: get-role-holders" and only the legacy
             # reads can stand in. From 14 on that answer is a failed read.
-            newest = ROLE_HOLDERS_SDK if _role_subcommand_missing(combined) else 29
+            subcommand_missing = _role_subcommand_missing(combined)
+            newest = ROLE_HOLDERS_SDK if subcommand_missing else 29
             if not 0 < sdk < newest:
                 raise AdbError(f"cannot read role {name}: the role service is unavailable ({combined})")
             supported = False
@@ -524,6 +629,13 @@ def role_holders(serial: str, sdk: Optional[int] = None) -> Tuple[Dict[str, List
 
     if not supported:
         holders = {}
+        # Android 10-13: the role service is there, only its shell command is older. Its dump is
+        # the role state itself; the legacy reads below can miss a holder (e.g. SMS after a reboot).
+        dumped = None
+        if subcommand_missing and sdk >= 29:
+            dumped = parse_dumpsys_role(_shell_or_empty("dumpsys role", serial))
+        if dumped is not None:
+            return {name: dumped[role] for name, role in ROLES.items() if role in dumped}, supported
         for name, package in (
             ("DIALER", legacy_dialer_package(serial, sdk)),
             ("SMS", legacy_sms_package(serial, sdk)),

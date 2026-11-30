@@ -34,6 +34,8 @@ PIXEL = {
     "ASSISTANT": [],
     "EMERGENCY": ["com.android.emergency"],
 }
+ONEPLUS_DUMP = {**ONEPLUS, "ASSISTANT": ["com.google.android.googlequicksearchbox"],
+                "EMERGENCY": ["com.android.emergency"]}
 RELEASE = {29: "10", 30: "11", 33: "13", 34: "14", 36: "16"}
 HOME_INTENT = "-a android.intent.action.MAIN -c android.intent.category.HOME"
 SMS_INTENT = "-a android.intent.action.SENDTO -c android.intent.category.DEFAULT -d sms:"
@@ -69,11 +71,15 @@ def props(brand: str, sdk: int, serial: str) -> dict:
 class NoGetRoleHoldersPhone(sim.FakeDevice):
     """A OnePlus whose role service answers `Unknown command: get-role-holders` (Android 10-13)."""
 
-    def __init__(self, sdk: int, serial: str = "OP6T1"):
+    def __init__(self, sdk: int, serial: str = "OP6T1", dumpsys_role="dumpsys_role.out", sms_resolves=True):
         packages = set(sim.CORE) | {"com.android.phone", FEEDBACK, GBOARD}
-        packages |= {pkg for values in ONEPLUS.values() for pkg in values}
+        packages |= {pkg for values in ONEPLUS_DUMP.values() for pkg in values}
         super().__init__(serial, props("OnePlus", sdk, serial), packages, roles={}, ime=GBOARD)
         self.commands = []
+        # A fixture name, raw text, or None (the dump cannot be read: empty output).
+        self.dumpsys_role = dumpsys_role
+        # False: the SMS intent resolves to nothing, as before the first unlock after a reboot.
+        self.sms_resolves = sms_resolves
 
     def replay(self, name: str, code: int = 0):
         return self.result(code, out=read("oneplus_api30", name))
@@ -82,6 +88,14 @@ class NoGetRoleHoldersPhone(sim.FakeDevice):
         self.commands.append(command)
         if command.startswith("cmd role "):
             return self.replay("cmd_role_get-role-holders.out", 255)
+        if command == "dumpsys role":
+            if self.dumpsys_role is None:
+                return self.result(out="")
+            if self.dumpsys_role.endswith(".out"):
+                return self.replay(self.dumpsys_role)
+            return self.result(out=self.dumpsys_role)
+        if not self.sms_resolves and SMS_INTENT in command:
+            return self.result(out="No activity found\n")
         if command == "telecom get-default-dialer":
             return self.replay("telecom_get-default-dialer.out")
         if command in ("settings get secure dialer_default_application",
@@ -116,10 +130,44 @@ class Android16Phone(sim.FakeDevice):
 
 
 class NoGetRoleHoldersTests(unittest.TestCase):
-    def test_sdk_29_30_33_use_legacy_reads(self):
+    def test_sdk_29_30_33_read_dumpsys_role(self):
+        """The role service's own dump wins, even when the SMS intent resolves to nothing."""
         for sdk in (29, 30, 33):
             with self.subTest(sdk=sdk):
-                device = NoGetRoleHoldersPhone(sdk)
+                device = NoGetRoleHoldersPhone(sdk, sms_resolves=False)
+                with sim.simulated(device):
+                    code, out, err = sim.run_cli(device, "--json", "roles")
+                    self.assertEqual(code, 0, err)
+                    data = json.loads(out)
+                    self.assertFalse(data["roles_supported"])
+                    self.assertEqual(data["roles"], ONEPLUS_DUMP)
+                    found = {c["check"]: c for c in checks.verify_checks(device.serial, read_only=True)}
+                    self.assertEqual(found["SMS"]["status"], "PASS", found["SMS"])
+                    code, out, err = sim.run_cli(device, "disable", "com.oneplus.mms")
+                    self.assertEqual(code, 2)
+                    self.assertIn("SMS", err)
+                self.assertNotIn("com.oneplus.mms", device.disabled)
+                self.assertFalse([c for c in device.commands if c.startswith("telecom ")])
+
+    def test_unparseable_dumpsys_role_falls_back_to_legacy_reads(self):
+        dumps = (None, "Permission Denial: can't dump role\n", read("oneplus_api30", "dumpsys_role.out")[:-3])
+        for dump in dumps:
+            with self.subTest(dump=(dump or "")[:30]):
+                device = NoGetRoleHoldersPhone(30, dumpsys_role=dump, sms_resolves=False)
+                with sim.simulated(device):
+                    code, out, err = sim.run_cli(device, "--json", "roles")
+                    self.assertEqual(code, 0, err)
+                    self.assertEqual(json.loads(out)["roles"], {k: ONEPLUS[k] for k in ("DIALER", "HOME")})
+                    code, out, err = sim.run_cli(device, "disable", FEEDBACK)
+                    self.assertEqual(code, 2, out)
+                    self.assertIn("SMS", err)
+                self.assertNotIn(FEEDBACK, device.disabled)
+
+    def test_sdk_29_30_33_use_legacy_reads(self):
+        """Without a readable `dumpsys role`, the legacy reads stand in."""
+        for sdk in (29, 30, 33):
+            with self.subTest(sdk=sdk):
+                device = NoGetRoleHoldersPhone(sdk, dumpsys_role=None)
                 with sim.simulated(device):
                     code, out, err = sim.run_cli(device, "--json", "roles")
                     self.assertEqual(code, 0, err)
@@ -181,6 +229,69 @@ class NoGetRoleHoldersTests(unittest.TestCase):
             with self.subTest(sdk=sdk), mock.patch.object(adb, "adb_run", return_value=missing):
                 with self.assertRaises(adb.AdbError):
                     adb.role_holders("S", sdk=sdk)
+
+
+def role_block(name: str, *holders: str) -> str:
+    lines = ["      {", f"        name={name}"]
+    if len(holders) == 1:
+        lines.append(f"        holders={holders[0]}")
+    elif holders:
+        lines += ["        holders=["] + [f"          {h}" for h in holders] + ["        ]"]
+    return "\n".join(lines + ["      }"]) + "\n"
+
+
+def user_state(user: int, roles: str, named: bool) -> str:
+    """One `RoleUserState.dump`: `user_states={` alone, or an unnamed `{` inside `user_states=[`."""
+    head, tail = ("  user_states={\n", "  }\n") if named else ("    {\n", "    }\n")
+    return head + f"    user_id={user}\n    version=1\n    packages_hash=00\n    roles=[\n" + roles + "    ]\n" + tail
+
+
+class DumpsysRoleParserTests(unittest.TestCase):
+    SMS = role_block("android.app.role.SMS", "com.oneplus.mms")
+
+    def test_device_fixture(self):
+        parsed = adb.parse_dumpsys_role(read("oneplus_api30", "dumpsys_role.out"))
+        self.assertEqual(parsed["android.app.role.SMS"], ["com.oneplus.mms"])
+        self.assertEqual(parsed["android.app.role.DIALER"], ["com.oneplus.dialer"])
+        self.assertEqual(parsed["android.app.role.HOME"], ["net.oneplus.launcher"])
+        self.assertEqual(parsed["android.app.role.CALL_SCREENING"], [])
+
+    def test_multi_user_takes_user_0_only(self):
+        other = role_block("android.app.role.SMS", "com.android.messaging")
+        text = ("ROLE STATE (dumpsys role):\n{\n  user_states=[\n" + user_state(10, other, False)
+                + user_state(0, self.SMS, False) + "  ]\n}\n")
+        self.assertEqual(adb.parse_dumpsys_role(text), {"android.app.role.SMS": ["com.oneplus.mms"]})
+
+    def test_several_holders(self):
+        both = role_block("android.app.role.SMS", "com.oneplus.mms", "com.android.messaging")
+        commas = role_block("android.app.role.SMS", "com.oneplus.mms,com.android.messaging")
+        for roles in (both, commas):
+            text = "{\n" + user_state(0, roles, True) + "}\n"
+            self.assertEqual(adb.parse_dumpsys_role(text),
+                             {"android.app.role.SMS": ["com.android.messaging", "com.oneplus.mms"]})
+
+    def test_unparseable_is_none(self):
+        good = "{\n" + user_state(0, self.SMS, True) + "}\n"
+        self.assertIsNotNone(adb.parse_dumpsys_role(good))
+        two_user_0 = ("{\n  user_states=[\n" + user_state(0, self.SMS, False) + user_state(0, self.SMS, False)
+                      + "  ]\n}\n")
+        cases = {
+            "empty": "",
+            "denied": "Permission Denial: can't dump role from pid=1\n",
+            "truncated": good[:-3],
+            "trailing": good + "}\n",
+            "no user 0": good.replace("user_id=0", "user_id=10"),
+            "two user 0": two_user_0,
+            "no roles": good.replace("    roles=[\n" + self.SMS + "    ]\n", ""),
+            "bad holder": good.replace("com.oneplus.mms", "com.oneplus.mms; rm"),
+            "two names": good.replace("        name=android.app.role.SMS\n",
+                                      "        name=android.app.role.SMS\n        name=android.app.role.HOME\n"),
+            "duplicate role": good.replace(self.SMS, self.SMS + self.SMS),
+            "odd line": good.replace("    version=1\n", "    version 1\n"),
+        }
+        for label, text in cases.items():
+            with self.subTest(label):
+                self.assertIsNone(adb.parse_dumpsys_role(text))
 
 
 class Android16Tests(unittest.TestCase):
