@@ -93,6 +93,11 @@
       "breaks": "Only game mode."
     },
     {
+      "package": "com.motorola.livewallpaper3",
+      "why": "Moving wallpapers from Motorola.",
+      "breaks": "Those wallpapers. If one is set, the wallpaper resets."
+    },
+    {
       "package": "com.motorola.mobiledesktop",
       "why": "Shows a desktop on a TV or PC.",
       "breaks": "Desktop mode."

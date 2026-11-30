@@ -158,5 +158,18 @@ class NewBrandProfilesTest(unittest.TestCase):
                 self.assertGreater(len(outcome), len("skipped"), "a skip needs a reason")
 
 
+class MotorolaLiveWallpaperNameTest(unittest.TestCase):
+    def test_no_entry_uses_the_wrong_live_wallpaper_package(self):
+        """Motorola's package is com.motorola.livewallpaper3 (the privapp XML declares it)."""
+        wrong = "com.motorola.livewallpaper"
+        entries = json.loads((ROOT / "catalog" / "packages.json").read_text(encoding="utf-8"))["entries"]
+        self.assertNotIn(wrong, [e["package"] for e in entries])
+        for path in sorted((ROOT / "profiles").rglob("*.json")):
+            profile = json.loads(path.read_text(encoding="utf-8"))
+            for key in ("disable", "ask", "never"):
+                with self.subTest(profile=path.name, section=key):
+                    self.assertNotIn(wrong, [r["package"] for r in profile.get(key, [])])
+
+
 if __name__ == "__main__":
     unittest.main()

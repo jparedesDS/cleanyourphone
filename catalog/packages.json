@@ -8886,7 +8886,7 @@
       ]
     },
     {
-      "package": "com.motorola.livewallpaper",
+      "package": "com.motorola.livewallpaper3",
       "brands": [
         "motorola"
       ],
@@ -8908,7 +8908,11 @@
       "alternative": null,
       "min_sdk": null,
       "sources": [
-        "profiles/motorola/motorola-moto-g75-5g.json"
+        "profiles/motorola/motorola-moto-g75-5g.json",
+        "profiles/motorola/motorola-moto-g13-g23.json",
+        "profiles/motorola/motorola-moto-g34-5g.json",
+        "profiles/motorola/motorola-moto-g54-5g.json",
+        "https://github.com/4mede/motorola_paros_dump/blob/user-16-VUQ35HV-W1-ST28-485db0-release-keys/system_ext/etc/permissions/privapp-permissions-com.motorola.livewallpaper.xml"
       ]
     },
     {
