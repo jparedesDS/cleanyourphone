@@ -38,7 +38,7 @@ repository.
 | `SKILL.md` | The product: agent-agnostic procedure and safety rules. |
 | `PROMPT.md`, `PROMPT.es.md` | Short prompts for agents that do not load skills. |
 | `README.md`, `README.es.md` | Front page and Spanish translation. |
-| `tools/phone.py` | The CLI: `doctor`, `probe`, `backup`, `list`, `roles`, `plan`, `apply`, `wizard`, `connect`, `disable`, `enable`, `silence`, `unsilence`, `restore`, `verify`, `ads`, `bisect`, `recheck`, `reapply`, `export`, `import`, `reboot`, `battery`, `dns`, `report`, `profiles`, `protected`, `validate`. |
+| `tools/phone.py` | The CLI: `doctor`, `probe`, `backup`, `list`, `roles`, `plan`, `apply`, `wizard`, `connect`, `disable`, `enable`, `silence`, `unsilence`, `restore`, `verify`, `ads`, `common`, `bisect`, `recheck`, `reapply`, `export`, `import`, `reboot`, `battery`, `dns`, `report`, `profiles`, `protected`, `validate`. |
 | `tools/connect.py`, `tools/qr.py` | `cleanyourphone connect` (QR pairing, USB diagnosis) and its QR encoder. |
 | `tools/catalog.py` | Loads and validates `catalog/ads.json`; builds the `ads` rows and brand guides. |
 | `tools/brand_text.py` | Brand hints (en/es) for `doctor`, `connect` and refusals, e.g. Xiaomi's second USB switch. |

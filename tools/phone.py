@@ -38,6 +38,9 @@ except ImportError:  # run as tools/phone.py
     import ui  # type: ignore
 
 
+ANDROID_5_TEXT = ui.ANDROID_5_TEXT  # shared with `common`; defined in ui to avoid an import cycle
+
+
 def _bisect():
     """`bisect_search` imports this module, so it is imported on first use, not at the top."""
     # Keep phone.py free of module-level mutable state: run as tools/phone.py, bisect_search
@@ -47,6 +50,14 @@ def _bisect():
     except ImportError:  # run as tools/phone.py
         import bisect_search  # type: ignore
     return bisect_search
+
+
+def _common():
+    try:  # imported as tools.phone
+        from . import common
+    except ImportError:  # run as tools/phone.py
+        import common  # type: ignore
+    return common
 
 
 def _upkeep():
@@ -1422,6 +1433,7 @@ def build_parser() -> argparse.ArgumentParser:
     verify.set_defaults(func=cmd_verify)
 
     extra.add_subparsers(sub)
+    _common().add_subparsers(sub)
     reboot.add_subparsers(sub, _seconds)
     _bisect().add_subparsers(sub)
     _upkeep().add_subparsers(sub)

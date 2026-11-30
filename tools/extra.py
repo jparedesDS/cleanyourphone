@@ -8,7 +8,7 @@ import re
 import secrets
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Callable, Dict, List, Optional
 
 try:  # imported as tools.extra
     from . import adb, bench, catalog, checks, profiles, protected, silence, ui
@@ -519,12 +519,12 @@ def _load_valid_ads() -> Dict[str, Any]:
     return data
 
 
-def cmd_ads(args: argparse.Namespace) -> int:
-    if getattr(args, "ads_command", None) == "open":
-        return cmd_ads_open(args)
-    data = _load_valid_ads()
-    serial = adb.pick_serial(args.serial)
-    probe = adb.probe_device(serial)
+def phone_blocker(serial: str, probe: Dict[str, Any]) -> Callable[[str], Optional[str]]:
+    """A `package -> reason or None` check shared by `ads` and `common`.
+
+    Fails closed: unreadable role holders or keyboard exit 2. Blocks protected packages, role
+    holders, the current keyboard, packages kept on by bisect and the matching profile's `never`.
+    """
     try:
         holders, _supported = adb.role_holders(serial)
         ime = adb.read_default_ime(serial)
@@ -539,7 +539,7 @@ def cmd_ads(args: argparse.Namespace) -> int:
     except adb.UnknownDeviceError:
         kept = {}  # read-only: without the journal nothing is known to be kept
 
-    def blocked(package: str):
+    def blocked(package: str) -> Optional[str]:
         why = protected.reason(package)
         if why:
             return why
@@ -553,6 +553,16 @@ def cmd_ads(args: argparse.Namespace) -> int:
             return "never touch on this phone's profile"
         return None
 
+    return blocked
+
+
+def cmd_ads(args: argparse.Namespace) -> int:
+    if getattr(args, "ads_command", None) == "open":
+        return cmd_ads_open(args)
+    data = _load_valid_ads()
+    serial = adb.pick_serial(args.serial)
+    probe = adb.probe_device(serial)
+    blocked = phone_blocker(serial, probe)
     enabled = adb.package_set(serial, "-e")
     brand = catalog.brand_key(probe)
     rows = catalog.ads_rows(data, enabled, brand, args.lang, blocked)

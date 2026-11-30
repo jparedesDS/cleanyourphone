@@ -6,6 +6,8 @@ import json
 import sys
 from typing import Any, Iterable, List, Sequence
 
+ANDROID_5_TEXT = "Android 5: CleanYourPhone can only show a report on this phone; it cannot turn apps off without root."
+
 
 def die(message: str, code: int = 2) -> None:
     print(f"error: {message}", file=sys.stderr)
