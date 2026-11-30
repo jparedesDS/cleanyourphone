@@ -73,29 +73,6 @@
       ]
     },
     {
-      "package": "com.xiaomi.ugd",
-      "brands": [
-        "xiaomi"
-      ],
-      "kind": "recommendations",
-      "name": {
-        "en": "Xiaomi promotions service",
-        "es": "Servicio de promociones de Xiaomi"
-      },
-      "what": {
-        "en": "Pushes offers and suggested apps to get you to install or use more things.",
-        "es": "Muestra ofertas y apps sugeridas para que instales o uses más cosas."
-      },
-      "breaks": {
-        "en": "Nothing you use.",
-        "es": "Nada que uses."
-      },
-      "default": "disable",
-      "sources": [
-        "profiles/poco/poco-f5.json"
-      ]
-    },
-    {
       "package": "com.miui.thirdappassistant",
       "brands": [
         "xiaomi"
@@ -1649,20 +1626,21 @@
       ],
       "kind": "preload_stub",
       "name": {
-        "en": "Verizon app installer",
-        "es": "Instalador de apps de Verizon"
+        "en": "Verizon retail demo and preload",
+        "es": "Demo de tienda y preinstalación de Verizon"
       },
       "what": {
-        "en": "Installs apps chosen by Verizon when you set up the phone.",
-        "es": "Instala apps que elige Verizon al configurar el teléfono."
+        "en": "A Verizon background app for store demo mode and carrier preloads. It runs without a screen of its own.",
+        "es": "Una app de Verizon en segundo plano para el modo demo de tienda y las apps preinstaladas del operador. No tiene pantalla propia."
       },
       "breaks": {
-        "en": "Nothing you use. Your line keeps working.",
-        "es": "Nada que uses. Tu línea sigue funcionando."
+        "en": "Nothing you use on a phone you own. Your line keeps working.",
+        "es": "Nada que uses en un móvil que es tuyo. Tu línea sigue funcionando."
       },
       "default": "disable",
       "sources": [
-        "profiles/google/pixel-6-pro.json"
+        "profiles/google/pixel-6-pro.json",
+        "https://sysapps.bayton.org/packages/com.customermobile.preload.vzw"
       ]
     },
     {

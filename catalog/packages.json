@@ -3588,6 +3588,34 @@
       ]
     },
     {
+      "package": "com.xiaomi.ugd",
+      "brands": [
+        "xiaomi"
+      ],
+      "name": {
+        "en": "GPU driver updater",
+        "es": "Actualizador del driver gráfico"
+      },
+      "what": {
+        "en": "A Xiaomi system service that installs updated graphics drivers.",
+        "es": "Un servicio del sistema de Xiaomi que instala drivers gráficos actualizados."
+      },
+      "breaks": {
+        "en": "Graphics driver updates from Xiaomi. Games and apps may lose fixes or speed-ups.",
+        "es": "Las actualizaciones del driver gráfico de Xiaomi. Juegos y apps pueden perder arreglos o mejoras de velocidad."
+      },
+      "risk": "expert",
+      "depends_on": [],
+      "needed_by": [],
+      "alternative": null,
+      "min_sdk": null,
+      "sources": [
+        "profiles/poco/poco-f5.json",
+        "profiles/poco/poco-f6.json",
+        "https://sysapps.bayton.org/packages/com.xiaomi.ugd"
+      ]
+    },
+    {
       "package": "com.miui.cloudbackup",
       "brands": [
         "xiaomi"
