@@ -6,7 +6,7 @@ All notable changes to CleanYourPhone are documented here. The format is based o
 
 ## [Unreleased]
 
-## 0.4.0 - Unreleased
+## 0.4.0 - 2026-11-30
 
 ### Added
 
