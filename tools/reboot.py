@@ -1,15 +1,16 @@
 """`cleanyourphone reboot --wait`: restart the phone once, wait for it, then verify.
 
 It replaces raw `sleep`, `adb wait-for-device` and `getprop` polling in an agent's shell, which
-often has no terminal and a fixed command timeout. Every wait is bounded: the whole command never
-takes longer than `--timeout` seconds before `verify`, and each adb call gets at most the time left.
+often has no terminal and a fixed command timeout. Every wait is bounded: the phone gets `--timeout` seconds to boot, then the owner gets
+`--unlock-timeout` seconds of their own to unlock it, before `verify`; each adb call gets at most the
+time left.
 
 The command first waits SETTLE seconds (outside `--timeout`) so Android saves the changes.
 Outcomes (`status` in `--json`): `ok`; `verify_failed` (exit 1); `offline`, `unauthorized`,
 `wifi_dropped`, `timeout`, `different_phone` or `locked` (exit 2), each with a plain `message` and
 the `next` step. `different_phone`: the phone that came back has another `adb.device_key`, so nothing
 is verified and the caller must stop (the app ends its test round). `locked`: the phone booted but
-was not unlocked once before the time ran out; until then its apps' storage is closed and the SMS
+was not unlocked once within `--unlock-timeout`; until then its apps' storage is closed and the SMS
 app, for one, cannot be read, so nothing is verified.
 """
 
@@ -29,6 +30,7 @@ except ImportError:  # run as tools/phone.py
     import ui  # type: ignore
 
 DEFAULT_TIMEOUT = 180.0
+DEFAULT_UNLOCK_TIMEOUT = 180.0  # after boot completes; not shared with the boot wait
 POLL = 3.0  # seconds between checks
 CALL = 10.0  # at most this long for one adb call while waiting
 MIN_DOWN = 10.0  # a phone seen "up" sooner than this after `adb reboot` may not have gone down yet
@@ -137,11 +139,11 @@ def wait_for_unlock(serial: str, deadline: float, tell: Callable[[], None]) -> s
     return "locked"
 
 
-def wait_for_boot(serial: str, timeout: float, after_boot: Optional[Callable[[float], str]] = None) -> str:
+def wait_for_boot(serial: str, timeout: float, after_boot: Optional[Callable[[], str]] = None) -> str:
     """Settle, restart and wait. Returns `ok`, `offline`, `unauthorized`, `wifi_dropped` or `timeout`.
 
-    Once the phone has booted, `after_boot(deadline)` (when given) decides the status within the
-    same `timeout`: `cmd_reboot` checks it is the same phone, then waits for the first unlock.
+    Once the phone has booted, `after_boot()` (when given) decides the status, with its own time:
+    `cmd_reboot` checks it is the same phone, then waits for the first unlock.
     """
     time.sleep(SETTLE)
     network = adb._is_network_serial(serial)
@@ -174,7 +176,7 @@ def wait_for_boot(serial: str, timeout: float, after_boot: Optional[Callable[[fl
         if state == "device":
             if _booted(serial, deadline):
                 if went_down or time.monotonic() - started >= MIN_DOWN:
-                    return after_boot(deadline) if after_boot else "ok"
+                    return after_boot() if after_boot else "ok"
             else:
                 went_down = True
         else:
@@ -203,11 +205,13 @@ def cmd_reboot(args: argparse.Namespace) -> int:
         ui.die("use `cleanyourphone reboot --wait`: it restarts the phone once, waits and verifies.")
     serial = adb.pick_serial(args.serial)
     timeout = float(args.timeout)
+    unlock_timeout = float(getattr(args, "unlock_timeout", DEFAULT_UNLOCK_TIMEOUT))
     want_json = bool(getattr(args, "json", False))
     lang = connect_text.pick_lang(getattr(args, "lang", None))
     if not want_json:
         print(f"Waiting {int(SETTLE)} s so the phone saves the changes...", flush=True)
-        print(f"Then restarting the phone and waiting up to {int(timeout)} s for it to come back.", flush=True)
+        print(f"Then restarting the phone and waiting up to {int(timeout)} s for it to come back, "
+              f"and up to {int(unlock_timeout)} s more for you to unlock it.", flush=True)
 
     def ask_unlock() -> None:
         # With --json, stdout stays one JSON document: the request goes to stderr.
@@ -215,13 +219,13 @@ def cmd_reboot(args: argparse.Namespace) -> int:
 
     before = _device_key(serial)
 
-    def after_boot(deadline: float) -> str:
+    def after_boot() -> str:
         # The same transport can bring back another phone (a reused Wi-Fi address, a cable swap).
         # A phone identified before must be identified again as the same one; otherwise stop,
         # before asking anyone to unlock it.
         if before is not None and _device_key(serial) != before:
             return "different_phone"
-        return wait_for_unlock(serial, deadline, ask_unlock)
+        return wait_for_unlock(serial, time.monotonic() + unlock_timeout, ask_unlock)
 
     status = wait_for_boot(serial, timeout, after_boot=after_boot)
     result: Dict[str, Any] = {"status": status, "message": None, "next": None, "checks": []}
@@ -256,6 +260,8 @@ def add_subparsers(sub: argparse._SubParsersAction, seconds) -> None:
     cmd.add_argument("--wait", action="store_true", help="wait for the phone to come back, then verify")
     cmd.add_argument("--timeout", type=seconds, default=DEFAULT_TIMEOUT, metavar="SECONDS",
                      help=f"seconds to wait for the phone (default {int(DEFAULT_TIMEOUT)})")
+    cmd.add_argument("--unlock-timeout", type=seconds, default=DEFAULT_UNLOCK_TIMEOUT, metavar="SECONDS",
+                     help=f"seconds to wait, after the restart, for the first unlock (default {int(DEFAULT_UNLOCK_TIMEOUT)})")
     cmd.add_argument("--lang", choices=["en", "es"], default=None,
                      help="language of the unlock request (default: system)")
     cmd.add_argument("--json", action="store_true", default=argparse.SUPPRESS)

@@ -309,8 +309,32 @@ class UnlockTests(unittest.TestCase):
         self.assertIn("Unlock the phone with your PIN, pattern or password", data["next"])
         self.assertIn("cleanyourphone verify", data["next"])
         self.assertEqual(err.count(UNLOCK_ES), 1)
-        self.assertLessEqual(clock.now - phone_.synced_at, 90 + 1e-6)  # within the same --timeout
-        self.assertTrue(all(t <= 90 for t in phone_.timeouts[1:]))
+        self.assertLessEqual(clock.now - phone_.synced_at, 90 + reboot.DEFAULT_UNLOCK_TIMEOUT + 1e-6)
+        self.assertEqual(reboot.DEFAULT_UNLOCK_TIMEOUT, 180.0)
+
+    def test_unlock_wait_has_its_own_budget(self):
+        """A slow boot must not eat the time the owner has to unlock."""
+        clock = Clock()
+        device = pixel()
+        with sim.simulated(device):
+            phone_ = RebootingPhone(device, clock, locked=100.0, booting=50.0)
+            code, out, err = run(phone_, clock, "--json", "reboot", "--wait", "--timeout", "90",
+                                 "--unlock-timeout", "150")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(json.loads(out)["status"], "ok")
+
+    def test_unlock_wait_is_bounded_by_unlock_timeout(self):
+        clock = Clock()
+        device = pixel()
+        with sim.simulated(device):
+            phone_ = RebootingPhone(device, clock, locked=None)
+            code, out, err = run(phone_, clock, "--json", "reboot", "--wait", "--timeout", "300",
+                                 "--unlock-timeout", "45", "--lang", "en")
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(out)["status"], "locked")
+        self.assertEqual(err.count(UNLOCK), 1)
+        booted_by = phone_.rebooted_at + phone_.down + phone_.booting
+        self.assertLessEqual(clock.now - booted_by, 45 + reboot.POLL + reboot.MIN_DOWN + 1e-6)
 
     def test_android_8_has_no_unlock_signal_and_is_not_waited_for(self):
         for sdk in ("27", ""):

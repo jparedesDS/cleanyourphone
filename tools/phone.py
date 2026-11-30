@@ -178,7 +178,7 @@ def guard_roles(serial: str, probe: Dict[str, Any]) -> tuple:
         ui.die(f"the current keyboard {ime} is disabled. Re-enable it before changing packages.")
     if not supported:
         print(
-            "note: `cmd role` is unavailable on this Android version; roles were read with older commands.",
+            f"note: role holders were read from {_roles_source_text()}.",
             file=sys.stderr,
         )
     return holders, ime
@@ -694,6 +694,13 @@ def cmd_list(args: argparse.Namespace) -> int:
     return 0
 
 
+def _roles_source_text() -> str:
+    """What `adb.role_holders` actually read when `cmd role` could not answer."""
+    if adb.last_role_source == "dumpsys role":
+        return "`dumpsys role`"
+    return "the older Android commands"
+
+
 def cmd_roles(args: argparse.Namespace) -> int:
     serial = adb.pick_serial(args.serial)
     holders, supported = adb.role_holders(serial)
@@ -708,7 +715,7 @@ def cmd_roles(args: argparse.Namespace) -> int:
     if args.json:
         ui.print_json(data)
         return 0
-    print("Role holders" + ("" if supported else " (fallback; `cmd role` unavailable)"))
+    print("Role holders" + ("" if supported else f" (read from {_roles_source_text()})"))
     for role in adb.ROLES:
         values = holders.get(role, [])
         print(f"  {role:<10} {', '.join(values) if values else '(none)'}")

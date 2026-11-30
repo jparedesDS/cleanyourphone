@@ -93,7 +93,7 @@ Override them with environment variables:
 | `bench snapshot [--label before\|after]` | Save RAM, processes, package counts, animation/refresh and DNS state. |
 | `bench compare BEFORE AFTER` | Compare two snapshots; writes a Markdown report. |
 | `bench list` | List saved snapshots, newest first. |
-| `reboot --wait [--timeout SECONDS]` | Restarts the phone once, waits for it (default 180 s) and runs `verify` (0.5.0). See below. |
+| `reboot --wait [--timeout SECONDS] [--unlock-timeout SECONDS]` | Restarts the phone once, waits for it (default 180 s), then for the first unlock (own 180 s) and runs `verify` (0.5.0). See below. |
 | `battery`, `report` | Battery baselines and reporting helpers. `report` still writes a report (without backup or undo record, `"identified": false` in `--json`) when the phone cannot be identified over Wi-Fi. |
 | `profiles`, `protected`, `validate` | Catalog, protected list and profile validation. |
 
@@ -185,14 +185,15 @@ cleanyourphone --json reboot --wait --timeout 240
 It replaces raw `adb reboot`, `adb wait-for-device` and `getprop sys.boot_completed` polling, which
 hang or time out in an agent's shell. It first waits 15 s so Android saves the disabled-app and
 permission state (restarting at once can bring apps back); that pause is not counted in `--timeout`.
-Every wait is bounded: the command never waits longer than
-`--timeout` (default 180 s) before `verify`, and each adb call gets at most the time left; give the
-shell command about two minutes more than `--timeout`. Exit `0`: restarted and `verify` passed;
+Every wait is bounded: the phone gets
+`--timeout` (default 180 s) to boot, then the person gets `--unlock-timeout` (default 180 s, counted
+from the moment the phone has booted) to unlock it, before `verify`; each adb call gets at most the time left; give the
+shell command about two minutes more than `--timeout` plus `--unlock-timeout`. Exit `0`: restarted and `verify` passed;
 `1`: restarted but a check failed (`verify_failed`); `2`: `offline`, `unauthorized` (unlock the
 phone and accept the prompt), `wifi_dropped` (turn Wireless debugging on again and run
 `cleanyourphone connect --qr`), `timeout`, `different_phone` (another phone came back after the restart: connect the one you were cleaning and run `cleanyourphone verify`), or `locked`
-(the phone booted but was not unlocked before `--timeout` ran out: unlock it and run
-`cleanyourphone verify`). On Android 9 and newer the command waits, within `--timeout`, for the
+(the phone booted but was not unlocked within `--unlock-timeout`: unlock it and run
+`cleanyourphone verify`). On Android 9 and newer the command waits, within `--unlock-timeout`, for the
 first unlock after the restart (`sys.user.0.ce_available`): until then the SMS app, for one,
 cannot be read. It says once "Unlock the phone with your PIN, pattern or password." (`--lang es`:
 "Desbloquea el móvil con tu PIN, patrón o contraseña."; with `--json` on stderr). Over Wi-Fi (an `IP:port` or mDNS serial) any end state

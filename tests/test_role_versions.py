@@ -149,6 +149,18 @@ class NoGetRoleHoldersTests(unittest.TestCase):
                 self.assertNotIn("com.oneplus.mms", device.disabled)
                 self.assertFalse([c for c in device.commands if c.startswith("telecom ")])
 
+    def test_dumpsys_role_is_labelled_as_what_was_read(self):
+        device = NoGetRoleHoldersPhone(30, sms_resolves=False)
+        with sim.simulated(device):
+            code, out, err = sim.run_cli(device, "roles")
+            self.assertEqual(code, 0, err)
+            self.assertIn("read from `dumpsys role`", out)
+            self.assertNotIn("unavailable", out)
+            code, out, err = sim.run_cli(device, "plan", "--profile", "generic-android")
+            self.assertEqual(code, 0, err)
+            self.assertIn("role holders were read from `dumpsys role`", err + out)
+            self.assertNotIn("is unavailable on this Android", err + out)
+
     def test_unparseable_dumpsys_role_falls_back_to_legacy_reads(self):
         dumps = (None, "Permission Denial: can't dump role\n", read("oneplus_api30", "dumpsys_role.out")[:-3])
         for dump in dumps:
@@ -180,6 +192,7 @@ class NoGetRoleHoldersTests(unittest.TestCase):
                     code, out, err = sim.run_cli(device, "roles")
                     self.assertEqual(code, 0, err)
                     self.assertNotIn("data/user", out)
+                    self.assertIn("read from the older Android commands", out)
                     code, out, err = sim.run_cli(device, "plan", "--profile", "generic-android")
                     self.assertEqual(code, 0, err)
                     code, out, err = sim.run_cli(device, "common", "--json")

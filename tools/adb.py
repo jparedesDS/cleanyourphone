@@ -571,6 +571,11 @@ def parse_dumpsys_role(text: str) -> Optional[Dict[str, List[str]]]:
     return found
 
 
+# Where the last `role_holders` call read the holders: "cmd role", "dumpsys role" or "legacy reads".
+# Only for labels shown to the person; the answer itself is the return value.
+last_role_source = "cmd role"
+
+
 def role_holders(serial: str, sdk: Optional[int] = None) -> Tuple[Dict[str, List[str]], bool]:
     """Return role -> package list and whether `cmd role` worked (Android 10+).
 
@@ -581,6 +586,8 @@ def role_holders(serial: str, sdk: Optional[int] = None) -> Tuple[Dict[str, List
     that every holder is enabled before changing a package. `sdk` (from the probe) picks the
     legacy reads; it is read from the phone when not given.
     """
+    global last_role_source
+    last_role_source = "cmd role"
     holders: Dict[str, List[str]] = {}
     supported = True
     subcommand_missing = False
@@ -635,6 +642,7 @@ def role_holders(serial: str, sdk: Optional[int] = None) -> Tuple[Dict[str, List
         if subcommand_missing and sdk >= 29:
             dumped = parse_dumpsys_role(_shell_or_empty("dumpsys role", serial))
         if dumped is not None:
+            last_role_source = "dumpsys role"
             return {name: dumped[role] for name, role in ROLES.items() if role in dumped}, supported
         for name, package in (
             ("DIALER", legacy_dialer_package(serial, sdk)),
@@ -643,6 +651,7 @@ def role_holders(serial: str, sdk: Optional[int] = None) -> Tuple[Dict[str, List
         ):
             if package:
                 holders[name] = [package]
+        last_role_source = "legacy reads"
     return holders, supported
 
 

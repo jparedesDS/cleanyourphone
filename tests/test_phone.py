@@ -787,7 +787,7 @@ class WizardTests(unittest.TestCase):
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
                 self.assertEqual(phone.guard_roles("SERIAL", self.probe()), (holders, "ime"))
         self.assertEqual(out.getvalue(), "")
-        self.assertIn("cmd role", err.getvalue())
+        self.assertIn("role holders were read from", err.getvalue())
 
     def test_no_exact_profile_is_a_clean_stop(self):
         with mock.patch.object(phone.adb, "pick_serial", return_value="SERIAL"), \

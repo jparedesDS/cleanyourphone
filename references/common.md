@@ -42,12 +42,12 @@ with "Always": the fix is in `references/triage.md` (Android 5 to 7).
 2. `cleanyourphone disable <up to five packages>`, then `cleanyourphone verify`. Five at most per
    batch; any failure: `cleanyourphone enable` the whole batch and stop.
 3. **Test restart after the first batch.** Run `cleanyourphone reboot --wait` (give the shell at
-   least 300000 ms). Then have the person check, one message at a time: a call in and out, an SMS,
+   least 420000 ms: up to 180 s to boot, then up to 180 s for the person to unlock, set with `--unlock-timeout`). Then have the person check, one message at a time: a call in and out, an SMS,
    the camera, and the home screen. If it reports `status: "different_phone"`, another phone came
    back: connect the phone you were cleaning and run `cleanyourphone verify`. When it says "Unlock the
    phone with your PIN, pattern or password", pass that on: it waits for the first unlock before it
    checks. Any other failure (exit 2: `offline`, `unauthorized`, `wifi_dropped`, `timeout`,
-   `locked` (never unlocked in time); exit 1: `verify_failed`) ends the
+   `locked` (not unlocked within `--unlock-timeout`); exit 1: `verify_failed`) ends the
    round: do its `Next:` line, apply no more batches, then `cleanyourphone verify` or
    `cleanyourphone restore`.
 4. If all four work, apply the remaining batches (each followed by `verify`), then one final
