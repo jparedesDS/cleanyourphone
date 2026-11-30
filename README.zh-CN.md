@@ -203,7 +203,7 @@ cp SKILL.md ~/.claude/skills/cleanyourphone/SKILL.md
 
 如果某款手机尚未覆盖，使用者可以请求机型配置或报告 bug，而无需提供序列号、IP 地址、IMEI 或 MAC 地址：
 
-- **Web：** [cleanyourphone 反馈表单](https://cleanyourphone.org/#feedback)。
+- **Web：** [cleanyourphone 反馈表单](https://github.com/jparedesDS/cleanyourphone/discussions)。
 - **应用：** 顶栏中的 **反馈**；清单已预填且可编辑。
 - **Skill：** `python scripts/feedback.py --kind profile --checklist-file feedback.txt` 会预览 payload；只有在使用者同意后才添加 `--yes`。
 
@@ -311,7 +311,7 @@ Windows 应用遵循同样的规则：`device` 机型配置可以使用经过测
 有，[cleanyourphone-app](https://github.com/jparedesDS/cleanyourphone-app) 中有一个可选的 Windows 应用。它是早期 MVP，未进行代码签名，只会在已知机型配置上继续。其他所有手机仍然走 Skill。
 
 **如何报告新机型或发送反馈？**
-使用[网页表单](https://cleanyourphone.org/#feedback)、应用中的 **反馈**，或 Skill 里的 `scripts/feedback.py`。它是自愿加入的，会预览 payload，并排除序列号、IP、IMEI 和 MAC 地址。见 [docs/FEEDBACK.md](docs/FEEDBACK.md)。
+使用[网页表单](https://github.com/jparedesDS/cleanyourphone/discussions)、应用中的 **反馈**，或 Skill 里的 `scripts/feedback.py`。它是自愿加入的，会预览 payload，并排除序列号、IP、IMEI 和 MAC 地址。见 [docs/FEEDBACK.md](docs/FEEDBACK.md)。
 
 ## 参与贡献
 
@@ -319,7 +319,7 @@ Windows 应用遵循同样的规则：`device` 机型配置可以使用经过测
 - `documented` 机型配置：使用 `scripts/dump_inventory.py`，在 `sources` 中引用原始转储，并让 `disable` 保持为空。
 - 防护逻辑、解析器或 CLI 修复：在 `tests/` 中添加测试。
 - 安全规则变更：先开 issue。这些规则就是产品。
-- 你无法亲自测试的手机：发送[机型配置请求](https://cleanyourphone.org/#feedback)，附上型号、Android 版本、构建和构建指纹。不要提供序列号或 IP。
+- 你无法亲自测试的手机：发送[机型配置请求](https://github.com/jparedesDS/cleanyourphone/discussions)，附上型号、Android 版本、构建和构建指纹。不要提供序列号或 IP。
 - 品牌或标志变更：修改资源前请阅读 [docs/BRAND.md](docs/BRAND.md)。
 - 修改仓库前请阅读 [AGENTS.md](AGENTS.md)。
 

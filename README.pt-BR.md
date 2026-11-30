@@ -247,7 +247,7 @@ Depois peça: **"Limpe meu celular"** ou **"Use o cleanyourphone no meu Pixel"**
 Se um celular não está coberto, a pessoa pode pedir um perfil ou reportar um bug sem compartilhar
 número de série, endereço IP, IMEI ou endereço MAC:
 
-- **Site:** [formulário de feedback do cleanyourphone](https://cleanyourphone.org/#feedback).
+- **Site:** [formulário de feedback do cleanyourphone](https://github.com/jparedesDS/cleanyourphone/discussions).
 - **App:** **Feedback** no cabeçalho; o checklist vem preenchido e editável.
 - **Skill:** `python scripts/feedback.py --kind profile --checklist-file feedback.txt` mostra o payload;
   adicione `--yes` só depois que a pessoa aprovar.
@@ -396,7 +396,7 @@ Sim, um app opcional para Windows em [cleanyourphone-app](https://github.com/jpa
 sendo o caminho para qualquer outro celular.
 
 **Como reporto um celular ou envio feedback?**
-Use o [formulário web](https://cleanyourphone.org/#feedback), o **Feedback** no
+Use o [formulário web](https://github.com/jparedesDS/cleanyourphone/discussions), o **Feedback** no
 app ou `scripts/feedback.py` da skill. É opt-in, mostra o payload antes e exclui número de série, IP,
 IMEI e endereços MAC. Veja [docs/FEEDBACK.md](docs/FEEDBACK.md).
 
@@ -408,7 +408,7 @@ IMEI e endereços MAC. Veja [docs/FEEDBACK.md](docs/FEEDBACK.md).
   `disable` vazio.
 - Um guard, parser ou correção de CLI: adicione um teste em `tests/`.
 - Uma mudança em regra de segurança: abra uma issue primeiro. Essas regras são o produto.
-- Um celular que você não consegue testar: envie um [pedido de perfil](https://cleanyourphone.org/#feedback)
+- Um celular que você não consegue testar: envie um [pedido de perfil](https://github.com/jparedesDS/cleanyourphone/discussions)
   com modelo, Android, build e fingerprint. Sem número de série nem IP.
 - Mudanças de marca ou logo: leia [docs/BRAND.md](docs/BRAND.md) antes de mexer nos assets.
 - Leia [AGENTS.md](AGENTS.md) antes de mudar o repositório.

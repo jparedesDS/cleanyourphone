@@ -261,7 +261,7 @@ Demandez ensuite : **« Nettoie mon téléphone »** ou **« Utilise cleanyourph
 Si un téléphone n’est pas couvert, la personne peut demander un profil ou signaler un bug sans
 partager de numéro de série, d’adresse IP, d’IMEI ni d’adresse MAC :
 
-- **Web :** [formulaire de retour CleanYourPhone](https://cleanyourphone.org/#feedback).
+- **Web :** [formulaire de retour CleanYourPhone](https://github.com/jparedesDS/cleanyourphone/discussions).
 - **App :** **Feedback** dans l’en-tête ; la liste de vérification est préremplie et modifiable.
 - **Skill :** `python scripts/feedback.py --kind profile --checklist-file feedback.txt` prévisualise
   le payload ; ajoutez `--yes` seulement après approbation de la personne.
@@ -424,7 +424,7 @@ signé, qui ne continue qu’avec un profil connu. La skill reste la voie pour t
 téléphones.
 
 **Comment signaler un téléphone ou envoyer un retour ?**
-Utilisez le [formulaire web](https://cleanyourphone.org/#feedback), **Feedback**
+Utilisez le [formulaire web](https://github.com/jparedesDS/cleanyourphone/discussions), **Feedback**
 dans l’app, ou `scripts/feedback.py` depuis la skill. L’envoi est volontaire, le payload est
 prévisualisé et le numéro de série, l’IP, l’IMEI et les adresses MAC sont exclus. Voir
 [docs/FEEDBACK.md](docs/FEEDBACK.md).
@@ -438,7 +438,7 @@ prévisualisé et le numéro de série, l’IP, l’IMEI et les adresses MAC son
 - Un correctif de garde-fou, de parser ou du CLI : ajoutez un test dans `tests/`.
 - Un changement de règle de sécurité : ouvrez d’abord une issue. Ces règles sont le produit.
 - Un téléphone que vous ne pouvez pas tester vous-même : envoyez une
-  [demande de profil](https://cleanyourphone.org/#feedback) avec modèle, Android,
+  [demande de profil](https://github.com/jparedesDS/cleanyourphone/discussions) avec modèle, Android,
   build et empreinte. Sans numéro de série ni IP.
 - Changements de marque ou de logo : lisez [docs/BRAND.md](docs/BRAND.md) avant de modifier les
   assets.

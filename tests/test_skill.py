@@ -164,7 +164,7 @@ class SkillTest(unittest.TestCase):
             "dns.md": ("private_dns_specifier", "cyp-check", "YouTube", "dns restore"),
             "manual-adb.md": ("pm list packages -f", "dumpsys device_policy", "animator_duration_scale",
                               "pm disable-user --user 0"),
-            "feedback.md": ("scripts/feedback.py --yes", "explicit permission", "cleanyourphone.org/#feedback"),
+            "feedback.md": ("scripts/feedback.py --yes", "explicit permission", "github.com/jparedesDS/cleanyourphone/discussions"),
             "ads.md": ("ads --json", "ads open", "--notifications", "silence_supported", "Google Play",
                        "Nothing is recorded"),
         }

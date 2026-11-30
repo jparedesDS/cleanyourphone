@@ -246,7 +246,7 @@ cp SKILL.md ~/.claude/skills/cleanyourphone/SKILL.md
 폰이 지원되지 않는다면 시리얼 번호, IP 주소, IMEI, MAC 주소를 공유하지 않고도 프로필을
 요청하거나 버그를 보고할 수 있습니다:
 
-- **웹:** [cleanyourphone 피드백 양식](https://cleanyourphone.org/#feedback).
+- **웹:** [cleanyourphone 피드백 양식](https://github.com/jparedesDS/cleanyourphone/discussions).
 - **앱:** 헤더의 **피드백**; 체크리스트가 미리 채워져 있고 편집할 수 있습니다.
 - **스킬:** `python scripts/feedback.py --kind profile --checklist-file feedback.txt`로
   페이로드를 미리 봅니다. 사용자가 승인한 뒤에만 `--yes`를 추가하세요.
@@ -396,7 +396,7 @@ Google 서비스가 없는 Huawei/Honor에서는 많은 `com.google.*` 패키지
 폰에서는 스킬이 여전히 경로입니다.
 
 **폰 모델을 알리거나 피드백을 보내려면 어떻게 하나요?**
-[웹 양식](https://cleanyourphone.org/#feedback), 앱의 **피드백**, 또는 스킬의
+[웹 양식](https://github.com/jparedesDS/cleanyourphone/discussions), 앱의 **피드백**, 또는 스킬의
 `scripts/feedback.py`를 사용하세요. 옵트인 방식이며 페이로드를 미리 보여 주고 시리얼, IP, IMEI,
 MAC 주소를 제외합니다. [docs/FEEDBACK.md](docs/FEEDBACK.md)를 참고하세요.
 
@@ -409,7 +409,7 @@ MAC 주소를 제외합니다. [docs/FEEDBACK.md](docs/FEEDBACK.md)를 참고하
 - 가드, 파서, CLI 수정: `tests/`에 테스트를 추가하세요.
 - 안전 규칙 변경: 먼저 이슈를 여세요. 그 규칙들이 곧 제품입니다.
 - 직접 테스트할 수 없는 폰: 모델, Android, 빌드, fingerprint와 함께
-  [프로필 요청](https://cleanyourphone.org/#feedback)을 보내세요. 시리얼과
+  [프로필 요청](https://github.com/jparedesDS/cleanyourphone/discussions)을 보내세요. 시리얼과
   IP는 보내지 마세요.
 - 브랜드나 로고 변경: 에셋을 바꾸기 전에 [docs/BRAND.md](docs/BRAND.md)를 읽으세요.
 - 저장소를 변경하기 전에 [AGENTS.md](AGENTS.md)를 읽으세요.

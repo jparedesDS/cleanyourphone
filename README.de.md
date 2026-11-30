@@ -259,7 +259,7 @@ Dann frage: **„Räum mein Smartphone auf“** oder **„Nutze cleanyourphone a
 Wenn ein Smartphone nicht abgedeckt ist, kann die Person ein Profil anfragen oder einen Fehler
 melden, ohne Seriennummer, IP-Adresse, IMEI oder MAC-Adresse zu teilen:
 
-- **Web:** [Feedback-Formular von CleanYourPhone](https://cleanyourphone.org/#feedback).
+- **Web:** [Feedback-Formular von CleanYourPhone](https://github.com/jparedesDS/cleanyourphone/discussions).
 - **App:** **Feedback** in der Kopfzeile; die Checkliste ist vorausgefüllt und bearbeitbar.
 - **Skill:** `python scripts/feedback.py --kind profile --checklist-file feedback.txt` zeigt die
   Payload als Vorschau; füge `--yes` erst hinzu, nachdem die Person zugestimmt hat.
@@ -417,7 +417,7 @@ MVP-Version, nicht code-signiert und läuft nur bei einem bekannten Profil weite
 Weg für jedes andere Smartphone.
 
 **Wie melde ich ein Smartphone oder schicke Feedback?**
-Nutze das [Webformular](https://cleanyourphone.org/#feedback), **Feedback** in
+Nutze das [Webformular](https://github.com/jparedesDS/cleanyourphone/discussions), **Feedback** in
 der App oder `scripts/feedback.py` aus der Skill. Es ist Opt-in, zeigt die Payload als Vorschau und
 schließt Seriennummer, IP, IMEI und MAC-Adressen aus. Siehe [docs/FEEDBACK.md](docs/FEEDBACK.md).
 
@@ -430,7 +430,7 @@ schließt Seriennummer, IP, IMEI und MAC-Adressen aus. Siehe [docs/FEEDBACK.md](
 - Ein Fix an Guard, Parser oder CLI: Füge einen Test in `tests/` hinzu.
 - Eine Änderung an einer Sicherheitsregel: Öffne zuerst ein Issue. Diese Regeln sind das Produkt.
 - Ein Smartphone, das du nicht selbst testen kannst: Schicke eine
-  [Profilanfrage](https://cleanyourphone.org/#feedback) mit Modell, Android,
+  [Profilanfrage](https://github.com/jparedesDS/cleanyourphone/discussions) mit Modell, Android,
   Build und Fingerprint. Keine Seriennummer und keine IP.
 - Änderungen an Marke oder Logo: Lies [docs/BRAND.md](docs/BRAND.md), bevor du Assets änderst.
 - Lies [AGENTS.md](AGENTS.md), bevor du das Repository änderst.

@@ -239,7 +239,7 @@ cp SKILL.md ~/.claude/skills/cleanyourphone/SKILL.md
 如果某支手機尚未涵蓋，使用者可以請求設定檔或回報錯誤，而不必提供序號、IP 位址、IMEI 或
 MAC 位址：
 
-- **網頁：** [CleanYourPhone 意見回饋表單](https://cleanyourphone.org/#feedback)。
+- **網頁：** [CleanYourPhone 意見回饋表單](https://github.com/jparedesDS/cleanyourphone/discussions)。
 - **應用程式：** 標題列的 **Feedback**；檢查清單已預先填入且可編輯。
 - **Skill：** `python scripts/feedback.py --kind profile --checklist-file feedback.txt` 會預覽
   內容；只有在使用者同意後才加上 `--yes`。
@@ -379,7 +379,7 @@ GrapheneOS。
 為主要途徑。
 
 **如何回報手機或送出意見回饋？**
-使用[網頁表單](https://cleanyourphone.org/#feedback)、應用程式中的
+使用[網頁表單](https://github.com/jparedesDS/cleanyourphone/discussions)、應用程式中的
 **Feedback**，或 skill 中的 `scripts/feedback.py`。它是選擇性的、會預覽內容，並排除序號、
 IP、IMEI 與 MAC 位址。請見 [docs/FEEDBACK.md](docs/FEEDBACK.md)。
 
@@ -391,7 +391,7 @@ IP、IMEI 與 MAC 位址。請見 [docs/FEEDBACK.md](docs/FEEDBACK.md)。
   `disable` 保持空白。
 - 防護、解析器或 CLI 修正：在 `tests/` 新增測試。
 - 安全規則變更：先開一個 issue。這些規則就是產品本身。
-- 你無法自行測試的手機：送出[設定檔請求](https://cleanyourphone.org/#feedback)，
+- 你無法自行測試的手機：送出[設定檔請求](https://github.com/jparedesDS/cleanyourphone/discussions)，
   附上機型、Android、build 與指紋。不要附序號或 IP。
 - 品牌或標誌變更：變更素材前請先讀 [docs/BRAND.md](docs/BRAND.md)。
 - 變更儲存庫前請先讀 [AGENTS.md](AGENTS.md)。

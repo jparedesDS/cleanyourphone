@@ -253,7 +253,7 @@ Luego pide: **"Limpia mi móvil"** o **"Usa cleanyourphone en mi Pixel"**.
 Si tu móvil no está cubierto, puedes pedir un perfil o reportar un bug sin compartir número de serie,
 IP, IMEI ni MAC:
 
-- **Web:** [formulario de feedback](https://cleanyourphone.org/es.html#feedback).
+- **Web:** [GitHub Discussions](https://github.com/jparedesDS/cleanyourphone/discussions).
 - **App:** **Feedback** en la cabecera; el checklist viene relleno y se puede editar.
 - **Skill:** `python scripts/feedback.py --kind profile --checklist-file feedback.txt` enseña el
   payload; añade `--yes` solo después de que la persona lo apruebe.
@@ -406,7 +406,7 @@ Es una Early MVP, no está firmada y solo continúa con un perfil conocido. La s
 camino para cualquier otro móvil.
 
 **¿Cómo pido un perfil o mando feedback?**
-Usa el [formulario web](https://cleanyourphone.org/es.html#feedback), **Feedback**
+Usa [GitHub Discussions](https://github.com/jparedesDS/cleanyourphone/discussions), **Feedback**
 en la app, o `scripts/feedback.py` desde la skill. Es opt-in, enseña el payload y excluye serie, IP,
 IMEI y MAC. Ver [docs/FEEDBACK.md](docs/FEEDBACK.md).
 
@@ -418,7 +418,7 @@ IMEI y MAC. Ver [docs/FEEDBACK.md](docs/FEEDBACK.md).
   `disable` vacío.
 - Un guard, parser o arreglo del CLI: añade un test en `tests/`.
 - Un cambio de regla de seguridad: abre un issue primero. Esas reglas son el producto.
-- Un móvil que no puedes probar: envía una [petición de perfil](https://cleanyourphone.org/es.html#feedback)
+- Un móvil que no puedes probar: envía una [petición de perfil](https://github.com/jparedesDS/cleanyourphone/discussions)
   con modelo, Android, build y fingerprint. Sin número de serie ni IP.
 - Cambios de marca o logotipo: lee [docs/BRAND.md](docs/BRAND.md) antes de tocar los assets.
 - Lee [AGENTS.md](AGENTS.md) antes de cambiar el repo.

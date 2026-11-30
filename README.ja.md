@@ -203,7 +203,7 @@ cp SKILL.md ~/.claude/skills/cleanyourphone/SKILL.md
 
 対象外のスマホがある場合、シリアル番号、IP アドレス、IMEI、MAC アドレスを共有せずに、プロファイルを依頼したりバグを報告したりできます:
 
-- **Web:** [cleanyourphone フィードバックフォーム](https://cleanyourphone.org/#feedback)。
+- **Web:** [cleanyourphone フィードバックフォーム](https://github.com/jparedesDS/cleanyourphone/discussions)。
 - **アプリ:** ヘッダーの **Feedback**。チェックリストは入力済みで編集できます。
 - **Skill:** `python scripts/feedback.py --kind profile --checklist-file feedback.txt` で送信内容をプレビューします。`--yes` は本人が承認したあとだけ付けてください。
 
@@ -303,7 +303,7 @@ Windows アプリも同じルールに従います。`device` プロファイル
 
 **GUI はありますか？**はい、[cleanyourphone-app](https://github.com/jparedesDS/cleanyourphone-app) にオプションの Windows アプリがあります。Early MVP でコード署名はなく、既知のプロファイルでのみ続行します。それ以外のスマホでは skill が道です。
 
-**スマホの情報提供やフィードバックはどう送りますか？** [ウェブフォーム](https://cleanyourphone.org/#feedback)、アプリの **Feedback**、または skill の `scripts/feedback.py` を使ってください。オプトインで、送信内容をプレビューし、シリアル、IP、IMEI、MAC アドレスを除外します。詳細は [docs/FEEDBACK.md](docs/FEEDBACK.md)。
+**スマホの情報提供やフィードバックはどう送りますか？** [ウェブフォーム](https://github.com/jparedesDS/cleanyourphone/discussions)、アプリの **Feedback**、または skill の `scripts/feedback.py` を使ってください。オプトインで、送信内容をプレビューし、シリアル、IP、IMEI、MAC アドレスを除外します。詳細は [docs/FEEDBACK.md](docs/FEEDBACK.md)。
 
 ## コントリビュート
 
@@ -311,7 +311,7 @@ Windows アプリも同じルールに従います。`device` プロファイル
 - `documented` プロファイル: `scripts/dump_inventory.py` を使い、`sources` に一次ダンプを引用し、`disable` は空のままにします。
 - ガード、パーサー、CLI の修正: `tests/` にテストを追加します。
 - 安全ルールの変更: まず issue を開いてください。そのルールこそが製品です。
-- 自分ではテストできないスマホ: モデル、Android、ビルド、フィンガープリントを添えて [プロファイルのリクエスト](https://cleanyourphone.org/#feedback)を送ってください。シリアルも IP も不要です。
+- 自分ではテストできないスマホ: モデル、Android、ビルド、フィンガープリントを添えて [プロファイルのリクエスト](https://github.com/jparedesDS/cleanyourphone/discussions)を送ってください。シリアルも IP も不要です。
 - ブランドやロゴの変更: アセットを変更する前に [docs/BRAND.md](docs/BRAND.md) を読んでください。
 - リポジトリを変更する前に [AGENTS.md](AGENTS.md) を読んでください。
 

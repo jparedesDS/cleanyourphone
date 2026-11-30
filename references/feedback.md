@@ -19,6 +19,6 @@ Only if the person asks. Never send anything automatically.
    ```
 
 Without `--yes`, the script prints the payload and sends nothing. It redacts common identifiers
-before the preview. Without the repository, the person can use the web form at
-<https://cleanyourphone.org/#feedback>. The feedback helper is separate from the CLI, which stays
+before the preview. Without the repository, the person can post in GitHub Discussions at
+<https://github.com/jparedesDS/cleanyourphone/discussions>. The feedback helper is separate from the CLI, which stays
 local and makes no network calls. Details: `docs/FEEDBACK.md`.

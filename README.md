@@ -252,7 +252,7 @@ Then ask: **"Clean my phone"** or **"Use cleanyourphone on my Pixel"**.
 If a phone is not covered, the person can ask for a profile or report a bug without sharing a serial
 number, IP address, IMEI or MAC address:
 
-- **Web:** [cleanyourphone feedback form](https://cleanyourphone.org/#feedback).
+- **Web:** [GitHub Discussions](https://github.com/jparedesDS/cleanyourphone/discussions).
 - **App:** **Feedback** in the header; the checklist is prefilled and editable.
 - **Skill:** `python scripts/feedback.py --kind profile --checklist-file feedback.txt` previews the
   payload; add `--yes` only after the person approves.
@@ -403,7 +403,7 @@ It is an Early MVP, not code-signed, and only continues on a known profile. The 
 path for every other phone.
 
 **How do I report a phone or send feedback?**
-Use the [web form](https://cleanyourphone.org/#feedback), **Feedback** in the
+Use [GitHub Discussions](https://github.com/jparedesDS/cleanyourphone/discussions), **Feedback** in the
 app, or `scripts/feedback.py` from the skill. It is opt-in, previews the payload and excludes serial,
 IP, IMEI and MAC addresses. See [docs/FEEDBACK.md](docs/FEEDBACK.md).
 
@@ -415,7 +415,7 @@ IP, IMEI and MAC addresses. See [docs/FEEDBACK.md](docs/FEEDBACK.md).
   keep `disable` empty.
 - A guard, parser or CLI fix: add a test in `tests/`.
 - A safety rule change: open an issue first. Those rules are the product.
-- A phone you cannot test yourself: send a [profile request](https://cleanyourphone.org/#feedback)
+- A phone you cannot test yourself: send a [profile request](https://github.com/jparedesDS/cleanyourphone/discussions)
   with model, Android, build and fingerprint. No serial or IP.
 - Brand or logo changes: read [docs/BRAND.md](docs/BRAND.md) before changing assets.
 - Read [AGENTS.md](AGENTS.md) before changing the repo.
