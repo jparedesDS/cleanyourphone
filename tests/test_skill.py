@@ -215,6 +215,11 @@ class SkillTest(unittest.TestCase):
             with self.subTest(step=7, needle=needle):
                 self.assertIn(needle, flat[7])
         self.assertIn("USB debugging (Security settings)", flat[2])
+        self.assertRegex(flat[3], r"HINT:.*wait for \"done\"")
+        self.assertIn("waits 15 s so the phone saves the changes", flat[7])
+        self.assertIn("Exit 1: see `references/recovery.md`", flat[7])
+        ads_lines = (REFERENCES / "ads.md").read_text(encoding="utf-8").splitlines()
+        self.assertFalse([line for line in ads_lines if len(line) > 140 and not line.startswith(">")])
         stops = " ".join(text.split("## Stop conditions", 1)[1].split(chr(10) + "## ", 1)[0].split())
         self.assertIn("Unknown is not permission".lower(), stops.lower())
         self.assertIn("Ajustes", stops)

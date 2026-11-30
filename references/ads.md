@@ -29,8 +29,9 @@ Send one message with every row, in plain words, then one question:
 
 Then ask: "Untick anything you use. Shall I go ahead with the rest?" Wait for the answer. If they
 ask about one row, answer it and ask again; do not move on with a half-reviewed list. If they are
-unsure about a row, untick it: unknown means keep. Only the rows still ticked go to Step 6. No rows: say the phone has no known ad sources from this list, then offer
-the brand guide below or Private DNS (`references/dns.md`).
+unsure about a row, untick it: unknown means keep. Only the rows still ticked go to Step 6. No
+rows: say the phone has no known ad sources from this list, then offer the brand guide below or
+Private DNS (`references/dns.md`).
 
 Example in Spanish (one message):
 
@@ -64,8 +65,9 @@ Example in Spanish (one message):
 
 A brand app store (`kind` `store`) that can install apps comes as `disable` only when Google Play is
 enabled, and as `silence` when it is not (theme stores and some others always come as `silence`).
-Never change a row's action yourself. On a phone without Google Play the brand store is the only way to install and update
-apps: only silence it, never disable it, even if the person asks to "remove everything". Say why.
+Never change a row's action yourself. On a phone without Google Play the brand store is the only
+way to install and update apps: only silence it, never disable it, even if the person asks to
+"remove everything". Say why.
 
 ## Brand guides
 

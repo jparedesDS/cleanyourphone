@@ -4,6 +4,7 @@ It replaces raw `sleep`, `adb wait-for-device` and `getprop` polling in an agent
 often has no terminal and a fixed command timeout. Every wait is bounded: the whole command never
 takes longer than `--timeout` seconds before `verify`, and each adb call gets at most the time left.
 
+The command first waits SETTLE seconds (outside `--timeout`) so Android saves the changes.
 Outcomes (`status` in `--json`): `ok`; `verify_failed` (exit 1); `offline`, `unauthorized`,
 `wifi_dropped` or `timeout` (exit 2), each with a plain `message` and the `next` step.
 """
@@ -25,6 +26,12 @@ DEFAULT_TIMEOUT = 180.0
 POLL = 3.0  # seconds between checks
 CALL = 10.0  # at most this long for one adb call while waiting
 MIN_DOWN = 10.0  # a phone seen "up" sooner than this after `adb reboot` may not have gone down yet
+# Android writes the disabled-app and permission state to disk with a delay; restarting at once can
+# bring apps back. This pause comes before `sync` and is not counted in `--timeout`.
+SETTLE = 15.0
+# Over Wi-Fi the transport rarely comes back by itself: once the phone went down and has stayed
+# missing or offline this long, stop waiting and say so.
+WIFI_GIVE_UP = 60.0
 
 NEXT = {
     "offline": "Unlock the phone and wait a moment, then run: cleanyourphone verify",
@@ -73,7 +80,9 @@ def _booted(serial: str, deadline: float) -> bool:
 
 
 def wait_for_boot(serial: str, timeout: float) -> str:
-    """Restart and wait. Returns `ok`, `offline`, `unauthorized`, `wifi_dropped` or `timeout`."""
+    """Settle, restart and wait. Returns `ok`, `offline`, `unauthorized`, `wifi_dropped` or `timeout`."""
+    time.sleep(SETTLE)
+    network = adb._is_network_serial(serial)
     deadline = time.monotonic() + timeout
     for args in (["shell", "sync"], ["reboot"]):
         budget = min(30.0, _left(deadline))
@@ -89,10 +98,17 @@ def wait_for_boot(serial: str, timeout: float) -> str:
             raise adb.AdbError(f"the phone refused to restart: {(result.stderr or result.stdout).strip()}")
     started = time.monotonic()
     went_down = False
+    gone_since: Optional[float] = None
     last: Optional[str] = None
     while _left(deadline) > 0:
         state = _state(serial, deadline)
         last = state
+        if state == "device":
+            gone_since = None
+        elif gone_since is None:
+            gone_since = time.monotonic()
+        if network and gone_since is not None and time.monotonic() - gone_since >= WIFI_GIVE_UP:
+            return "wifi_dropped"
         if state == "device":
             if _booted(serial, deadline):
                 if went_down or time.monotonic() - started >= MIN_DOWN:
@@ -104,10 +120,10 @@ def wait_for_boot(serial: str, timeout: float) -> str:
         pause = min(POLL, _left(deadline))
         if pause > 0:
             time.sleep(pause)
+    if network and last != "device":
+        return "wifi_dropped"
     if last in ("offline", "unauthorized"):
         return last
-    if adb._is_network_serial(serial):
-        return "wifi_dropped"
     return "timeout"
 
 
@@ -118,7 +134,8 @@ def cmd_reboot(args: argparse.Namespace) -> int:
     timeout = float(args.timeout)
     want_json = bool(getattr(args, "json", False))
     if not want_json:
-        print(f"Restarting the phone. Waiting up to {int(timeout)} s for it to come back.", flush=True)
+        print(f"Waiting {int(SETTLE)} s so the phone saves the changes...", flush=True)
+        print(f"Then restarting the phone and waiting up to {int(timeout)} s for it to come back.", flush=True)
     status = wait_for_boot(serial, timeout)
     result: Dict[str, Any] = {"status": status, "message": None, "next": None, "checks": []}
     code = 0

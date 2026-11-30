@@ -121,8 +121,8 @@ Open a file in `references/` only when a step sends you there. Not on disk: read
 - **Run**: `cleanyourphone doctor`, then `cleanyourphone probe`.
 - **Done when**: `doctor` shows ADB and the phone, `probe` the model, Android version and build, and
   no stop condition applies (`doctor` prints the `Managed`, `Users`, SDK, `Battery` and `WARNING:`
-  lines). Note `Profiles` and `Auto-apply`. Relay each `HINT:` line in plain words, one per message
-  (a phone setting the person turns on, such as Xiaomi's "USB debugging (Security settings)").
+  lines). Note `Profiles` and `Auto-apply`. Relay each `HINT:` line in plain words (a setting the
+  person turns on), one per message, and wait for "done".
 - **If it fails**: no device → back to Step 2. A stop condition → explain it in plain words and
   stop. Other `WARNING:` lines (unlocked bootloader, custom ROM, debuggable build, brand quirks):
   warn and continue; what to say is in `references/triage.md` (Brand notes).
@@ -132,8 +132,7 @@ Open a file in `references/` only when a step sends you there. Not on disk: read
 - **Say**: "I'll save a copy of the phone's app list and settings on this computer, so we can put
   everything back. Your photos and messages are not touched. If your photos are not backed up
   anywhere, do that first: a phone that fails to start can, rarely, need a reset."
-- **Run**: `cleanyourphone backup`, then `cleanyourphone bench snapshot --label before`. The
-  snapshot prints `Bench snapshot written to <path>`: keep that path for Step 7.
+- **Run**: `cleanyourphone backup`, then `cleanyourphone bench snapshot --label before` (keep the path it prints).
 - **Done when**: `backup` prints its folder (tell the person where it is) and the snapshot is saved.
 - **If it fails**: no backup, no change. Fix the connection (Step 2), run it again; no CLI: `references/manual-adb.md`.
 
@@ -168,7 +167,7 @@ Open a file in `references/` only when a step sends you there. Not on disk: read
     `cleanyourphone silence <package> [<package> ...]`, same batches and `verify`. On Android 8–12
     each is an "open this screen on your phone" step: say what to switch off, run `cleanyourphone ads
     open <package> --notifications`, wait for "done"; nothing is recorded or verified.
-  - More than 10 packages approved: after the first 10, `cleanyourphone reboot --wait` (say it as in Step 7).
+  - More than 10 packages approved: after the first 10, `cleanyourphone reboot --wait` (it waits before restarting; say it as in Step 7).
 - **Done when**: every batch passed `verify`, every approved package shows as disabled (or silenced)
   and any already done is noted. Keep updaters unless they chose updating by hand.
 - **If it fails**:
@@ -191,11 +190,12 @@ Order: restart → `verify` → the person's checks → report → close ADB las
   a text box, press Home and open the app list, pull down notifications, check an alarm, Wi-Fi and
   mobile data off and on; then only what they use: camera, banking, WhatsApp, Bluetooth, hotspot,
   NFC payment, Wi-Fi calling, smartwatch, eSIM.
-- **Run**: `cleanyourphone reboot --wait` (restarts once, waits up to 180 s, runs `verify`; give the
-  shell at least 300000 ms). Exit 2: do its `Next:` line (`unauthorized`/`offline` → unlock and
-  accept; `wifi_dropped` → Wireless debugging on, `cleanyourphone connect --qr`, `verify`). Then
-  `cleanyourphone bench snapshot --label after`, `cleanyourphone bench compare <before> <after>`
-  (paths: `bench list`), `cleanyourphone report`. Fewer ads: Private DNS (`references/dns.md`).
+- **Run**: `cleanyourphone reboot --wait` (waits 15 s so the phone saves the changes, restarts once,
+  waits up to 180 s, runs `verify`; give the shell at least 300000 ms). Exit 1: see `references/recovery.md`.
+  Exit 2: do its `Next:` line (`unauthorized`/`offline` → unlock and accept; `wifi_dropped` →
+  Wireless debugging on, `cleanyourphone connect --qr`, `verify`). Then `cleanyourphone bench
+  snapshot --label after`, `cleanyourphone bench compare <before> <after>` (paths: `bench list`),
+  `cleanyourphone report`. Fewer ads: Private DNS (`references/dns.md`).
   - Give them the report: model, Android and build; backup path; what was turned off, silenced or
     kept, and why (one line each); apart, switches they turned off by hand ("undo by hand: turn
     notifications back on in that app's settings"); DNS state; before/after numbers ("measured on

@@ -49,6 +49,7 @@ class RebootingPhone:
         self.state_after = state_after
         self.returns = returns
         self.rebooted_at = None
+        self.synced_at = None
         self.calls = []
         self.timeouts = []
 
@@ -70,6 +71,7 @@ class RebootingPhone:
             self.rebooted_at = self.clock.now
             return self.device.result(out="")
         if args == ["shell", "sync"]:
+            self.synced_at = self.clock.now
             return self.device.result(out="")
         phase = self.phase()
         if args and args[0] == "devices":
@@ -144,7 +146,7 @@ class RebootTests(unittest.TestCase):
         data = json.loads(out[out.index("{"):])
         self.assertEqual(data["status"], "timeout")
         self.assertIn("unlock", data["next"].lower())
-        self.assertLessEqual(clock.now - 1000.0, 60 + 1e-6)
+        self.assertLessEqual(clock.now - phone_.synced_at, 60 + 1e-6)  # the settle pause is extra
 
     def test_wifi_drop_says_connect_qr(self):
         clock = Clock()
@@ -185,7 +187,7 @@ class RebootTests(unittest.TestCase):
             run(phone_, clock, "reboot", "--wait", "--timeout", "25")
         waits = phone_.timeouts[1:]  # the first call picks the phone, before the wait starts
         self.assertTrue(all(t <= 25 for t in waits), waits)
-        self.assertLessEqual(clock.now - 1000.0, 25 + 1e-6)
+        self.assertLessEqual(clock.now - phone_.synced_at, 25 + 1e-6)
 
     def test_not_fooled_before_the_phone_goes_down(self):
         """Right after `adb reboot` the phone can still answer boot_completed=1 for a moment."""
@@ -206,6 +208,52 @@ class RebootTests(unittest.TestCase):
             code, out, err = run(phone_, clock, "--json", "reboot", "--wait")
         self.assertEqual(code, 1)
         self.assertEqual(json.loads(out[out.index("{"):])["status"], "verify_failed")
+
+    def test_settles_before_restarting(self):
+        """Android saves disabled-app and permission state with a delay: wait before sync/reboot."""
+        clock = Clock()
+        device = pixel()
+        with sim.simulated(device):
+            phone_ = RebootingPhone(device, clock)
+            start = clock.now
+            code, out, err = run(phone_, clock, "reboot", "--wait", "--timeout", "60")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("Waiting 15 s so the phone saves the changes", out)
+        self.assertGreaterEqual(phone_.synced_at - start, reboot.SETTLE)
+        self.assertGreaterEqual(phone_.rebooted_at, phone_.synced_at)
+        self.assertEqual(reboot.SETTLE, 15.0)
+
+    def test_settle_is_outside_the_timeout(self):
+        clock = Clock()
+        device = pixel()
+        with sim.simulated(device):
+            phone_ = RebootingPhone(device, clock, returns=False)
+            run(phone_, clock, "reboot", "--wait", "--timeout", "30")
+        self.assertAlmostEqual(clock.now - phone_.synced_at, 30, delta=1e-6)
+
+    def test_wifi_offline_is_a_wifi_drop(self):
+        clock = Clock()
+        device = pixel(serial="192.168.1.5:40001")
+        with sim.simulated(device):
+            phone_ = RebootingPhone(device, clock, state_after="offline")
+            code, out, err = run(phone_, clock, "--json", "reboot", "--wait", "--timeout", "90")
+        self.assertEqual(code, 2)
+        data = json.loads(out[out.index("{"):])
+        self.assertEqual(data["status"], "wifi_dropped")
+        self.assertIn("cleanyourphone connect --qr", data["next"])
+
+    def test_wifi_drop_ends_early(self):
+        clock = Clock()
+        device = pixel(serial="adb-ABC123-x1y2z3._adb-tls-connect._tcp")
+        with sim.simulated(device):
+            phone_ = RebootingPhone(device, clock, returns=False)
+            code, out, err = run(phone_, clock, "--json", "reboot", "--wait")
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(out[out.index("{"):])["status"], "wifi_dropped")
+        waited = clock.now - phone_.rebooted_at
+        self.assertGreaterEqual(waited, reboot.WIFI_GIVE_UP)
+        self.assertLess(waited, reboot.WIFI_GIVE_UP + 15)
+        self.assertEqual(reboot.WIFI_GIVE_UP, 60.0)
 
 
 if __name__ == "__main__":

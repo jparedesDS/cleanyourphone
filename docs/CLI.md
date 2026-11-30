@@ -147,17 +147,21 @@ that never asked to send notifications prints `SKIP <pkg>: nothing to silence`. 
 ## Reboot
 
 ```bash
-cleanyourphone reboot --wait                 # sync, restart once, wait, then verify
+cleanyourphone reboot --wait                 # settle 15 s, sync, restart once, wait, then verify
 cleanyourphone --json reboot --wait --timeout 240
 ```
 
 It replaces raw `adb reboot`, `adb wait-for-device` and `getprop sys.boot_completed` polling, which
-hang or time out in an agent's shell. Every wait is bounded: the command never waits longer than
+hang or time out in an agent's shell. It first waits 15 s so Android saves the disabled-app and
+permission state (restarting at once can bring apps back); that pause is not counted in `--timeout`.
+Every wait is bounded: the command never waits longer than
 `--timeout` (default 180 s) before `verify`, and each adb call gets at most the time left; give the
 shell command about two minutes more than `--timeout`. Exit `0`: restarted and `verify` passed;
 `1`: restarted but a check failed (`verify_failed`); `2`: `offline`, `unauthorized` (unlock the
 phone and accept the prompt), `wifi_dropped` (turn Wireless debugging on again and run
-`cleanyourphone connect --qr`) or `timeout`. JSON: `{"status", "message", "next", "checks"}`.
+`cleanyourphone connect --qr`) or `timeout`. Over Wi-Fi (an `IP:port` or mDNS serial) any end state
+other than `device` is `wifi_dropped`, and the command stops early once the phone has been gone or
+offline for 60 s. JSON: `{"status", "message", "next", "checks"}`.
 Without `--wait` it refuses and does nothing.
 
 ## Bisect
