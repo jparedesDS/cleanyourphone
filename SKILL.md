@@ -135,14 +135,14 @@ Open a file in `references/` only when a step sends you there. Not on disk: read
 ## Step 5 of 7 — Choose
 
 - **Say** first: "If you're not sure what to remove, we can remove only the ads and spam (you untick
-  anything you use), or the common apps that are low risk on any phone (you tick each one)." Ads: one
-  checklist from `ads --json` (`references/ads.md`); Android 12 or older: mark `silence` rows "you do
-  this on the phone". Common apps: `references/common.md`. If they want more: "What bothers you most:
-  ads, battery, slowness, storage, or all of it?" Then ask only what matters for the apps in this
-  phone's plan, one per message, at most about 10; group similar apps ("Do you use a smartwatch with
-  this phone?"). An updater the CLI does not protect: "Keep its automatic updates, or update by hand?"
-  Never ask about protected ones or ask the person to judge a package name. Plan as a short table
-  (app, why, what would stop working, action). End: "Shall I go ahead with these?"
+  anything you use), or common apps marked low risk (you see what each one stops and tick each one)."
+  Ads: one checklist from `ads --json` (`references/ads.md`); Android 12 or older: mark `silence`
+  rows "you do this on the phone". Common apps: `references/common.md`. If they want more: "What
+  bothers you most: ads, battery, slowness, storage, or all of it?" Then ask only what matters for
+  the apps in this phone's plan, one per message, at most about 10; group similar apps ("Do you use a
+  smartwatch with this phone?"). An updater the CLI does not protect: "Keep its automatic updates, or
+  update by hand?" Never ask about protected ones or ask the person to judge a package name. Plan as
+  a short table (app, why, what would stop working, action). End: "Shall I go ahead with these?"
 - **Run**: only ads and spam: `cleanyourphone ads --json`; common apps (any phone, no profile needed):
   `cleanyourphone common --json`, showing each risk word (low, care, expert) and what stops working
   (`--lang es` for both when you speak Spanish). More: `cleanyourphone plan --profile <profile-id>` (id

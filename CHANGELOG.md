@@ -14,8 +14,8 @@ All notable changes to CleanYourPhone are documented here. The format is based o
   profile needed, from a new catalog written from scratch (`catalog/packages.json`, 422 entries, each
   with a source and the risk words `low`, `care` or `expert`). It leaves out protected packages, role
   holders, the keyboard, a profile's `never` list, apps `bisect` found to be needed and apps already
-  changed, and apps the person installed (it lists only apps that came with the phone). It never
-  applies anything. `references/common.md` and a third choice in Step 5 of
+  changed. It may list apps the person installed themselves, since many brands preload ordinary
+  removable apps. It never applies anything. `references/common.md` and a third choice in Step 5 of
   `SKILL.md` ("common apps, low risk") cover how to show it, batches of five, and a test restart
   (`reboot --wait`, then calls, SMS, camera and home screen) after the first batch.
 - Names: `plan`, `ads`, `common`, `bisect` and `report` show app names from the catalog; `plan` and

@@ -250,8 +250,9 @@ class CommonPathTests(unittest.TestCase):
         say = flat.split("**Say**", 1)[1].split("**Run**", 1)[0]
         offer = say.split('"', 2)[1]  # the first quoted sentence the agent says
         self.assertIn("ads and spam", offer)
-        self.assertIn("common apps that are low risk on any phone", offer)
-        self.assertIn("you tick each one", offer)
+        self.assertIn("common apps marked low risk", offer)
+        self.assertNotIn("on any phone", offer)  # low risk is a label, not a promise for every phone
+        self.assertIn("you see what each one stops and tick each one", offer)
         self.assertLess(say.index("common apps"), say.index("What bothers you most"))
 
     def test_no_profile_prefers_common_before_triage(self):

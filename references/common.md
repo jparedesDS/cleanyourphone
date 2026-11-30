@@ -17,8 +17,8 @@ leaves out protected packages, the dialer, SMS and Home apps, the keyboard, the 
 list, anything `bisect` found to be needed and anything already changed. Rows are sorted by risk,
 then name. An empty list is a fine answer: say "nothing common to remove on this phone" and stop.
 
-Only apps that came with the phone are listed (also when updated from the store); apps the person
-installed are left out.
+The list may include apps the person installed themselves (many brands preload apps as ordinary
+removable apps, so the CLI cannot tell them apart). Each row is still the person's choice.
 
 Exit 2: the phone is Android 5 (read-only: `Android 5: CleanYourPhone can only show a report on this
 phone; it cannot turn apps off without root.`), or its roles cannot be read. Say that in plain words

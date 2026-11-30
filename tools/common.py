@@ -1,9 +1,9 @@
 """`common`: low-risk catalog apps on any phone, for the "no profile" path.
 
 Read-only. It lists catalog entries (catalog/packages.json) that are installed and enabled on this
-phone and came with it (`pm list packages -s`: apps the person installed are left out), for its
-brand or "any", not protected, not a role holder or the keyboard, not on the matching
-profile's `never` list, not kept on by bisect and not already changed by this tool.
+phone (preloads and apps the person installed alike: many brands ship preloads as ordinary
+removable apps), for its brand or "any", not protected, not a role holder or the keyboard, not on
+the matching profile's `never` list, not kept on by bisect and not already changed by this tool.
 """
 
 from __future__ import annotations
@@ -50,9 +50,9 @@ def rows(serial: str, *, include_all: bool) -> Dict[str, Any]:
     if refusal:
         ui.die(refusal)
     blocked = extra.phone_blocker(serial, probe)
-    # Only apps that came with the phone: `-s` keeps preinstalled apps updated from the store and
-    # leaves out apps the person installed (`-3`).
-    enabled = adb.package_set(serial, "-e") & adb.package_set(serial, "-s")
+    # Every enabled package, not only `pm list packages -s`: Transsion, OPPO, realme and Xiaomi ship
+    # many preloads as ordinary removable apps, so `-s` would hide them.
+    enabled = adb.package_set(serial, "-e")
     changed = adb.package_set(serial, "-d") | _journal_changed(serial)
     brand = catalog.brand_key(probe)
     out: List[Dict[str, Any]] = []

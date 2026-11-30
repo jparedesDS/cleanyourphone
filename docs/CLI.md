@@ -145,8 +145,8 @@ cleanyourphone common --lang es         # texts in Spanish
 ```
 
 `common` intersects `catalog/packages.json` (422 entries, each with a source and risk `low`, `care` or
-`expert`) with the enabled packages that came with the phone (`pm list packages -s`, so apps the
-person installed are left out) for this phone's brand and Android version. It leaves out
+`expert`) with the enabled packages for this phone's brand and Android version. The list may include
+apps the person installed themselves (many brands preload apps as ordinary removable apps). It leaves out
 protected packages, role holders (dialer, SMS, Home, emergency), the current keyboard, the matching
 profile's `never` list, anything `bisect` found to be needed and anything already changed. Rows are
 sorted by risk, then name. JSON: `{"brand", "sdk", "tested_android", "rows": [{"package", "name",

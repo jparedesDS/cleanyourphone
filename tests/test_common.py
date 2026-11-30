@@ -57,13 +57,14 @@ class CommonTests(unittest.TestCase):
         self.assertEqual(set(row["name"]), {"en", "es"})
         self.assertEqual({r["risk"] for r in data["rows"]}, {"low"})
 
-    def test_leaves_out_apps_the_person_installed(self):
+    def test_lists_preloads_that_are_not_system_apps(self):
+        """Many brands preload removable (`pm list packages -3`) apps; `common` must still list them."""
         device = phone()
-        device.user_installed.add(FEEDBACK)  # installed from the store by the person
+        device.user_installed.add(FEEDBACK)  # preloaded, but not in `pm list packages -s`
         with sim.simulated(device, backup=False):
             code, out, err = common(device)
         self.assertEqual(code, 0, err)
-        self.assertEqual(set(packages(out)), {MSA, MIPICKS})
+        self.assertIn(FEEDBACK, packages(out))
 
     def test_all_adds_care_and_expert(self):
         device = phone()
