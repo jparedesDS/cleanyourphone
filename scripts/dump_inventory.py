@@ -62,6 +62,10 @@ BRAND_NAMES = {
     "realme": "realme",
     "huawei": "Huawei",
     "honor": "Honor",
+    "vivo": "vivo",
+    "tecno": "TECNO",
+    "infinix": "Infinix",
+    "motorola": "Motorola",
 }
 
 
@@ -291,11 +295,13 @@ def main(argv: Optional[List[str]] = None) -> int:
             "default_branch": ref,
         }
         try:
-            readme = (local / "README.md").read_text(encoding="utf-8-sig")
             all_files = (local / "all_files.txt").read_text(encoding="utf-8-sig")
         except OSError as exc:
             print(f"error: cannot read the local dump: {exc}", file=sys.stderr)
             return 2
+        # dumps.tadiphone.dev dumps have no README.md; build.prop then carries the metadata.
+        readme_file = local / "README.md"
+        readme = readme_file.read_text(encoding="utf-8-sig") if readme_file.is_file() else ""
         metadata = parse_readme(readme)
         if not args.ref and metadata.get("branch"):
             ref = metadata["branch"]

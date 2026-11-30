@@ -10,9 +10,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PROFILES = ROOT / "profiles"
-ORDER = {"google": 0, "samsung": 1, "oneplus": 2, "xiaomi": 3, "redmi": 4, "poco": 5, "motorola": 6, "generic": 7}
+ORDER = {"google": 0, "samsung": 1, "oneplus": 2, "xiaomi": 3, "redmi": 4, "poco": 5, "motorola": 6,
+         "oppo": 7, "realme": 8, "vivo": 9, "tecno": 10, "infinix": 11, "honor": 12, "generic": 13}
 VERIFY_RANK = {"device": 0, "documented": 1, "reference": 2}
-BRANDS = ["Google", "Samsung", "Xiaomi", "Redmi", "POCO", "OnePlus", "Motorola"]
+BRANDS = ["Google", "Samsung", "Xiaomi", "Redmi", "POCO", "OnePlus", "Motorola",
+          "OPPO", "realme", "vivo", "TECNO", "Infinix", "Honor"]
 
 
 def load():
