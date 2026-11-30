@@ -12,7 +12,11 @@ except ImportError:  # run from tools/
     import ui  # type: ignore
 
 
-def verify_checks(serial: str) -> List[Dict[str, str]]:
+def verify_checks(serial: str, read_only: bool = False) -> List[Dict[str, str]]:
+    """Health checks. `read_only` (the `verify` and `report` commands): a role that the legacy
+    reads (no `cmd role`) cannot read is a WARN, not a FAIL. After a change (batches, bisect,
+    restart) it stays a FAIL, so a role that became unreadable rolls the batch back.
+    """
     checks: List[Dict[str, str]] = []
 
     def add(check: str, status: str, detail: str) -> None:
@@ -51,23 +55,31 @@ def verify_checks(serial: str) -> List[Dict[str, str]]:
         add("Android users", "PASS", "1 user")
 
     enabled = adb.package_set(serial, "-e")
+    legacy = False  # roles read without `cmd role`: an empty role means "cannot read", not "none"
     try:
         holders, supported = adb.role_holders(serial, sdk=sdk)
+        legacy = not supported
     except adb.AdbError as exc:
         add("Role holders", "FAIL", f"cannot read: {exc}")
         holders, supported = {}, False
+
+    def role_check(label: str, role: str) -> None:
+        values = holders.get(role, [])
+        live = [package for package in values if package in enabled]
+        if live:
+            add(label, "PASS", ", ".join(live))
+        elif legacy and not values:
+            add(label, "WARN" if read_only else "FAIL", f"cannot read on Android {probe['android'] or '?'}")
+        else:
+            add(label, "FAIL", f"no enabled {label.lower()} app")
+
     telephony = probe["telephony"]
     if telephony:
-        for role, label in (("DIALER", "Dialer"), ("SMS", "SMS")):
-            values = holders.get(role, [])
-            live = [package for package in values if package in enabled]
-            add(label, "PASS" if live else "FAIL", ", ".join(live) or f"no enabled {label.lower()} app")
+        role_check("Dialer", "DIALER")
+        role_check("SMS", "SMS")
     else:
         add("Telephony", "WARN", "No telephony package (tablet or Wi-Fi-only device)")
-
-    home_values = holders.get("HOME", [])
-    home_live = [package for package in home_values if package in enabled]
-    add("Home", "PASS" if home_live else "FAIL", ", ".join(home_live) or "no enabled Home app")
+    role_check("Home", "HOME")
     try:
         ime = adb.read_default_ime(serial)
         ime_status = "PASS" if ime and ime in enabled else "FAIL"

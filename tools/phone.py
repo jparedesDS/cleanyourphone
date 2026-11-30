@@ -1178,7 +1178,7 @@ def cmd_restore(args: argparse.Namespace) -> int:
 
 def cmd_verify(args: argparse.Namespace) -> int:
     serial = adb.pick_serial(args.serial)
-    result = checks.verify_checks(serial)
+    result = checks.verify_checks(serial, read_only=True)
     if args.json:
         ui.print_json(result)
     else:

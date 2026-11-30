@@ -480,6 +480,15 @@ def role_holders(serial: str, sdk: Optional[int] = None) -> Tuple[Dict[str, List
         combined = f"{out}\n{err}".strip()
         low = combined.lower()
         if _cmd_role_missing(combined):
+            if not sdk:
+                try:
+                    sdk = int(getprop(serial, "ro.build.version.sdk") or 0)
+                except ValueError:
+                    sdk = 0
+            # The role service exists from Android 10 (SDK 29). There, or on an unknown version, a
+            # missing one is a failure to read (e.g. system_server still starting), never "older".
+            if not 0 < sdk < 29:
+                raise AdbError(f"cannot read role {name}: the role service is unavailable ({combined})")
             supported = False
             break
         if result.returncode != 0:
@@ -500,11 +509,6 @@ def role_holders(serial: str, sdk: Optional[int] = None) -> Tuple[Dict[str, List
         holders[name] = sorted(set(packages))
 
     if not supported:
-        if not sdk:
-            try:
-                sdk = int(getprop(serial, "ro.build.version.sdk") or 0)
-            except ValueError:
-                sdk = 0
         holders = {}
         for name, package in (
             ("DIALER", legacy_dialer_package(serial, sdk)),

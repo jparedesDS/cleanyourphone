@@ -1104,7 +1104,7 @@ class DeviceTests(unittest.TestCase):
         )
         with mock.patch.object(adb, "adb_run", return_value=result):
             with mock.patch.object(adb, "_shell_or_empty", return_value=""):
-                holders, supported = adb.role_holders("SERIAL")
+                holders, supported = adb.role_holders("SERIAL", sdk=23)
         self.assertFalse(supported)
         self.assertEqual(holders, {})
 

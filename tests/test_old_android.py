@@ -41,11 +41,15 @@ EXPECTED = {
         "HOME": ["com.google.android.apps.nexuslauncher"],
     },
 }
-RELEASE = {19: "4.4.4", 21: "5.0.2", 22: "5.1.1", 23: "6.0.1", 24: "7.0", 25: "7.1.2", 26: "8.0.0"}
+EXPECTED[26] = EXPECTED[28] = EXPECTED[29] = EXPECTED[25]
+RELEASE = {19: "4.4.4", 21: "5.0.2", 22: "5.1.1", 23: "6.0.1", 24: "7.0", 25: "7.1.2", 26: "8.0.0",
+           28: "9", 29: "10"}
 
 
 def fixture(sdk: int, name: str) -> str:
-    folder = f"aosp_api{min(max(sdk, 23), 25)}"
+    # The newest transcript folder at or below this SDK (SDK 29 replays SDK 28: no role service).
+    level = next((n for n in (28, 26, 25, 24, 23) if n <= sdk), 23)
+    folder = f"aosp_api{level}"
     return (FIXTURES / folder / name).read_text(encoding="utf-8")
 
 
@@ -133,7 +137,31 @@ def pm_writes(device):
 
 class LegacyRoleTests(unittest.TestCase):
     def test_sdk_23_24_25_may_disable_with_roles_read_legacy(self):
-        for sdk in (23, 24, 25):
+        self.check_legacy_writes(23, 24, 25)
+
+    def test_sdk_26_28_may_disable_with_roles_read_legacy(self):
+        """Android 8-9 have `cmd` but no role service: the same cited legacy reads apply."""
+        self.check_legacy_writes(26, 28)
+
+    def test_sdk_29_role_service_unavailable_refuses(self):
+        """Android 10+ has the role service; `Can't find service: role` there is a failed read."""
+        device = LegacyPhone(29)
+        with sim.simulated(device):
+            code, out, err = sim.run_cli(device, "disable", BLOAT)
+            self.assertEqual(code, 2, out)
+            self.assertIn("role service is unavailable", err)
+            code, out, err = sim.run_cli(device, "common", "--json")
+            self.assertEqual(code, 2, out)
+            self.assertIn("Refusing to suggest changes", err)
+            found = {c["check"]: c for c in checks.verify_checks(device.serial, read_only=True)}
+        self.assertEqual(found["Role holders"]["status"], "FAIL")
+        self.assertNotIn(BLOAT, device.disabled)
+        self.assertEqual(pm_writes(device), [])
+        self.assertFalse([c for c in device.commands if c.startswith(("telecom ", "dumpsys package preferred"))],
+                         "no legacy read may stand in for the role service on Android 10+")
+
+    def check_legacy_writes(self, *levels):
+        for sdk in levels:
             with self.subTest(sdk=sdk):
                 device = LegacyPhone(sdk)
                 with sim.simulated(device):
@@ -293,14 +321,41 @@ class Android5Tests(unittest.TestCase):
             with self.subTest(command=args[0]):
                 device = LegacyPhone(22)
                 code, out, err = run(device, *args)
-                if args == ["report"]:
-                    # The report is written; it exits 1 because verify marks Android 5 read-only.
-                    self.assertEqual(code, 1, out + err)
-                    self.assertIn("Report written", out)
-                else:
-                    self.assertEqual(code, 0, out + err)
+                self.assertEqual(code, 0, out + err)
                 self.assertNotIn(ANDROID_5, err)
                 self.assertEqual(pm_writes(device), [])
+
+    def test_sdk_22_report_is_honest(self):
+        """A healthy Android 5 phone: roles it cannot read are WARN, and there is nothing to undo."""
+        device = LegacyPhone(22)
+        with sim.simulated(device):
+            code, out, err = sim.run_cli(device, "--json", "report")
+            data = json.loads(out[out.index("{"):])
+            text = Path(data["path"]).read_text(encoding="utf-8")
+        self.assertEqual(code, 0, out + err)
+        found = {c["check"]: c for c in data["checks"]}
+        self.assertEqual(found["Android"]["status"], "FAIL")
+        self.assertIn("read-only", found["Android"]["detail"])
+        self.assertEqual(found["Dialer"], {"check": "Dialer", "status": "WARN", "detail": "cannot read on Android 5.1.1"})
+        self.assertEqual(found["SMS"]["status"], "PASS")
+        self.assertNotIn("no enabled", text)
+        undo = text[text.index("## Undo"):]
+        self.assertNotIn("restore", undo)
+        self.assertIn("Nothing to undo", undo)
+
+    def test_single_launcher_android_6_verify_warns_but_writes_refuse(self):
+        device = LegacyPhone(23, files={"preferred": "dumpsys_package_preferred_no_home.out"})
+        with sim.simulated(device):
+            code, out, err = sim.run_cli(device, "--json", "verify")
+            found = {c["check"]: c for c in json.loads(out)}
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual(found["Home"], {"check": "Home", "status": "WARN", "detail": "cannot read on Android 6.0.1"})
+            # After a change the same unreadable role is a FAIL (batches roll back on it).
+            strict = {c["check"]: c for c in checks.verify_checks(device.serial)}
+            self.assertEqual(strict["Home"]["status"], "FAIL")
+            code, out, err = sim.run_cli(device, "disable", BLOAT)
+            self.assertEqual(code, 2)
+        self.assertEqual(pm_writes(device), [])
 
     def test_unknown_sdk_refuses_writes(self):
         device = LegacyPhone(23)

@@ -312,7 +312,8 @@ def cmd_report(args: argparse.Namespace) -> int:
         # Read-only, like doctor: report what can be read instead of aborting.
         unidentified = str(exc)
         folder, meta, applied = None, None, {}
-    result = checks.verify_checks(serial)
+    result = checks.verify_checks(serial, read_only=True)
+    read_only_phone = 0 < int(probe.get("sdk") or 0) < ui.MIN_WRITE_SDK  # Android 5 or older
     dns = adb.dns_status(serial)
 
     lines: List[str] = [
@@ -354,17 +355,26 @@ def cmd_report(args: argparse.Namespace) -> int:
     for check in result:
         lines.append(f"| {check['check']} | {check['status']} | {check['detail']} |")
 
-    lines += [
-        "",
-        "## Undo",
-        "",
-        "```bash",
-        "python tools/phone.py restore",
-        "```",
-        "",
-        "If the phone does not boot, see `docs/RESTORE.md`.",
-        "",
-    ]
+    if read_only_phone:
+        lines += [
+            "",
+            "## Undo",
+            "",
+            "Nothing to undo: CleanYourPhone cannot turn apps off on this phone (read-only).",
+            "",
+        ]
+    else:
+        lines += [
+            "",
+            "## Undo",
+            "",
+            "```bash",
+            "python tools/phone.py restore",
+            "```",
+            "",
+            "If the phone does not boot, see `docs/RESTORE.md`.",
+            "",
+        ]
 
     path = (folder / "report.md") if folder else (adb.STATE_DIR / "report.md")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -382,7 +392,9 @@ def cmd_report(args: argparse.Namespace) -> int:
              "silenced": named["silenced"],
              "checks": result, "dns": dns}
         )
-    return 1 if checks.has_failures(result) else 0
+    # On Android 5 the read-only Android line is a fact about the phone, not a health failure.
+    failures = [c for c in result if c["status"] == "FAIL" and not (read_only_phone and c["check"] == "Android")]
+    return 1 if failures else 0
 
 
 def cmd_profiles(args: argparse.Namespace) -> int:
