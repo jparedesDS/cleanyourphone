@@ -20,7 +20,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 
 try:  # imported as tools.phone
     from . import adb, brand_text, catalog, checks, connect, connect_text, extra, profiles, protected, reboot, silence, ui

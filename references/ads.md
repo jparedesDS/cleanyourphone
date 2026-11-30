@@ -51,7 +51,7 @@ Example in Spanish (one message):
 - `silence` rows keep the app working and only turn off its notifications. On Android 13 or newer
   (`silence_supported` is true): `cleanyourphone silence <package> ...`, at most 5 per batch, then
   `verify`. Undo: `cleanyourphone unsilence <package>`; `restore` turns them back on too.
-- On Android 8 to 12 (`silence_supported` is false) there is no permission the CLI can change, and
+- On Android 12 or older (`silence_supported` is false) there is no permission the CLI can change, and
   `silence` stops with `silence_unsupported`. Each silence row becomes an "open this screen on your
   phone" step: say "I'll open the notification settings of <name> on your phone. Switch off its
   notifications and tell me when it's done.", run `cleanyourphone ads open <package> --notifications`,

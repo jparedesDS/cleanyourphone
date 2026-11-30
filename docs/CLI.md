@@ -72,13 +72,14 @@ Override them with environment variables:
 | `apply --profile ID --yes` | Applies a tested device profile's `disable` list in batches of five. |
 | `wizard` | Guided flow: detect, choose profile, back up, review every package, then apply. |
 | `ads [--lang en\|es] [--json]` | Lists the ad and spam sources on this phone from the built-in catalog, with what each is, what stops working and the suggested action (0.5.0). Changes nothing. |
+| `common [--all] [--lang en\|es] [--json]` | Lists low-risk catalog apps (`catalog/packages.json`) that are installed and enabled on this phone, with what each is and what stops working (0.6.0). `--all` adds `care` and `expert` rows. Changes nothing. See below. |
 | `ads open PKG [--notifications]` | Opens that app's info screen, or its notification screen, on the phone. Changes and records nothing. |
 | `disable PKG...` | Disables up to five reviewed packages. |
 | `enable PKG...` | Re-enables packages. |
 | `silence PKG...` | Android 13+: turns off up to five apps' notifications (0.5.0). |
 | `unsilence PKG...` | Turns their notifications back on. |
 | `restore` | Re-enables everything this tool disabled, turns silenced notifications back on and restores Private DNS. Use `--from-backup DIR` if the undo journal is lost. |
-| `bisect start\|fixed\|still-broken\|status\|abort` | Finds which change broke something, one test at a time (0.5.0). See below. |
+| `bisect start\|fixed\|still-broken\|status\|abort\|restart` | Finds which change broke something, one test at a time (0.5.0; `restart` and the `unsure` state 0.6.0). See below. |
 | `recheck [--json]` | After a system update: lists changes the phone undid and packages that are now protected. Reads only. |
 | `reapply [--yes]` | Turns those changes on again through every guard. Dry run without `--yes`. |
 | `export [--out FILE]` | Writes this phone's selection to a JSON file, with no serial, fingerprint or IP. |
@@ -135,6 +136,31 @@ profile's `never` list and anything `bisect` found to be needed. JSON:
 `silence`; a brand store that is the only store (no Google Play enabled) is only offered for
 `silence`. `ads` never applies anything: apply the approved rows with `disable` and `silence`.
 
+## Common apps
+
+```bash
+cleanyourphone common --json            # low-risk rows
+cleanyourphone common --json --all      # plus care and expert rows
+cleanyourphone common --lang es         # texts in Spanish
+```
+
+`common` intersects `catalog/packages.json` (422 entries, each with a source and risk `low`, `care` or
+`expert`) with the enabled packages for this phone's brand and Android version. It leaves out
+protected packages, role holders (dialer, SMS, Home, emergency), the current keyboard, the matching
+profile's `never` list, anything `bisect` found to be needed and anything already changed. Rows are
+sorted by risk, then name. JSON: `{"brand", "sdk", "tested_android", "rows": [{"package", "name",
+"what", "breaks", "risk", "alternative"}]}`; `name`, `what`, `breaks` and `alternative` are `{en, es}`.
+`tested_android` is false on Android 6–7 (SDK 23–25): "Android 6–7: not yet tested on a real phone"
+(Spanish: "Android 6–7: aún no probado en un móvil real"). Exit 2: Android 5 (read-only: "Android 5:
+CleanYourPhone can only show a report on this phone; it cannot turn apps off without root."), or
+roles that cannot be read. `common` never applies anything: apply the approved rows with `disable`,
+at most five per batch, then `verify` and, after the first batch, `reboot --wait`
+([references/common.md](../references/common.md)).
+
+Android support: 6 and newer can change apps; 5 is read-only; 6–7 are not yet tested on a real
+phone. Android 10 and newer with an unreadable role service refuses. `plan` and `report` JSON carry
+`name` (`{en, es}`) when the catalog knows the package.
+
 ## Silence
 
 `silence PKG...` runs `pm revoke <pkg> android.permission.POST_NOTIFICATIONS` on Android 13 or
@@ -159,9 +185,9 @@ Every wait is bounded: the command never waits longer than
 shell command about two minutes more than `--timeout`. Exit `0`: restarted and `verify` passed;
 `1`: restarted but a check failed (`verify_failed`); `2`: `offline`, `unauthorized` (unlock the
 phone and accept the prompt), `wifi_dropped` (turn Wireless debugging on again and run
-`cleanyourphone connect --qr`) or `timeout`. Over Wi-Fi (an `IP:port` or mDNS serial) any end state
+`cleanyourphone connect --qr`), `timeout`, or `different_phone` (another phone came back after the restart: connect the one you were cleaning and run `cleanyourphone verify`). Over Wi-Fi (an `IP:port` or mDNS serial) any end state
 other than `device` is `wifi_dropped`, and the command stops early once the phone has been gone or
-offline for 60 s. JSON: `{"status": "ok|verify_failed|offline|unauthorized|wifi_dropped|timeout",
+offline for 60 s. JSON: `{"status": "ok|verify_failed|offline|unauthorized|wifi_dropped|timeout|different_phone",
 "message", "next", "checks": [{"check", "status", "detail"}]}`; `checks` is filled once the phone
 is back (`ok`, `verify_failed`) and `next` is null for `ok`.
 Without `--wait` it refuses and does nothing.
@@ -174,15 +200,24 @@ cleanyourphone bisect fixed                    # the problem is gone in this tes
 cleanyourphone bisect still-broken             # it still happens
 cleanyourphone bisect status [--json]          # resume: the current test and what to ask
 cleanyourphone bisect abort                    # put everything back as before the search
+cleanyourphone bisect restart                  # after `unsure`: put everything back, search again without the dropped app
 ```
 
 Each test turns half of the remaining suspects back on through the normal guards and `verify`. The
 search is saved per phone (`~/.cleanyourphone/bisect.json`) and survives a closed session. JSON:
-`{"state": "idle|testing|found|not_caused|aborted", "testing", "remaining", "steps_left", "culprit",
-"pending", "together"}`. `steps_left` is a worst case ("up to N tests"). `pending` names the answer
+`{"state": "idle|testing|unsure|found|not_caused|aborted", "testing", "remaining", "steps_left",
+"culprit", "pending", "together", "dropped"}`. `steps_left` is a worst case ("up to N tests"). `pending` names the answer
 to run again when a step was interrupted. `together` lists apps that only worked when undone
 together. A found app stays on, leaves the journal with a `kept` note and is not offered again.
 `restore` ends any search.
+
+`unsure` (0.6.0) is not an end: a suspect can no longer be changed (removed, now protected, a role
+holder or gone from the journal), so the earlier answers do not compare what they said. `dropped` is
+`{"kind", "package", "name"}` for that app (`null` otherwise) and `culprit` stays `null`; `fixed` and
+`still-broken` are refused. `bisect restart` puts every change back like `abort` and starts a new
+search over the other suspects (nothing to restart in any other state: exit 2). While a search is
+open, `verify` prints a note that one is in progress and does not report the apps the search turned
+back on for a test as "re-enabled".
 
 ## After an update or a reset
 
@@ -209,7 +244,7 @@ cleanyourphone wizard
 
 The wizard:
 
-1. Refuses TVs, managed phones, multi-user phones and Android older than 8.
+1. Refuses TVs, managed phones and multi-user phones; Android 5 is read-only and Android 6–7 are not yet tested on a real phone.
 2. Finds exact profile matches and lets you choose when there is more than one.
 3. Creates a backup before it shows any package.
 4. Offers the tested `disable` list as one low-risk batch only when the build is in `tested`.

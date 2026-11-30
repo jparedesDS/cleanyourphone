@@ -2,7 +2,7 @@
   "id": "generic-android",
   "brand": "Generic",
   "model": "*",
-  "marketing_name": "Any Android 8+ phone",
+  "marketing_name": "Any Android phone",
   "android": ["8", "9", "10", "11", "12", "13", "14", "15", "16"],
   "fingerprint_regex": "",
   "generic": true,

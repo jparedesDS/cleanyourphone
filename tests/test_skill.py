@@ -108,7 +108,7 @@ class SkillTest(unittest.TestCase):
         text = skill_text()
         self.assertIn("## Stop conditions", text)
         section = text.split("## Stop conditions", 1)[1].split("\n## ", 1)[0]
-        for needle in ("TV", "box", "Device Owner", "more than one user", "SDK below 26", "30%"):
+        for needle in ("TV", "box", "Device Owner", "more than one user", "SDK below 23", "SDK 23–25", "30%"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, section)
 
@@ -238,6 +238,25 @@ class SkillTest(unittest.TestCase):
                        "bisect abort", "pending", "¿Sigue fallando?", "up to", "cleanyourphone restore"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, text)
+
+class CommonPathTests(unittest.TestCase):
+    def test_skill_mentions_common_path(self):
+        text = skill_text()
+        self.assertIn("cleanyourphone common --json", text)
+        self.assertIn("references/common.md", text)
+        self.assertNotIn("Recommended", text)
+        self.assertNotIn("recomendado", text)
+
+    def test_references_common_exists_and_is_linked(self):
+        path = REFERENCES / "common.md"
+        self.assertTrue(path.is_file())
+        self.assertIn("references/common.md", skill_text())
+        body = path.read_text(encoding="utf-8")
+        for needle in ("low", "care", "expert", "five", "reboot --wait", "restore", "bisect",
+                       "Android 6–7: not yet tested on a real phone", "different_phone"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, body)
+        self.assertNotIn("Recommended", body)
 
 
 if __name__ == "__main__":

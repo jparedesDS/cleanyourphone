@@ -6,6 +6,35 @@ All notable changes to CleanYourPhone are documented here. The format is based o
 
 ## [Unreleased]
 
+## 0.6.0 - Unreleased
+
+### Added
+
+- `cleanyourphone common [--all] [--lang en|es] [--json]`: low-risk apps on any phone, with no
+  profile needed, from a new catalog written from scratch (`catalog/packages.json`, 422 entries, each
+  with a source and the risk words `low`, `care` or `expert`). It leaves out protected packages, role
+  holders, the keyboard, a profile's `never` list, apps `bisect` found to be needed and apps already
+  changed. It never applies anything. `references/common.md` and a third choice in Step 5 of
+  `SKILL.md` ("common apps, low risk") cover how to show it, batches of five, and a test restart
+  (`reboot --wait`, then calls, SMS, camera and home screen) after the first batch.
+- Names: `plan`, `ads`, `common`, `bisect` and `report` show app names from the catalog; `plan` and
+  `report` JSON carry `name` (`{en, es}`) when the catalog knows the package.
+- Android 6 and 7: the CLI can change apps there, with older role commands. The label "Android 6–7:
+  not yet tested on a real phone" appears in `doctor`, `common` and `plan`. Android 5 is read-only:
+  `doctor`, `plan` and `common` show a report and change nothing. Android 10 and newer with an
+  unreadable role service still refuses.
+- `bisect restart` and the `unsure` state: when an app in a search can no longer be changed, the
+  search says so, names no culprit and `restart` searches again without it. `--json` adds `dropped`.
+  `verify` stays quiet about apps a search turned back on.
+- `reboot --wait` reports `different_phone` when another phone comes back after the restart.
+- 19 new documented profiles for OPPO, vivo, TECNO, Infinix and Motorola (176 in all). realme and
+  Honor have none yet: they use the generic profile plus `common`.
+
+### Changed
+
+- Docs no longer say "Android 8+": 6 and newer can change apps, 5 is read-only, and 6–7 are not yet
+  tested on a real phone. `SKILL.md` needs CLI `0.6.0`.
+
 ## 0.5.0 - Unreleased
 
 ### Added

@@ -2,7 +2,7 @@
 
 Paste this into Claude Code, Codex, Cursor, Gemini CLI, OpenCode or any coding agent with shell
 access, on a computer next to the phone. It works on Android phones and tablets
-(Android 8 and newer). It does **not** work on iPhones, Android TV boxes, or a managed/work phone.
+(Android 6 and newer; Android 5 only gets a report). It does **not** work on iPhones, Android TV boxes, or a managed/work phone.
 
 Before you start: keep the phone unlocked and charged above 30%, and have its USB cable at
 hand. Your agent will guide you through connecting it, one small step at a time.

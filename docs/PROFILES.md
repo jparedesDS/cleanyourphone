@@ -198,4 +198,4 @@ tested on a real phone and can auto-apply only on the build listed in `tested`. 
 | `infinix-hot-20` | Infinix Hot 20 (Infinix X6826) | 12 | documented | From the `Infinix-X6826` firmware dump; ask only, no auto-apply. |
 | `infinix-hot-20s` | Infinix Hot 20S (Infinix X6827) | 12 | documented | From the `Infinix-X6827` firmware dump; ask only, no auto-apply. |
 | `infinix-smart-7` | Infinix Smart 7 (Infinix X6515) | 12 | documented | From the `Infinix-X6515` firmware dump; ask only, no auto-apply. |
-| `generic-android` | Any Android 8+ | 8–16 | reference | Reference only; no auto-apply. |
+| `generic-android` | Any Android phone | 8–16 | reference | Reference only; no auto-apply. |

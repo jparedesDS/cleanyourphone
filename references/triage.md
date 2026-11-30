@@ -105,6 +105,18 @@ tools, and resource or overlay APKs (names ending in `.resources`). A newer CLI 
 you disabled earlier: `cleanyourphone recheck` lists it under `protected_now`; turn it back on with
 `cleanyourphone enable <package>`. If a package matches, refuse. No override.
 
+## Android 5 to 7
+
+- Android 5 (SDK 21–22): read-only. `doctor`, `plan` and `common` show a report; the CLI cannot turn
+  apps off. Say "Android 5: CleanYourPhone can only show a report on this phone; it cannot turn apps
+  off without root." and change nothing.
+- Android 6–7 (SDK 23–25): it can change apps, but this was not yet tested on a real phone. Say so
+  once ("Android 6–7: not yet tested on a real phone"), use a USB cable, go on only on a yes, and
+  stay with low-risk rows (`references/common.md`). Roles are read with older commands; if one
+  cannot be read the CLI refuses, as everywhere else.
+- Android 10 and newer with an unreadable role service: the CLI refuses; do not work around it.
+- realme and Honor have no documented profile: use the generic profile and `cleanyourphone common`.
+
 ## Brand notes
 
 - Huawei/Honor without Google services: many `com.google.*` packages do not exist; do not apply a

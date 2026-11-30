@@ -22,7 +22,7 @@
   <img src="https://img.shields.io/badge/license-MIT-a78bfa?labelColor=121316" alt="MIT">
   <img src="https://img.shields.io/badge/python-3.10%2B-a78bfa?labelColor=121316" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/telemetry-none-a78bfa?labelColor=121316" alt="No telemetry">
-  <img src="https://img.shields.io/badge/profiles-157-a78bfa?labelColor=121316" alt="157 profiles">
+  <img src="https://img.shields.io/badge/profiles-176-a78bfa?labelColor=121316" alt="176 profiles">
   <a href="https://github.com/jparedesDS/cleanyourphone/releases"><img src="https://img.shields.io/github/v/release/jparedesDS/cleanyourphone?color=a78bfa&labelColor=121316" alt="release"></a>
   <a href="https://github.com/jparedesDS/cleanyourphone-app/releases"><img src="https://img.shields.io/github/v/release/jparedesDS/cleanyourphone-app?color=a78bfa&label=app&labelColor=121316" alt="app release"></a>
 </p>
@@ -43,7 +43,7 @@ GUI over the same CLI. The skill remains the main product and the path for phone
 It is the phone version of [cleanyour.tv](https://cleanyour.tv), built the same way: one prompt, one
 command, reversible, open source, and the person stays in control.
 
-[SKILL.md](SKILL.md) · [PROMPT.md](PROMPT.md) · [App](https://github.com/jparedesDS/cleanyourphone-app) · [Safety](docs/SAFETY.md) · [157 profiles](docs/PROFILES.md) · [Feedback](docs/FEEDBACK.md) · [Changelog](CHANGELOG.md)
+[SKILL.md](SKILL.md) · [PROMPT.md](PROMPT.md) · [App](https://github.com/jparedesDS/cleanyourphone-app) · [Safety](docs/SAFETY.md) · [176 profiles](docs/PROFILES.md) · [Feedback](docs/FEEDBACK.md) · [Changelog](CHANGELOG.md)
 
 ## Start here
 
@@ -53,7 +53,7 @@ command, reversible, open source, and the person stays in control.
 | Prefer buttons over prompts | [Download the Windows app](https://github.com/jparedesDS/cleanyourphone-app/releases/latest) (Early MVP). |
 | Want to see it first | [The website](https://cleanyourphone.org/). |
 | Need the safety rules | [docs/SAFETY.md](docs/SAFETY.md). |
-| Need a model profile | [Browse the 157 profiles](profiles/README.md). |
+| Need a model profile | [Browse the 176 profiles](profiles/README.md). |
 | Your phone is not listed | Use the skill manually, or send a [profile request](docs/FEEDBACK.md). |
 | Prefer a terminal | [Install the CLI](docs/CLI.md). |
 
@@ -234,6 +234,9 @@ Then ask: **"Clean my phone"** or **"Use cleanyourphone on my Pixel"**.
 - Optionally sets Private DNS with presets (`adguard`, `adguard-family`, `controld`, `mullvad`) or
   your own resolver, and checks whether ads are actually blocked. Not a YouTube ad blocker; see
   [docs/ADS.md](docs/ADS.md).
+- Works on any phone with no profile: `cleanyourphone common` lists low-risk apps (risk words `low`,
+  `care`, `expert`; nothing pre-ticked) from a catalog of 422. Android 6 and newer can change apps;
+  Android 5 only gets a report; Android 6–7 are not yet tested on a real phone.
 - Produces a report: what changed, why, what was kept, the backup path and the undo command.
 - Treats `documented` profiles as manual evidence: no `disable` list, no auto-apply, one package at
   a time after review.
@@ -385,7 +388,7 @@ No. If `dumpsys device_policy` shows a device or profile owner, or `pm list user
 user, the skill stops.
 
 **Does it work on Samsung/Xiaomi/Huawei?**
-The method works on any Android 8+ phone. The package names and the safe list differ. Use a profile
+The method works on any Android 6+ phone (Android 5 gets a read-only report; Android 6–7 are not yet tested on a real phone). The package names and the safe list differ. Use a profile
 for your exact model, or let the agent classify manually and ask before each package. On Huawei/Honor
 without Google services, many `com.google.*` packages do not exist.
 

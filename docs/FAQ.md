@@ -70,7 +70,7 @@ user.
 
 ### Does it work on a tablet?
 
-Yes, if it runs Android 8+ and has ADB. Tablets may have no telephony, so the dialer/SMS checks are
+Yes, if it runs Android 6+ and has ADB (Android 5 is read-only; 6–7 are not yet tested on a real phone). Tablets may have no telephony, so the dialer/SMS checks are
 warnings, not failures. The Home and keyboard checks still apply.
 
 ### Does it work over Wi-Fi?

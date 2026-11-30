@@ -35,7 +35,7 @@ def display(profile):
     model = str(profile.get("model", "")).strip()
     codename = str(profile.get("codename", "")).strip()
     if profile.get("generic"):
-        return "Any Android 8+"
+        return "Any Android phone"
     if marketing and model and model != "*" and model.lower() not in marketing.lower():
         return f"{marketing} ({model})"
     if marketing and model == "*" and codename:
