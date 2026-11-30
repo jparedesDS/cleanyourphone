@@ -71,6 +71,8 @@ class FakeDevice:
         self.grant_ignored = set()  # `pm grant`/`pm revoke` "succeeds" but changes nothing
         # Apps that handle android.intent.action.SET_ALARM; None makes the query fail.
         self.alarms = ["com.google.android.deskclock"]
+        # Apps the person installed (`pm list packages -3`); every other package came with the phone.
+        self.user_installed = set()
 
     def render_dumpsys_package(self, only=None):
         lines = ["Packages:"]
@@ -143,6 +145,8 @@ class FakeDevice:
                 return self.result(out="".join(f"[{k}]: [{v}]\n" for k, v in sorted(self.props.items())))
             if key == "sys.boot_completed":
                 return self.result(out="1\n")
+            if key == "sys.user.0.ce_available":  # unlocked once since boot (`reboot --wait`)
+                return self.result(out="true\n")
             return self.result(out=str(self.props.get(key, "")) + "\n")
         if command == "dumpsys battery":
             return self.result(out="Current Battery Service state:\n  level: 82\n  status: 2\n  health: 2\n")
@@ -239,8 +243,10 @@ class FakeDevice:
                 selected = self.disabled
             elif arg == "-e":
                 selected = self.enabled
-            elif arg in ("-s", "-3"):
-                selected = self.installed
+            elif arg == "-s":
+                selected = self.installed - self.user_installed
+            elif arg == "-3":
+                selected = self.installed & self.user_installed
             elif not arg.startswith("-"):
                 package_filter = arg
         values = sorted(selected)
@@ -423,6 +429,47 @@ class SimulationTests(unittest.TestCase):
             self.assertEqual(device.disabled, disabled)
             self.assertIn("WOULD RESTORE DNS mode=off", out)
             self.assertIn("WOULD ENABLE", out)
+
+    def test_probe_json_reports_device_key(self):
+        profile = profiles.load_profile("google-pixel-8")
+        device = device_for(profile)
+        with simulated(device):
+            code, out, err = run_cli(device, "--json", "probe")
+            self.assertEqual(code, 0, out + err)
+            key = json.loads(out)["device_key"]
+            self.assertEqual(key, adb.device_key(device.serial))
+            self.assertNotIn(device.serial, key)
+
+    def test_probe_json_reports_unlocked(self):
+        profile = profiles.load_profile("google-pixel-8")
+        device = device_for(profile)
+        with simulated(device):
+            code, out, err = run_cli(device, "--json", "probe")
+            self.assertIs(json.loads(out)["unlocked"], True)
+            self.assertIs(adb.owner_unlocked(device.serial, 27), None)  # no signal below Android 9
+            with mock.patch.object(adb, "getprop", return_value=""):
+                self.assertIs(adb.owner_unlocked(device.serial, 30), False)
+            real = adb.getprop
+
+            def flaky(serial, key):
+                if key == "sys.user.0.ce_available":
+                    raise adb.AdbError("gone")
+                return real(serial, key)
+
+            with mock.patch.object(adb, "getprop", side_effect=flaky):
+                self.assertIs(adb.owner_unlocked(device.serial, 30), None)
+                code, out, err = run_cli(device, "--json", "probe")
+                self.assertEqual(code, 0, out + err)
+                self.assertIsNone(json.loads(out)["unlocked"])
+
+    def test_probe_json_device_key_is_null_when_unidentifiable(self):
+        profile = profiles.load_profile("google-pixel-8")
+        device = device_for(profile)
+        with simulated(device):
+            with mock.patch.object(adb, "device_key", side_effect=adb.AdbError("cannot identify")):
+                code, out, err = run_cli(device, "--json", "probe")
+            self.assertEqual(code, 0, out + err)
+            self.assertIsNone(json.loads(out)["device_key"])
 
     def test_restore_from_backup_when_journal_is_lost(self):
         profile = profiles.load_profile("google-pixel-8")

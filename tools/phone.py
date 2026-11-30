@@ -20,13 +20,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 
 try:  # imported as tools.phone
-    from . import adb, brand_text, checks, connect, connect_text, extra, profiles, protected, reboot, silence, ui
+    from . import adb, brand_text, catalog, checks, connect, connect_text, extra, profiles, protected, reboot, silence, ui
 except ImportError:  # run as tools/phone.py
     import adb  # type: ignore
     import brand_text  # type: ignore
+    import catalog  # type: ignore
     import checks  # type: ignore
     import connect  # type: ignore
     import connect_text  # type: ignore
@@ -38,6 +39,9 @@ except ImportError:  # run as tools/phone.py
     import ui  # type: ignore
 
 
+ANDROID_5_TEXT = ui.ANDROID_5_TEXT  # shared with `common`; defined in ui to avoid an import cycle
+
+
 def _bisect():
     """`bisect_search` imports this module, so it is imported on first use, not at the top."""
     # Keep phone.py free of module-level mutable state: run as tools/phone.py, bisect_search
@@ -47,6 +51,14 @@ def _bisect():
     except ImportError:  # run as tools/phone.py
         import bisect_search  # type: ignore
     return bisect_search
+
+
+def _common():
+    try:  # imported as tools.phone
+        from . import common
+    except ImportError:  # run as tools/phone.py
+        import common  # type: ignore
+    return common
 
 
 def _upkeep():
@@ -103,9 +115,23 @@ def guard_writable(serial: str) -> Dict[str, Any]:
             "this phone has more than one Android user (work profile, guest or clone). `pm disable-user "
             "--user 0` can still affect shared packages; remove the extra user or stop here."
         )
-    if probe["sdk"] < 26:
-        ui.die(f"Android {probe['android']} (SDK {probe['sdk']}) is older than Android 8. Use the backup and the safe list only.")
+    refusal = ui.android_refusal(int(probe.get("sdk") or 0))
+    if refusal:
+        ui.die(refusal)
     return probe
+
+
+def guard_android_version(serial: str) -> None:
+    """Refuse a write on Android 5 or older (`enable`, `restore`: they skip `guard_writable`).
+
+    An unreadable version does not block these undo paths: re-enabling is the safe direction.
+    """
+    try:
+        sdk = silence.phone_sdk(serial)
+    except adb.AdbError:
+        sdk = 0
+    if sdk > 0 and ui.android_refusal(sdk):
+        ui.die(ui.android_refusal(sdk))
 
 
 def guard_roles(serial: str, probe: Dict[str, Any]) -> tuple:
@@ -115,7 +141,7 @@ def guard_roles(serial: str, probe: Dict[str, Any]) -> tuple:
     package is disabled. An empty role is treated as an already-broken phone, not as permission.
     """
     try:
-        holders, supported = adb.role_holders(serial)
+        holders, supported = adb.role_holders(serial, sdk=probe.get("sdk"))
     except adb.AdbError as exc:
         ui.die(f"cannot read the current role holders: {exc}. Refusing to change packages.")
     try:
@@ -123,16 +149,18 @@ def guard_roles(serial: str, probe: Dict[str, Any]) -> tuple:
     except adb.AdbError as exc:
         ui.die(f"cannot read the current keyboard: {exc}. Refusing to change packages.")
     if not ime:
-        ui.die("cannot determine the current keyboard (default_input_method is empty). Set a keyboard, then retry.")
+        ui.die(
+            "cannot determine the current keyboard (default_input_method is empty). Refusing to change "
+            "packages. Set a keyboard, then retry."
+        )
 
     enabled = adb.package_set(serial, "-e")
-    missing = []
-    if probe.get("telephony"):
-        for role in ("DIALER", "SMS"):
-            if not holders.get(role):
-                missing.append(role)
-    if not holders.get("HOME"):
-        missing.append("HOME")
+    missing = adb.missing_roles(holders, bool(probe.get("telephony")))
+    if missing and not supported:
+        ui.die(
+            "cannot read the current " + ", ".join(missing) + " app on this Android version (no `cmd role`). "
+            "Refusing to change packages: an unknown " + ", ".join(missing) + " app could be turned off."
+        )
     if missing:
         ui.die(
             "cannot determine the current " + ", ".join(missing) + " app. The phone may already be "
@@ -150,7 +178,7 @@ def guard_roles(serial: str, probe: Dict[str, Any]) -> tuple:
         ui.die(f"the current keyboard {ime} is disabled. Re-enable it before changing packages.")
     if not supported:
         print(
-            "note: `cmd role` is unavailable on this Android version; roles were read from settings.",
+            f"note: role holders were read from {_roles_source_text()}.",
             file=sys.stderr,
         )
     return holders, ime
@@ -426,8 +454,13 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             warnings.append("The newest backup is from a different build. Run `backup` again before changing packages.")
     if search:
         warnings.append("A search for what broke is in progress. Resume: `bisect status`; stop: `bisect abort`.")
-    if probe["sdk"] < 26:
-        warnings.append("Android is older than 8. Role commands may not exist; be extra careful.")
+    refusal = ui.android_refusal(int(probe["sdk"] or 0))
+    if refusal:
+        warnings.append(refusal[:1].upper() + refusal[1:])
+    elif probe["sdk"] < ui.TESTED_SDK:
+        warnings.append(ui.ANDROID_6_7_LABEL + ". Check every app before changing anything.")
+    if 0 < probe["sdk"] < 30:
+        warnings.append(ui.USB_HINT)
     if probe["flash_locked"] == "0" or probe["verified_boot"] not in ("green", ""):
         warnings.append("Bootloader unlocked or custom ROM. Debloating works, but banking/DRM may be affected.")
     level = battery.get("level")
@@ -464,6 +497,11 @@ def cmd_probe(args: argparse.Namespace) -> int:
     exact = [p for p in loaded if not p.get("generic") and profiles.profile_matches(p, probe)]
     device_profiles = [p for p in exact if profiles.verification_level(p) == "device"]
     probe["profile_error"] = profile_error
+    try:
+        probe["device_key"] = adb.device_key(serial)
+    except adb.AdbError:
+        probe["device_key"] = None
+    probe["unlocked"] = adb.owner_unlocked(serial, probe.get("sdk"))
     probe["profiles"] = [p["id"] for p in device_profiles]
     probe["documented_profiles"] = [p["id"] for p in exact if profiles.verification_level(p) == "documented"]
     probe["auto_apply_profiles"] = [p["id"] for p in device_profiles if profiles.build_matches(p, probe)]
@@ -657,6 +695,13 @@ def cmd_list(args: argparse.Namespace) -> int:
     return 0
 
 
+def _roles_source_text() -> str:
+    """What `adb.role_holders` actually read when `cmd role` could not answer."""
+    if adb.last_role_source == "dumpsys role":
+        return "`dumpsys role`"
+    return "the older Android commands"
+
+
 def cmd_roles(args: argparse.Namespace) -> int:
     serial = adb.pick_serial(args.serial)
     holders, supported = adb.role_holders(serial)
@@ -671,7 +716,7 @@ def cmd_roles(args: argparse.Namespace) -> int:
     if args.json:
         ui.print_json(data)
         return 0
-    print("Role holders" + ("" if supported else " (fallback; `cmd role` unavailable)"))
+    print("Role holders" + ("" if supported else f" (read from {_roles_source_text()})"))
     for role in adb.ROLES:
         values = holders.get(role, [])
         print(f"  {role:<10} {', '.join(values) if values else '(none)'}")
@@ -699,6 +744,11 @@ def cmd_plan(args: argparse.Namespace) -> int:
     rows = profiles.classify(profile, enabled, disabled, holders, ime)
     auto = profiles.build_matches(profile, probe)
     verification = profiles.verification_level(profile)
+    sdk = int(probe.get("sdk") or 0)
+    for row in rows:
+        name = catalog.entry_name(row["package"])
+        if name:
+            row["name"] = name
 
     if args.json:
         ui.print_json(
@@ -707,6 +757,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
                 "match": matches,
                 "verification": verification,
                 "auto_apply": auto,
+                "tested_android": sdk >= ui.TESTED_SDK,
                 "rows": rows,
             }
         )
@@ -725,9 +776,12 @@ def cmd_plan(args: argparse.Namespace) -> int:
     print(f"Match:   {'yes' if matches else 'NO - this profile is for another model/firmware'}")
     print(f"Verification: {verification}")
     print(f"Auto-apply: {auto_reason}")
+    if ui.MIN_WRITE_SDK <= sdk < ui.TESTED_SDK:
+        print(f"Android: {ui.ANDROID_6_7_LABEL}; check each app before changing anything.")
     print("")
     for row in rows:
-        print(f"{row['action']:<8} {row['package']}")
+        label = f"{row['name']['en']} ({row['package']})" if row.get("name") else row["package"]
+        print(f"{row['action']:<8} {label}")
         if row.get("why"):
             print(f"         why: {row['why']}")
         if row.get("breaks"):
@@ -898,6 +952,7 @@ def cmd_unsilence(args: argparse.Namespace) -> int:
 
 def cmd_enable(args: argparse.Namespace) -> int:
     serial = adb.pick_serial(args.serial)
+    guard_android_version(serial)
     applied = load_applied(serial)
     for package in args.packages:
         enable_one(serial, package, applied)
@@ -1047,6 +1102,7 @@ def _restore_from_backup(
 
 def cmd_restore(args: argparse.Namespace) -> int:
     serial = adb.pick_serial(args.serial)
+    guard_android_version(serial)
     from_backup = getattr(args, "from_backup", None)
     if from_backup:
         return _restore_from_backup(
@@ -1141,13 +1197,24 @@ def cmd_restore(args: argparse.Namespace) -> int:
     return 0
 
 
+SEARCH_NOTE = "NOTE: a search for what broke is in progress (cleanyourphone bisect status)"
+
+
 def cmd_verify(args: argparse.Namespace) -> int:
     serial = adb.pick_serial(args.serial)
-    result = checks.verify_checks(serial)
+    try:
+        # Apps a `bisect` search turned back on for a test are not "turned back on".
+        under_test = _upkeep().under_test(serial)
+    except (adb.AdbError, adb.StateError):
+        under_test = None
+    search_undone = {package for kind, package in under_test or () if kind == "disabled"}
+    result = checks.verify_checks(serial, read_only=True, search_undone=search_undone)
     if args.json:
         ui.print_json(result)
     else:
         checks.print_checks(result)
+    if under_test is not None:
+        print(SEARCH_NOTE, file=sys.stderr if args.json else sys.stdout)
     return 1 if checks.has_failures(result) else 0
 
 
@@ -1427,6 +1494,7 @@ def build_parser() -> argparse.ArgumentParser:
     verify.set_defaults(func=cmd_verify)
 
     extra.add_subparsers(sub)
+    _common().add_subparsers(sub)
     reboot.add_subparsers(sub, _seconds)
     _bisect().add_subparsers(sub)
     _upkeep().add_subparsers(sub)

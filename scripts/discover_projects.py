@@ -26,6 +26,13 @@ SOURCES = {
     "redmi": ["Android-Dumps/redmi"],
     "poco": ["Android-Dumps/poco"],
     "oneplus": ["Android-Dumps/oneplus", "noescape-firmware-dumps/ONEPLUS"],
+    "oppo": ["Android-Dumps/oppo"],
+    "oplus": ["Android-Dumps/oplus"],
+    "realme": ["Android-Dumps/realme"],
+    "vivo": ["Android-Dumps/vivo"],
+    "tecno": ["Android-Dumps/tecno"],
+    "infinix": ["Android-Dumps/infinix"],
+    "motorola": ["Android-Dumps/motorola"],
 }
 
 
@@ -51,11 +58,15 @@ def request(path: str) -> list:
 
 
 def main() -> int:
-    argparse.ArgumentParser(
-        description="Cache the Android-Dumps project lists under work/cache/discovery."
-    ).parse_args()
+    parser = argparse.ArgumentParser(
+        description="Cache the Android-Dumps project lists under work/cache/discovery.")
+    parser.add_argument("--brand", action="append", choices=sorted(SOURCES),
+                        help="only refresh this brand (repeatable); default: every brand")
+    args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     for brand, sources in SOURCES.items():
+        if args.brand and brand not in args.brand:
+            continue
         projects = {}
         for source in sources:
             group = urllib.parse.quote(source, safe="")

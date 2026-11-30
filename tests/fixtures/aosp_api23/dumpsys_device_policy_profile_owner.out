@@ -1,0 +1,10 @@
+Current Device Policy Manager state:
+  Profile Owner (User 0): 
+    admin=ComponentInfo{com.example.mdm/com.example.mdm.AdminReceiver}
+    name=Example MDM
+
+  Enabled Device Admins (User 0):
+  com.example.mdm/.AdminReceiver:
+    uid=10090
+ 
+  mPasswordOwner=-1

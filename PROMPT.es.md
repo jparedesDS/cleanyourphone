@@ -2,7 +2,7 @@
 
 Pega esto en Claude Code, Codex, Cursor, Gemini CLI, OpenCode o cualquier agente de código con
 acceso a shell, en un ordenador junto al móvil. Funciona en móviles y tablets Android
-(Android 8 o superior). **No** funciona en iPhone, en Android TV ni en un móvil gestionado por una
+(Android 6 o superior; en Android 5 solo se obtiene un informe). **No** funciona en iPhone, en Android TV ni en un móvil gestionado por una
 empresa.
 
 Antes de empezar: mantén el móvil desbloqueado y con más del 30% de batería, y ten a mano su

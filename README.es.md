@@ -22,7 +22,7 @@
   <img src="https://img.shields.io/badge/license-MIT-a78bfa?labelColor=121316" alt="MIT">
   <img src="https://img.shields.io/badge/python-3.10%2B-a78bfa?labelColor=121316" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/telemetry-none-a78bfa?labelColor=121316" alt="Sin telemetría">
-  <img src="https://img.shields.io/badge/profiles-157-a78bfa?labelColor=121316" alt="157 perfiles">
+  <img src="https://img.shields.io/badge/profiles-176-a78bfa?labelColor=121316" alt="176 perfiles">
   <a href="https://github.com/jparedesDS/cleanyourphone/releases"><img src="https://img.shields.io/github/v/release/jparedesDS/cleanyourphone?color=a78bfa&labelColor=121316" alt="release"></a>
   <a href="https://github.com/jparedesDS/cleanyourphone-app/releases"><img src="https://img.shields.io/github/v/release/jparedesDS/cleanyourphone-app?color=a78bfa&label=app&labelColor=121316" alt="app release"></a>
 </p>
@@ -44,7 +44,7 @@ perfil.
 Es la versión móvil de [cleanyour.tv](https://cleanyour.tv), con la misma idea: un prompt, un comando,
 reversible, open source y la persona siempre al mando.
 
-[SKILL.md](SKILL.md) · [PROMPT.es.md](PROMPT.es.md) · [App](https://github.com/jparedesDS/cleanyourphone-app) · [Seguridad](docs/SAFETY.md) · [157 perfiles](docs/PROFILES.md) · [Feedback](docs/FEEDBACK.md) · [Cambios](CHANGELOG.md)
+[SKILL.md](SKILL.md) · [PROMPT.es.md](PROMPT.es.md) · [App](https://github.com/jparedesDS/cleanyourphone-app) · [Seguridad](docs/SAFETY.md) · [176 perfiles](docs/PROFILES.md) · [Feedback](docs/FEEDBACK.md) · [Cambios](CHANGELOG.md)
 
 ## Empieza aquí
 
@@ -54,7 +54,7 @@ reversible, open source y la persona siempre al mando.
 | Prefieres botones a prompts | [Descarga la app de Windows](https://github.com/jparedesDS/cleanyourphone-app/releases/latest) (Early MVP). |
 | Ganas de verlo primero | [La web](https://cleanyourphone.org/es.html). |
 | Dudas de seguridad | [docs/SAFETY.md](docs/SAFETY.md). |
-| Un modelo concreto | [Los 157 perfiles](docs/PROFILES.md). |
+| Un modelo concreto | [Los 176 perfiles](docs/PROFILES.md). |
 | Tu móvil no está en la lista | Usa la skill manualmente o envía una [petición de perfil](docs/FEEDBACK.md). |
 | Prefieres la terminal | [Instala el CLI](docs/CLI.md). |
 
@@ -234,6 +234,11 @@ Luego pide: **"Limpia mi móvil"** o **"Usa cleanyourphone en mi Pixel"**.
 - Opcionalmente configura DNS privado con presets (`adguard`, `adguard-family`, `controld`, `mullvad`)
   o tu propio resolver, y comprueba si los anuncios están bloqueados de verdad. No bloquea YouTube;
   consulta [docs/ADS.md](docs/ADS.md).
+- Funciona en cualquier móvil sin perfil: `cleanyourphone common` lista apps de riesgo bajo (palabras
+  de riesgo `low`, `care`, `expert`; nada marcado de antemano) de un catálogo de 422. Android 6 o
+  superior puede cambiar apps; en Android 5 solo hay informe; Android 6–7 aún no se han probado en un
+  móvil real. En Android 6 la app de inicio debe estar elegida con "Siempre" (pulsa Inicio, elige el
+  launcher, "Siempre"); si no, no cambia nada.
 - Genera un informe: qué cambió, por qué, qué se mantuvo, dónde está el backup y el comando de undo.
 - Trata los perfiles `documented` como evidencia manual: sin lista `disable`, sin auto-aplicar y un
   paquete cada vez después de revisar.
@@ -336,7 +341,11 @@ El catálogo completo, modelo a modelo, está en [docs/PROFILES.md](docs/PROFILE
 | **Redmi** | 56 | 0 | 1 |
 | **POCO** | 16 | 0 | 0 |
 | **OnePlus** | 8 | 1 | 0 |
-| **Motorola** | 1 | 0 | 0 |
+| **Motorola** | 6 | 0 | 0 |
+| **OPPO** | 4 | 0 | 0 |
+| **vivo** | 5 | 0 | 0 |
+| **TECNO** | 2 | 0 | 0 |
+| **Infinix** | 3 | 0 | 0 |
 | **Genérico** | 1 | 0 | 0 |
 
 ¿Quieres añadir el tuyo? Lee [profiles/README.md](profiles/README.md). Un perfil `device` necesita
@@ -383,7 +392,7 @@ No. Si `dumpsys device_policy` muestra un device owner o profile owner, o `pm li
 de un usuario, la skill se para.
 
 **¿Funciona en Samsung/Xiaomi/Huawei?**
-El método funciona en cualquier Android 8+. Los nombres de paquetes y la lista segura cambian. Usa un
+El método funciona en cualquier Android 6+ (Android 5 solo da un informe; Android 6–7 aún no se han probado en un móvil real). Los nombres de paquetes y la lista segura cambian. Usa un
 perfil de tu modelo exacto, o deja que el agente clasifique a mano y pregunte antes de cada paquete.
 En Huawei/Honor sin servicios de Google, muchos paquetes `com.google.*` no existen.
 

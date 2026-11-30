@@ -11,24 +11,23 @@ Nothing is uninstalled; every change can be undone. Follow the 7 steps below in 
 
 ## How to talk to the person
 
-- Speak their language. If they write in Spanish, answer in Spanish ("Paso 2 de 7").
+- Speak their language: Spanish in, Spanish out ("Paso 2 de 7").
 - One question or instruction per message. Wait for the answer before the next one. Never ask again
   for something they already told you (model, Android version, apps they use).
 - Plain words: "cable", "the phone's settings", "the app that makes calls", "the keyboard"; not
   "transport", "package", "role" or "IME". Explain what each app is before you touch it.
 - Start every step with "Step N of 7", what will happen and about how long. End it with what changed.
-- Tell them what to do on the phone **before** you run a command: they may not see your shell
-  output, and it may only appear when the command ends.
-- Assume they have never used ADB. Never ask them to read an IP address, a port or a code, except
-  the six-digit pairing code in the pairing-code fallback of Step 2.
+- Tell them what to do on the phone **before** you run a command: they may not see your shell output until it ends.
+- Assume they have never used ADB. Never ask them to read an IP address, a port or a code, except the
+  six-digit pairing code in Step 2's fallback.
 
 ## Rules
 
-1. **Disable, never uninstall.** Only `pm disable-user --user 0 <package>` (what
-   `cleanyourphone disable` runs) and, on Android 13+, `cleanyourphone silence` (turns off an app's
-   notifications; undo `unsilence`). Never `pm uninstall` (with or without `--user 0`), `pm hide`,
-   `pm block`, `pm clear`, `adb shell rm`, `--user all` or a factory reset. No root, ROM,
-   bootloader unlock, flashing, Magisk, Shizuku, APK installs or "cleaner" apps.
+1. **Disable, never uninstall.** Only `pm disable-user --user 0 <package>` (what `cleanyourphone
+   disable` runs) and, on Android 13+, `cleanyourphone silence` (an app's notifications; undo
+   `unsilence`). Never `pm uninstall` (with or without `--user 0`), `pm hide`, `pm block`, `pm clear`,
+   `adb shell rm`, `--user all` or a factory reset. No root, ROM, bootloader unlock, flashing, Magisk,
+   Shizuku, APK installs or "cleaner" apps.
 2. **Back up first.** `cleanyourphone backup` before the first change. No backup, no change.
 3. **Never touch a protected package.** Run `cleanyourphone protected` for the list; the CLI
    refuses them. If a package matches, refuse. No override.
@@ -47,19 +46,18 @@ Nothing is uninstalled; every change can be undone. Follow the 7 steps below in 
 10. **Be honest.** Debloating typically saves 0–10% standby battery (bigger wins: background limits,
     brightness, refresh rate, DNS); never promise "double battery" or a faster phone. No work-profile
     changes, no MDM bypass, no warranty advice beyond "reversible, but your maker may see it
-    differently". A hosted agent may send model and package names to its provider (use a local model
-    or redact if that matters); never share serials, IMEI, IPs or codes. The pairing code (Step 2) is
-    piped to the CLI, never repeated, logged or stored.
+    differently". A hosted agent may send model and package names to its provider; never share
+    serials, IMEI, IPs or codes. The pairing code (Step 2) is piped to the CLI, never repeated,
+    logged or stored.
 
 ## Get ready
 
-Check the CLI with `cleanyourphone --version`. It needs `0.5.0` or newer.
+Check the CLI with `cleanyourphone --version`. It needs `0.6.0` or newer.
 
 - Not found, or older: with consent run `python -m pip install --user --upgrade cleanyourphone` (or
   `pipx install cleanyourphone`). Still not found (scripts folder not on PATH): use
   `python -m cleanyourphone` everywhere; tell the person once that it is the same.
-- Python missing on Windows: `winget install Python.Python.3.12`, then use the full path it prints
-  or ask the person to reopen their agent. On macOS or Linux try `python3`.
+- Python missing on Windows: `winget install Python.Python.3.12`, then use the full path it prints or reopen the agent. macOS/Linux: try `python3`.
 - In a checkout of this repository (`tools/phone.py` exists), `python tools/phone.py …` is the same CLI.
 - Prefer `cleanyourphone` over raw `adb`. Raw `adb` not on PATH: use the path `doctor` prints (`ADB ......... <path>`).
 - More than one phone connected: ask which one **by model**. `--serial` goes **before** the
@@ -76,7 +74,7 @@ Open a file in `references/` only when a step sends you there. Not on disk: read
   they answer, once: "Honest expectation: this removes clutter and ads; battery gains are usually
   small (0–10%). Your phone's model and app names pass through me; serials and codes are never shared."
 - **Run**: `cleanyourphone --version`. Missing or old: ask in its own message "May I install a small
-  free tool on this computer?", then "Get ready". Do not install `adb` yet: `connect` says what is missing.
+  free tool on this computer?", then "Get ready". Do not install `adb` yet: `connect` says what's missing.
 - **Done when**: you know the brand and model, and `cleanyourphone --version` prints a version.
 - **If it fails**: follow "Get ready". If Python cannot be installed, use `references/manual-adb.md`.
 
@@ -104,8 +102,7 @@ Open a file in `references/` only when a step sends you there. Not on disk: read
   - Android 10 or older, or not sure: `cleanyourphone connect --usb`
   - The QR cannot be scanned: the person opens "Pair device with pairing code" and types the six
     digits to you. Pipe them on stdin, never as an argument: `echo <digits> | cleanyourphone connect --code`.
-  - Never run `connect` without `--qr`, `--usb` or `--code` from your shell: with no terminal it only
-    stops with `choose_method`.
+  - Never run `connect` without `--qr`, `--usb` or `--code` from your shell (no terminal: `choose_method`).
   - If the output says "Open this file in your browser", the page could not open by itself. If your
     shell can run the command in the background, run it that way and give the person the path while
     it waits; otherwise use `connect --code` or `connect --usb`.
@@ -119,10 +116,9 @@ Open a file in `references/` only when a step sends you there. Not on disk: read
 
 - **Say**: "Now I'll read some information from the phone. Nothing changes. About a minute."
 - **Run**: `cleanyourphone doctor`, then `cleanyourphone probe`.
-- **Done when**: `doctor` shows ADB and the phone, `probe` the model, Android version and build, and
-  no stop condition applies (`doctor` prints the `Managed`, `Users`, SDK, `Battery` and `WARNING:`
-  lines). Note `Profiles` and `Auto-apply`. Relay each `HINT:` line in plain words (a setting the
-  person turns on), one per message, and wait for "done".
+- **Done when**: `doctor` shows ADB and the phone, `probe` the model, Android version and build, and no
+  stop condition applies (`doctor` prints the `Managed`, `Users`, SDK, `Battery` and `WARNING:` lines).
+  Note `Profiles` and `Auto-apply`. Relay each `HINT:` line in plain words (a setting to turn on), one per message; wait for "done".
 - **If it fails**: no device → back to Step 2. A stop condition → explain it in plain words and
   stop. Other `WARNING:` lines (unlocked bootloader, custom ROM, debuggable build, brand quirks):
   warn and continue; what to say is in `references/triage.md` (Brand notes).
@@ -133,28 +129,29 @@ Open a file in `references/` only when a step sends you there. Not on disk: read
   everything back. Your photos and messages are not touched. If your photos are not backed up
   anywhere, do that first: a phone that fails to start can, rarely, need a reset."
 - **Run**: `cleanyourphone backup`, then `cleanyourphone bench snapshot --label before` (keep the path it prints).
-- **Done when**: `backup` prints its folder (tell the person where it is) and the snapshot is saved.
-- **If it fails**: no backup, no change. Fix the connection (Step 2), run it again; no CLI: `references/manual-adb.md`.
+- **Done when**: `backup` prints its folder (say where) and the snapshot is saved.
+- **If it fails**: no backup, no change. Fix the connection (Step 2), run again; no CLI: `references/manual-adb.md`.
 
 ## Step 5 of 7 — Choose
 
-- **Say** first: "If you're not sure what to remove, we can remove only the ads and spam. You'll
-  see the list and untick anything you use." If yes: one checklist from `ads --json` (name, what it
-  is, what stops working; relaying it and its guides: `references/ads.md`). Unsure about a row: untick
-  it (unknown means keep). Android 8–12: mark `silence` rows "you do this on the phone". If they want more:
-  "What bothers you most: ads, battery, slowness, storage, or all of it?" Then ask only what matters
-  for the apps in this phone's plan, one per message, at most about 10; group similar apps ("Do you
-  use a smartwatch with this phone?"). An updater the CLI does not protect: "Keep its automatic updates
-  (recommended), or update by hand?" Never ask about protected ones or ask the person to judge a
-  package name. Plan as a short table (app, why, what would stop working, action). End: "Shall I go ahead with these?"
-- **Run**: only ads and spam: `cleanyourphone ads --json` (`--lang es` when you speak Spanish).
-  More: `cleanyourphone plan --profile <profile-id>` (the id from `doctor`, or from
-  `cleanyourphone profiles`), `cleanyourphone roles` and `cleanyourphone protected`. No profile, or
-  only a `documented` one: `cleanyourphone list --state enabled`, then `references/triage.md`.
+- **Say** first: "If you're not sure what to remove, we can remove only the ads and spam (you untick
+  anything you use), or common apps marked low risk (you see what each one stops and tick each one)."
+  Ads: one checklist from `ads --json` (`references/ads.md`); Android 12 or older: mark `silence`
+  rows "you do this on the phone". Common apps: `references/common.md`. If they want more: "What
+  bothers you most: ads, battery, slowness, storage, or all of it?" Then ask only what matters for
+  the apps in this phone's plan, one per message, at most about 10; group similar apps ("Do you use a
+  smartwatch with this phone?"). An updater the CLI does not protect: "Keep its automatic updates, or
+  update by hand?" Never ask about protected ones or ask the person to judge a package name. Plan as
+  a short table (app, why, what would stop working, action). End: "Shall I go ahead with these?"
+- **Run**: only ads and spam: `cleanyourphone ads --json`; common apps (any phone, no profile needed):
+  `cleanyourphone common --json`, showing each risk word (low, care, expert) and what stops working
+  (`--lang es` for both when you speak Spanish). More: `cleanyourphone plan --profile <profile-id>` (id
+  from `doctor` or `cleanyourphone profiles`), `cleanyourphone roles`, `cleanyourphone protected`. No profile,
+  or only a `documented` one: offer `common` first; for more, `cleanyourphone list --state enabled` and `references/triage.md`.
 - **Done when**: the person approved the checklist or table; from `ads`, only what stays ticked. Only
   `disable` rows of a `device` profile tested on this build (`doctor`: `Auto-apply`) skip the per-row
   question; every other row needs an explicit yes; `never` rows are never offered.
-- **If it fails**: a package you cannot identify, or the person is unsure: keep it. Unknown means keep (`references/triage.md`).
+- **If it fails**: a package you cannot identify, or the person is unsure about a row: keep it; unknown means keep (`references/triage.md`).
 
 ## Step 6 of 7 — Apply
 
@@ -164,9 +161,11 @@ Open a file in `references/` only when a step sends you there. Not on disk: read
   followed by `cleanyourphone verify` (it also checks the dialer, SMS, Home and keyboard holders).
   `ads` rows are pre-filtered and `disable`/`silence` re-check Rules 3–4: no extra check needed.
   - `silence` rows: on Android 13 or newer (`silence_supported` is true) use
-    `cleanyourphone silence <package> [<package> ...]`, same batches and `verify`. On Android 8–12
+    `cleanyourphone silence <package> [<package> ...]`, same batches and `verify`. On Android 12 or older
     each is an "open this screen on your phone" step: say what to switch off, run `cleanyourphone ads
     open <package> --notifications`, wait for "done"; nothing is recorded or verified.
+  - `common` rows: test restart after the first batch: `cleanyourphone reboot --wait`, then the person
+    checks calls, SMS, the camera and the home screen; all work, go on (`references/common.md`).
   - More than 10 packages approved: after the first 10, `cleanyourphone reboot --wait` (it waits before restarting; say it as in Step 7).
 - **Done when**: every batch passed `verify`, every approved package shows as disabled (or silenced)
   and any already done is noted. Keep updaters unless they chose updating by hand.
@@ -180,16 +179,14 @@ Open a file in `references/` only when a step sends you there. Not on disk: read
 
 ## Step 7 of 7 — Finish
 
-Order: restart → `verify` → the person's checks → report → close ADB last (recovery needs ADB). Use
-`cleanyourphone` commands; for raw `adb`, use the path `doctor` prints.
+Order: restart → `verify` → the person's checks → report → close ADB last (recovery needs ADB).
 
-- **Say**: "I'll restart the phone once and check it. When it has restarted, unlock it (with the
-  screen locked I cannot reach it)." Over Wi-Fi add: "After the restart we'll scan the code again"
-  (a data cable avoids that: offer it). Then: "Which apps do you use every day?" After the restart
-  give the checks a few at a time: always call and receive a call, send and receive an SMS, type in
-  a text box, press Home and open the app list, pull down notifications, check an alarm, Wi-Fi and
-  mobile data off and on; then only what they use: camera, banking, WhatsApp, Bluetooth, hotspot,
-  NFC payment, Wi-Fi calling, smartwatch, eSIM.
+- **Say**: "I'll restart the phone once and check it. When it has restarted, unlock it (with the screen
+  locked I cannot reach it)." Over Wi-Fi add: "After the restart we'll scan the code again" (a data
+  cable avoids that: offer it). Then: "Which apps do you use every day?" After the restart give the
+  checks a few at a time: always call and receive a call, send and receive an SMS, type in a text box,
+  press Home and open the app list, pull down notifications, check an alarm, Wi-Fi and mobile data off
+  and on; then only what they use: camera, banking, WhatsApp, Bluetooth, hotspot, NFC payment, Wi-Fi calling, smartwatch, eSIM.
 - **Run**: `cleanyourphone reboot --wait` (waits 15 s so the phone saves the changes, restarts once,
   waits up to 180 s, runs `verify`; give the shell at least 300000 ms). Exit 1: see `references/recovery.md`.
   Exit 2: do its `Next:` line (`unauthorized`/`offline` → unlock and accept; `wifi_dropped` →
@@ -228,7 +225,9 @@ Stop immediately, explain what happened in plain words, and do not improvise if 
   safely change apps. You can remove them yourself in Settings (it can delete what is inside)."
   Spanish: «Mientras haya un segundo espacio o apps duplicadas, no puedo cambiar apps con seguridad.
   Puedes quitarlos tú en Ajustes (puede borrar lo que tengan dentro).» Never remove users with adb.
-- Android older than 8 (`doctor` shows SDK below 26): back up and do only the safest `disable` rows, or stop.
+- Android 5 (SDK below 23): read-only; only `doctor`, `probe`, `list` and `report` work (`plan`, `common`
+  refuse). Android 6–7 (SDK 23–25): say it is not yet tested on a real phone; go on only on a yes. Android 6
+  with no Home app chosen with "Always": every change refuses; the fix is in `references/triage.md`.
 - Battery below 30%: ask them to charge first (a reboot is coming), then continue.
 - ADB stays unauthorized or offline, or the phone is not connected.
 - `pm disable-user` is refused for every package.
@@ -241,6 +240,7 @@ Stop immediately, explain what happened in plain words, and do not improvise if 
 |---|---|
 | `references/connect.md` | Connecting fails, a brand's menus differ, or you need the pairing-code or manual path. |
 | `references/ads.md` | Step 5 "only ads and spam": relay `ads` output, guides, `ads open`, silence. |
+| `references/common.md` | Step 5 "common apps, low risk": risk words, batches, the test restart, Android 6–7. |
 | `references/triage.md` | Building the plan: good candidates, what to ask, profiles, unknown packages. |
 | `references/recovery.md` | Anything breaks: restore, manual undo, safe mode, boot loop. |
 | `references/dns.md` | The person wants ad-blocking Private DNS (after Step 6 is stable). |

@@ -105,6 +105,25 @@ tools, and resource or overlay APKs (names ending in `.resources`). A newer CLI 
 you disabled earlier: `cleanyourphone recheck` lists it under `protected_now`; turn it back on with
 `cleanyourphone enable <package>`. If a package matches, refuse. No override.
 
+## Android 5 to 7
+
+- Android 5 (SDK 21–22): read-only. Only `doctor`, `probe`, `list` and `report` work; `plan`,
+  `common` and every change exit 2. Say "Android 5: CleanYourPhone can only show a report on this
+  phone; it cannot turn apps off without root." and change nothing.
+- Android 6–7 (SDK 23–25): it can change apps, but this was not yet tested on a real phone. Say so
+  once ("Android 6–7: not yet tested on a real phone"), use a USB cable, go on only on a yes, and
+  stay with low-risk rows (`references/common.md`). Roles are read with older commands; if one
+  cannot be read the CLI refuses, as everywhere else.
+- Android 6 (SDK 23) reads the Home app only from a Home app chosen with "Always". With none (most
+  phones with one launcher), `plan`, `common`, `disable` and every change exit 2 with "cannot read the
+  current HOME app". It is expected, not a fault. Fix: the person presses Home; if the phone asks
+  which app to use, they pick their launcher and tap "Always" (or Settings → Apps → ⚙ → Home app).
+  Then run the command again. No choice is offered: say nothing can be changed on this phone and stop.
+- Android 10–13 without `cmd role get-role-holders`: roles are read with the older commands, as on
+  Android 9. Android 10 and newer with an unreadable role service: the CLI refuses; do not work
+  around it.
+- realme and Honor have no documented profile: use the generic profile and `cleanyourphone common`.
+
 ## Brand notes
 
 - Huawei/Honor without Google services: many `com.google.*` packages do not exist; do not apply a

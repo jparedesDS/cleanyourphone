@@ -1,0 +1,23 @@
+Preferred Activities User 0:
+  Schemes:
+      http:
+        2a5c3e1 com.android.chrome/com.google.android.apps.chrome.Main
+         mMatch=0x200000 mAlways=true
+          Selected from:
+            com.android.chrome/com.google.android.apps.chrome.Main
+            com.android.browser/.BrowserActivity
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+
+  Non-Data Actions:
+      android.intent.action.MAIN:
+        f0e1d2c com.android.launcher3/.Launcher
+         mMatch=0x100000 mAlways=true
+          Selected from:
+            com.android.launcher3/.Launcher
+            com.example.otherhome/.Home
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.HOME"
+          Category: "android.intent.category.DEFAULT"

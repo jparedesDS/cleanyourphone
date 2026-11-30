@@ -1,0 +1,244 @@
+{
+  "id": "motorola-moto-g13-g23",
+  "brand": "Motorola",
+  "model": "*",
+  "marketing_name": "Moto G13 / G23",
+  "android": [
+    "14"
+  ],
+  "fingerprint_regex": "^motorola/[^/]*/penangf:",
+  "auto_apply": false,
+  "verification": "documented",
+  "sources": [
+    {
+      "title": "Android Dumps: dumps/motorola/penangf",
+      "url": "https://dumps.tadiphone.dev/dumps/motorola/penangf/tree/?h=penangf_g-user-14-UHA34.29-10-183-release-keys",
+      "retrieved": "2026-11-30",
+      "note": "Firmware dump of the Moto G13 / G23 (penangf), branch penangf_g-user-14-UHA34.29-10-183-release-keys."
+    },
+    {
+      "title": "Dump system/system/build.prop (build metadata)",
+      "url": "https://dumps.tadiphone.dev/dumps/motorola/penangf/plain/system/system/build.prop?h=penangf_g-user-14-UHA34.29-10-183-release-keys",
+      "retrieved": "2026-11-30",
+      "note": "Model, Android version and fingerprint. This archive has no README.md."
+    },
+    {
+      "title": "Dump all_files.txt (APK and permission inventory)",
+      "url": "https://dumps.tadiphone.dev/dumps/motorola/penangf/plain/all_files.txt?h=penangf_g-user-14-UHA34.29-10-183-release-keys",
+      "retrieved": "2026-11-30",
+      "note": "Every ask package is backed by an APK path or a per-package file listed here."
+    }
+  ],
+  "tested": [],
+  "disable": [],
+  "ask": [
+    {
+      "package": "com.glance.lockscreenM",
+      "why": "Shows news, games and ads on the lock screen.",
+      "breaks": "Only that lock screen content. The lock screen keeps working."
+    },
+    {
+      "package": "com.motorola.demo",
+      "why": "The demo mode for phones in shops.",
+      "breaks": "Only the shop demo."
+    },
+    {
+      "package": "com.motorola.gamemode",
+      "why": "The game toolbar and do-not-disturb while you play.",
+      "breaks": "Only game mode."
+    },
+    {
+      "package": "com.motorola.livewallpaper3",
+      "why": "Moving wallpapers from Motorola.",
+      "breaks": "Those wallpapers. If one is set, the wallpaper resets."
+    },
+    {
+      "package": "com.motorola.motocare",
+      "why": "Device checks and repair help.",
+      "breaks": "Those checks."
+    }
+  ],
+  "never": [
+    {
+      "package": "com.android.carrierconfig",
+      "why": "Carrier configuration: APN, VoLTE, MMS"
+    },
+    {
+      "package": "com.android.carrierdefaultapp",
+      "why": "Carrier default app"
+    },
+    {
+      "package": "com.android.cellbroadcastreceiver",
+      "why": "Emergency alerts (cell broadcast)"
+    },
+    {
+      "package": "com.android.cellbroadcastreceiver.module",
+      "why": "Emergency alerts (cell broadcast)"
+    },
+    {
+      "package": "com.android.certinstaller",
+      "why": "Certificate installer"
+    },
+    {
+      "package": "com.android.contacts",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
+      "package": "com.android.dialer",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
+      "package": "com.android.emergency",
+      "why": "Emergency information and emergency dialer"
+    },
+    {
+      "package": "com.android.launcher3",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
+      "package": "com.android.location.fused",
+      "why": "Fused location provider"
+    },
+    {
+      "package": "com.android.mms",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
+      "package": "com.android.mms.service",
+      "why": "MMS service"
+    },
+    {
+      "package": "com.android.nfc",
+      "why": "NFC: payments, transit, tags"
+    },
+    {
+      "package": "com.android.packageinstaller",
+      "why": "Package installer"
+    },
+    {
+      "package": "com.android.permissioncontroller",
+      "why": "Permission controller"
+    },
+    {
+      "package": "com.android.phone",
+      "why": "Telephony service: calls, mobile data, SIM"
+    },
+    {
+      "package": "com.android.phone.config",
+      "why": "Telephony module"
+    },
+    {
+      "package": "com.android.providers.calendar",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.providers.contacts",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.providers.downloads",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.providers.downloads.ui",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.providers.partnerbookmarks",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.providers.settings",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.providers.telephony",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.se",
+      "why": "Secure Element: eSIM and NFC payments"
+    },
+    {
+      "package": "com.android.server.telecom",
+      "why": "Telecom: call routing and in-call UI"
+    },
+    {
+      "package": "com.android.settings",
+      "why": "Android Settings"
+    },
+    {
+      "package": "com.android.settings.intelligence",
+      "why": "Android Settings module"
+    },
+    {
+      "package": "com.android.shell",
+      "why": "ADB shell and system commands"
+    },
+    {
+      "package": "com.android.systemui",
+      "why": "System UI: status bar, notifications, lock screen, navigation"
+    },
+    {
+      "package": "com.android.vending",
+      "why": "Google Play Store"
+    },
+    {
+      "package": "com.android.vpndialogs",
+      "why": "VPN consent dialog"
+    },
+    {
+      "package": "com.google.android.apps.messaging",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
+      "package": "com.google.android.configupdater",
+      "why": "Security and carrier config updater"
+    },
+    {
+      "package": "com.google.android.contacts",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
+      "package": "com.google.android.dialer",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
+      "package": "com.google.android.ext.shared",
+      "why": "Google ext shared"
+    },
+    {
+      "package": "com.google.android.gms",
+      "why": "Play Services: push, banking, backups, location, Play Integrity"
+    },
+    {
+      "package": "com.google.android.gms.supervision",
+      "why": "Play Services module"
+    },
+    {
+      "package": "com.google.android.gsf",
+      "why": "Google Services Framework: accounts and push"
+    },
+    {
+      "package": "com.google.android.inputmethod.latin",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
+      "package": "com.google.android.networkstack",
+      "why": "Network stack: Wi-Fi, mobile data, captive portals"
+    },
+    {
+      "package": "com.google.android.packageinstaller",
+      "why": "Package installer"
+    },
+    {
+      "package": "com.motorola.ccc.ota",
+      "why": "Motorola system update client"
+    },
+    {
+      "package": "com.motorola.launcher3",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    }
+  ],
+  "notes": "Documented from the `penangf` firmware dump (dumps/motorola/penangf, Android 14). Not tested on a physical phone; region and carrier builds may differ. No auto-apply: ask before every package. Each ask package has an APK in the dump: its AndroidManifest.xml package was read, or (where manifests could not be read) a per-package file in all_files.txt plus an APK with a matching file name; why/breaks text comes from catalog/packages.json. The moto g13 and moto g23 share the codename penangf."
+}

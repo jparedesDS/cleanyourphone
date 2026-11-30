@@ -18,6 +18,10 @@ Rules:
 - A step is saved as `pending` (answer, target, next state) before the phone is touched and cleared
   only when it finishes, so a killed step is resumed by running the same answer again. What is
   undone is always re-read from the phone, never trusted from the file.
+- A suspect that is still in the search and can no longer be changed (removed, now protected, a
+  role holder, or gone from the journal) makes the earlier answers unreliable: the search moves to
+  `unsure`, names it and never names a culprit. `bisect restart` puts everything back like `abort`
+  and starts a new search without it.
 - State: `bisect.json` next to `applied.json` (`STATE_DIR`), `{"devices": {device_key: {...}}}`.
 """
 
@@ -48,6 +52,8 @@ JOURNAL_SECTION = {"disabled": "packages", "silenced": "silenced"}
 BATCH = 5
 TERMINAL = ("found", "not_caused", "aborted")
 FOUND_REASON = "found by bisect"
+# Still in progress (apps may be undone for a test) but takes no answer: restart or abort.
+UNSURE = "unsure"
 # A profile `why` that only says the app is protected is not a name.
 NOT_A_NAME = "Protected by CleanYourPhone"
 
@@ -75,7 +81,7 @@ def load_search(serial: str) -> Optional[Dict[str, Any]]:
     entry = _load_devices().get(adb.device_key(serial))
     if entry is None:
         return None
-    if not isinstance(entry, dict) or entry.get("state") not in ("testing",) + TERMINAL:
+    if not isinstance(entry, dict) or entry.get("state") not in ("testing", UNSURE) + TERMINAL:
         raise adb.StateError(f"state file {state_path()} is corrupt: the search for this phone is unreadable")
     return entry
 
@@ -88,8 +94,9 @@ def save_search(serial: str, entry: Dict[str, Any]) -> None:
 
 
 def in_progress(serial: str) -> Optional[Dict[str, Any]]:
+    """A search that is not over: `testing`, or `unsure` (apps may still be undone for a test)."""
     entry = load_search(serial)
-    return entry if entry and entry.get("state") == "testing" else None
+    return entry if entry and entry.get("state") in ("testing", UNSURE) else None
 
 
 def end_by_restore(serial: str, applied: Optional[Dict[str, Any]] = None) -> None:
@@ -134,6 +141,10 @@ def doctor_line(serial: str) -> Optional[str]:
     entry = in_progress(serial)
     if not entry:
         return None
+    if entry["state"] == UNSURE:
+        gone = ", ".join(item["package"] for item in _dropped(entry))
+        return (f"unsure: {gone} can no longer be changed. Next: cleanyourphone bisect restart "
+                "(or `cleanyourphone bisect abort`)")
     pending = _pending_answer(entry)
     if pending:
         return f"in progress, but {unfinished_message(pending)} (or `cleanyourphone bisect abort`)"
@@ -148,10 +159,6 @@ def doctor_line(serial: str) -> Optional[str]:
 
 def _key(item: Dict[str, str]) -> Tuple[str, str]:
     return item["kind"], item["package"]
-
-
-def _same(a: List[Dict[str, str]], b: List[Dict[str, str]]) -> bool:
-    return [_key(x) for x in a] == [_key(x) for x in b]
 
 
 def _without(items: List[Dict[str, str]], drop: List[Dict[str, str]]) -> List[Dict[str, str]]:
@@ -213,38 +220,9 @@ class Names:
 
     def __init__(self, probe: Optional[Dict[str, Any]] = None):
         self.probe = probe or {}
-        self._table: Optional[Dict[str, str]] = None
-
-    def _load(self) -> Dict[str, str]:
-        table: Dict[str, str] = {}
-        try:
-            loaded = profiles.load_profiles()
-        except (OSError, ValueError):
-            loaded = []
-        # Profiles of other phones first, so the matching profile's words win.
-        loaded.sort(key=lambda p: bool(self.probe) and profiles.profile_matches(p, self.probe))
-        for profile in loaded:
-            for section in ("disable", "ask", "never"):
-                for item in profile.get(section, []) or []:
-                    if not isinstance(item, dict) or not item.get("package"):
-                        continue
-                    text = str(item.get("name") or str(item.get("why", "")).split(":")[0]).strip()
-                    if text and not text.startswith(NOT_A_NAME):
-                        table[str(item["package"])] = text
-        try:
-            for entry in catalog.load_ads().get("entries", []):
-                name = entry.get("name")
-                text = name.get("en") if isinstance(name, dict) else name
-                if entry.get("package") and text:
-                    table[str(entry["package"])] = str(text)
-        except (ValueError, AttributeError):
-            pass
-        return table
 
     def __call__(self, package: str) -> str:
-        if self._table is None:
-            self._table = self._load()
-        return self._table.get(package, package)
+        return catalog.name_for(package, "en", self.probe or None)
 
 
 def _label(item: Dict[str, str], names: Names) -> str:
@@ -262,13 +240,18 @@ def _together(entry: Dict[str, Any]) -> List[Dict[str, str]]:
     return list(entry.get("together") or []) if entry.get("state") == "not_caused" else []
 
 
+def _dropped(entry: Dict[str, Any]) -> List[Dict[str, str]]:
+    return list(entry.get("dropped") or []) if entry.get("state") == UNSURE else []
+
+
 def view(entry: Optional[Dict[str, Any]], names: Names) -> Dict[str, Any]:
-    """The shared JSON shape for `bisect <sub> --json` (plus `pending` and `together`)."""
+    """The shared JSON shape for `bisect <sub> --json` (plus `pending`, `together` and `dropped`)."""
     if not entry:
         return {"state": "idle", "testing": [], "remaining": 0, "steps_left": 0, "culprit": None,
-                "pending": None, "together": []}
+                "pending": None, "together": [], "dropped": None}
     state = entry["state"]
     culprit = entry.get("culprit") if state == "found" else None
+    dropped = (_dropped(entry) or [None])[0]
     return {
         "state": state,
         "testing": [{"kind": i["kind"], "package": i["package"]} for i in entry.get("testing", [])]
@@ -279,6 +262,8 @@ def view(entry: Optional[Dict[str, Any]], names: Names) -> Dict[str, Any]:
         if culprit else None,
         "pending": _pending_answer(entry) if state == "testing" else None,
         "together": [{"kind": i["kind"], "package": i["package"]} for i in _together(entry)],
+        "dropped": {"kind": dropped["kind"], "package": dropped["package"], "name": names(dropped["package"])}
+        if dropped else None,
     }
 
 
@@ -317,6 +302,20 @@ def describe(entry: Optional[Dict[str, Any]], names: Names) -> str:
             "of them undone. Every change is back in place. Look for another cause (an update, a\n"
             "setting, the app itself)."
         )
+    if state == UNSURE:
+        lines = [
+            f"Not sure: {_label(item, names)} can no longer be changed by the search "
+            f"({item.get('why', 'see the SKIP line')})."
+            for item in _dropped(entry)
+        ]
+        lines += [
+            "The tests so far no longer compare what they said they compared, so CleanYourPhone will not",
+            "name a culprit from them. Some changes may still be undone for the last test.",
+            "To search again without it (every change is put back first, then a new search starts):",
+            "  cleanyourphone bisect restart",
+            "To stop and put everything back as before the search: cleanyourphone bisect abort",
+        ]
+        return "\n".join(lines)
     if state == "aborted":
         if entry.get("ended_by") == "restore":
             return "The search was stopped: `restore` put everything back as before the cleanup."
@@ -453,7 +452,8 @@ def _now_blocked(ph: Phone, item: Dict[str, str], holders, ime) -> Optional[str]
 def prune(ph: Phone, entry: Dict[str, Any]) -> List[Dict[str, str]]:
     """Drop suspects that are gone (uninstalled after an OTA), no longer in the journal, or now
     protected / never-touch / a role holder. A dropped suspect is never changed again: one that is
-    on stays on, and the SKIP line says how to clear its record."""
+    on stays on, and the SKIP line says how to clear its record. Returns the dropped suspects, each
+    with a short `why`."""
     installed = ph.installed()
     holders, ime = phone.guard_roles(ph.serial, ph.probe)
     drop = []
@@ -461,10 +461,10 @@ def prune(ph: Phone, entry: Dict[str, Any]) -> List[Dict[str, str]]:
         package = item["package"]
         if package not in installed:
             print(f"SKIP {package}: not installed on this phone any more (an update may have removed it)")
-            drop.append(item)
+            drop.append({**item, "why": "not installed any more"})
         elif package not in ph.applied.get(JOURNAL_SECTION[item["kind"]], {}) and not _found_kept(ph.applied, item):
             print(f"SKIP {package}: no longer in the undo record (changed by hand?); leaving it as it is")
-            drop.append(item)
+            drop.append({**item, "why": "no longer in the undo record"})
         else:
             reason = _now_blocked(ph, item, holders, ime)
             if reason:
@@ -477,7 +477,7 @@ def prune(ph: Phone, entry: Dict[str, Any]) -> List[Dict[str, str]]:
                         "command again."
                     )
                 print(f"SKIP {package}: {upkeep.protected_line(package, reason, on, item['kind'])}")
-                drop.append(item)
+                drop.append({**item, "why": f"now protected: {reason}"})
                 entry.setdefault("left_on", []).append({**item, "on": on})
     if drop:
         for field in ("suspects", "remaining", "testing", "undone", "together"):
@@ -488,10 +488,6 @@ def prune(ph: Phone, entry: Dict[str, Any]) -> List[Dict[str, str]]:
             following = pending.get("next") or {}
             for field in ("remaining", "testing", "together"):
                 following[field] = _without(following.get(field) or [], drop)
-            culprit = following.get("culprit")
-            if culprit and not _without([culprit], drop):
-                following.update(state="not_caused", culprit=None)
-                pending["target"] = []
         entry.setdefault("skipped", []).extend(drop)
     return drop
 
@@ -613,6 +609,11 @@ def cmd_start(args: argparse.Namespace) -> int:
     serial = adb.pick_serial(args.serial)
     current = in_progress(serial)
     resume = current is not None and _pending_answer(current) == "start"
+    if current and current["state"] == UNSURE:
+        ui.die(
+            "the search on this phone is unsure. See it with `cleanyourphone bisect status`; search again "
+            "without the app that can no longer be changed with `bisect restart`, or stop it with `bisect abort`."
+        )
     if current and not resume:
         pending = _pending_answer(current)
         ui.die(
@@ -626,27 +627,40 @@ def cmd_start(args: argparse.Namespace) -> int:
             entry = current
             prune(ph, entry)
         else:
-            suspects = suspects_from(ph.applied, args.last_session)
-            entry = {
-                "state": "testing", "started_at": adb.now(), "last_session": bool(args.last_session),
-                "suspects": suspects, "remaining": list(suspects), "testing": [], "undone": [], "step": 1,
-            }
-            prune(ph, entry)
-            if not entry["suspects"]:
-                ui.die(
-                    "there is nothing to check: CleanYourPhone has no recorded change on this phone"
-                    + (" from the last session" if args.last_session else "") + "."
-                )
-            entry["remaining"] = list(entry["suspects"])
-            entry["testing"] = half(entry["remaining"])
-            entry["pending"] = {"answer": "start", "target": entry["testing"], "next": {}}
-            save_search(serial, entry)
+            entry = _new_search(ph, suspects_from(ph.applied, args.last_session), bool(args.last_session))
         _run_step(ph, entry)
+    return _finish(args, entry, ph.names, _checking(entry))
+
+
+def _new_search(
+    ph: Phone, suspects: List[Dict[str, str]], last_session: bool, *, restart: bool = False
+) -> Dict[str, Any]:
+    """A fresh search over `suspects`, saved with its first step pending (`start`)."""
+    entry = {
+        "state": "testing", "started_at": adb.now(), "last_session": last_session,
+        "suspects": list(suspects), "remaining": list(suspects), "testing": [], "undone": [], "step": 1,
+    }
+    prune(ph, entry)
+    if not entry["suspects"] and restart:
+        ui.die(
+            "nothing left to search: every change that can still be changed is back in place. "
+            "See it with `cleanyourphone bisect status` and `cleanyourphone verify`."
+        )
+    if not entry["suspects"]:
+        ui.die(
+            "there is nothing to check: CleanYourPhone has no recorded change on this phone"
+            + (" from the last session" if last_session else "") + "."
+        )
+    entry["remaining"] = list(entry["suspects"])
+    entry["testing"] = half(entry["remaining"])
+    entry["pending"] = {"answer": "start", "target": entry["testing"], "next": {}}
+    save_search(ph.serial, entry)
+    return entry
+
+
+def _checking(entry: Dict[str, Any]) -> str:
     count = len(entry["suspects"])
-    return _finish(
-        args, entry, ph.names,
-        f"Checking {count} change(s) CleanYourPhone made. This takes up to {tests_for(count)} test(s).\n",
-    )
+    return f"Checking {count} change(s) CleanYourPhone made. This takes up to {tests_for(count)} test(s).\n"
 
 
 def _answer(args: argparse.Namespace, fixed: bool) -> int:
@@ -655,27 +669,28 @@ def _answer(args: argparse.Namespace, fixed: bool) -> int:
     entry = in_progress(serial)
     if not entry:
         ui.die("no search in progress on this phone. Start one with `cleanyourphone bisect start`.")
+    if entry["state"] == UNSURE:
+        ui.die(
+            "the search on this phone is unsure and takes no answer. See why with `cleanyourphone bisect status`; "
+            "search again without that app with `bisect restart`, or stop with `bisect abort`."
+        )
     pending = _pending_answer(entry)
     if pending and pending != answer:
         ui.die(unfinished_message(pending) + " (or `cleanyourphone bisect abort` to stop).")
     with _quiet(args):
         ph = Phone(serial)
-        before = list(entry["testing"])
-        prune(ph, entry)
-        if not pending:
+        suspect = {_key(item) for item in entry["remaining"]}
+        dropped = [item for item in prune(ph, entry) if _key(item) in suspect]
+        if dropped:
+            # A suspect still in play changed on its own: the answers so far did not test what they
+            # said they tested. Never conclude from them; the phone stays as it is until restart/abort.
+            entry.update(state=UNSURE, dropped=dropped, pending=None, undone=ph.undone_now(entry["suspects"]))
+            save_search(serial, entry)
+        elif not pending:
             together = list(entry.get("together") or [])
-            if entry["remaining"] and not entry["testing"]:
-                # Every app under test is gone: this answer says nothing; test the next half instead.
-                print("NOTE: the apps in this test are no longer there; starting the next test instead.")
-                state, remaining, testing, culprit = "testing", entry["remaining"], half(entry["remaining"]), None
-            elif not entry["remaining"]:
-                state, remaining, testing, culprit = "not_caused", [], [], None
-            else:
-                if not _same(before, entry["testing"]):
-                    print("NOTE: some apps in this test are no longer there; the answer applies to the rest.")
-                if fixed:
-                    together = list(entry["testing"])
-                state, remaining, testing, culprit = advance(entry["remaining"], entry["testing"], fixed)
+            if fixed:
+                together = list(entry["testing"])
+            state, remaining, testing, culprit = advance(entry["remaining"], entry["testing"], fixed)
             following = {
                 "state": state, "remaining": remaining, "testing": testing, "culprit": culprit,
                 "together": together, "last_answer": answer,
@@ -683,7 +698,8 @@ def _answer(args: argparse.Namespace, fixed: bool) -> int:
             }
             entry["pending"] = {"answer": answer, "target": [culprit] if culprit else testing, "next": following}
             save_search(serial, entry)
-        _run_step(ph, entry)
+        if not dropped:
+            _run_step(ph, entry)
     return _finish(args, entry, ph.names)
 
 
@@ -704,6 +720,32 @@ def cmd_status(args: argparse.Namespace) -> int:
     except adb.AdbError:
         pass
     return _finish(args, entry, Names(probe))
+
+
+def cmd_restart(args: argparse.Namespace) -> int:
+    """From `unsure`: put every change back (like `abort`), then a new search over the suspects that
+    are left. Earlier answers are not reused. Run again after a kill, it picks up where it stopped."""
+    serial = adb.pick_serial(args.serial)
+    entry = load_search(serial)
+    state = (entry or {}).get("state")
+    if state != UNSURE and not (state == "aborted" and entry.get("ended_by") == "restart"):
+        ui.die(
+            "there is nothing to restart: `bisect restart` is for a search that ended unsure. "
+            "See the search with `cleanyourphone bisect status`."
+        )
+    with _quiet(args):
+        ph = Phone(serial)
+        if state == UNSURE:
+            entry["pending"] = {
+                "answer": "restart", "target": [],
+                "next": {"state": "aborted", "ended_by": "restart", "testing": [], "culprit": None},
+            }
+            save_search(serial, entry)
+            prune(ph, entry)
+            _run_step(ph, entry, keep_going=True)
+        entry = _new_search(ph, entry["suspects"], bool(entry.get("last_session")), restart=True)
+        _run_step(ph, entry)
+    return _finish(args, entry, ph.names, "Starting a new search.\n" + _checking(entry))
 
 
 def cmd_abort(args: argparse.Namespace) -> int:
@@ -745,5 +787,9 @@ def add_subparsers(sub: argparse._SubParsersAction) -> None:
     status.set_defaults(func=cmd_status)
     abort = steps.add_parser("abort", help="stop and put every change back as before the search")
     abort.set_defaults(func=cmd_abort)
-    for parser in (start, fixed, broken, status, abort):
+    restart = steps.add_parser(
+        "restart", help="after an unsure search: put every change back, then search again without the dropped app"
+    )
+    restart.set_defaults(func=cmd_restart)
+    for parser in (start, fixed, broken, status, abort, restart):
         parser.add_argument("--json", action="store_true", default=argparse.SUPPRESS)

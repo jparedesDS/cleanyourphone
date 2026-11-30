@@ -38,16 +38,17 @@ repository.
 | `SKILL.md` | The product: agent-agnostic procedure and safety rules. |
 | `PROMPT.md`, `PROMPT.es.md` | Short prompts for agents that do not load skills. |
 | `README.md`, `README.es.md` | Front page and Spanish translation. |
-| `tools/phone.py` | The CLI: `doctor`, `probe`, `backup`, `list`, `roles`, `plan`, `apply`, `wizard`, `connect`, `disable`, `enable`, `silence`, `unsilence`, `restore`, `verify`, `ads`, `bisect`, `recheck`, `reapply`, `export`, `import`, `reboot`, `battery`, `dns`, `report`, `profiles`, `protected`, `validate`. |
+| `tools/phone.py` | The CLI: `doctor`, `probe`, `backup`, `list`, `roles`, `plan`, `apply`, `wizard`, `connect`, `disable`, `enable`, `silence`, `unsilence`, `restore`, `verify`, `ads`, `common`, `bisect`, `recheck`, `reapply`, `export`, `import`, `reboot`, `battery`, `dns`, `report`, `profiles`, `protected`, `validate`. |
 | `tools/connect.py`, `tools/qr.py` | `cleanyourphone connect` (QR pairing, USB diagnosis) and its QR encoder. |
 | `tools/catalog.py` | Loads and validates `catalog/ads.json`; builds the `ads` rows and brand guides. |
 | `tools/brand_text.py` | Brand hints (en/es) for `doctor`, `connect` and refusals, e.g. Xiaomi's second USB switch. |
 | `tools/silence.py` | `silence` / `unsilence`: notification permission on Android 13+, alarm-app guard. |
-| `tools/bisect_search.py` | `bisect`: finds which change broke something; state per phone, resumable. |
+| `tools/bisect_search.py` | `bisect` (`start`, `fixed`, `still-broken`, `status`, `abort`; after `unsure`: `bisect restart`): finds which change broke something; state per phone, resumable. |
+| `tools/common.py` | `common`: low-risk apps from `catalog/packages.json` on any phone; read-only. |
 | `tools/upkeep.py` | `recheck`, `reapply`, `export`, `import`: after an update, a reset or for another phone. |
 | `tools/reboot.py` | `reboot --wait`: one restart, bounded waits, then `verify`. |
-| `catalog/` | `ads.json`: ad and spam sources and brand guides, written from scratch, each with a source. |
-| `references/` | Detail the guided 7-step `SKILL.md` links to: connect, triage, ads.md, recovery, dns, manual-adb, feedback. |
+| `catalog/` | `ads.json`: ad and spam sources and brand guides; `packages.json`: common apps with risk words. Written from scratch, each with a source. |
+| `references/` | Detail the guided 7-step `SKILL.md` links to: connect, triage, ads.md, common.md, recovery, dns, manual-adb, feedback. |
 | `tools/protected.py` | Packages that must never be disabled. Source of truth. |
 | `profiles/` | One JSON file per model/firmware. |
 | `tests/` | Stdlib `unittest` suite. No phone or real `adb` needed. |

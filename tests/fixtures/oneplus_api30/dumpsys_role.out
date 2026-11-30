@@ -1,0 +1,46 @@
+ROLE MANAGER STATE (dumpsys role):
+{
+  user_states={
+    user_id=0
+    version=-1
+    packages_hash=0000000000000000000000000000000000000000000000000000000000000000
+    roles=[
+      {
+        name=android.app.role.CALL_SCREENING
+      }
+      {
+        name=android.app.role.SYSTEM_GALLERY
+        holders=com.oneplus.gallery
+      }
+      {
+        name=android.app.role.SYSTEM_ACTIVITY_RECOGNIZER
+      }
+      {
+        name=android.app.role.SMS
+        holders=com.oneplus.mms
+      }
+      {
+        name=android.app.role.DIALER
+        holders=com.oneplus.dialer
+      }
+      {
+        name=android.app.role.HOME
+        holders=net.oneplus.launcher
+      }
+      {
+        name=android.app.role.ASSISTANT
+        holders=com.google.android.googlequicksearchbox
+      }
+      {
+        name=android.app.role.EMERGENCY
+        holders=com.android.emergency
+      }
+      {
+        name=android.app.role.CALL_REDIRECTION
+      }
+      {
+        name=android.app.role.BROWSER
+      }
+    ]
+  }
+}

@@ -108,7 +108,7 @@ class SkillTest(unittest.TestCase):
         text = skill_text()
         self.assertIn("## Stop conditions", text)
         section = text.split("## Stop conditions", 1)[1].split("\n## ", 1)[0]
-        for needle in ("TV", "box", "Device Owner", "more than one user", "SDK below 26", "30%"):
+        for needle in ("TV", "box", "Device Owner", "more than one user", "SDK below 23", "SDK 23–25", "30%"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, section)
 
@@ -184,8 +184,7 @@ class SkillTest(unittest.TestCase):
             with self.subTest(needle=needle):
                 self.assertIn(needle, text)
         self.assertIn("HINT:", flat[3])
-        offer = ("If you're not sure what to remove, we can remove only the ads and spam. You'll see the "
-                 "list and untick anything you use.")
+        offer = "If you're not sure what to remove, we can remove only the ads and spam (you untick anything you use)"
         self.assertIn(offer, flat[5])
         self.assertIn("ads --json", flat[5])
         self.assertLess(flat[5].index(offer), flat[5].index("What bothers you most"))
@@ -238,6 +237,81 @@ class SkillTest(unittest.TestCase):
                        "bisect abort", "pending", "¿Sigue fallando?", "up to", "cleanyourphone restore"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, text)
+
+class CommonPathTests(unittest.TestCase):
+    def test_skill_mentions_common_path(self):
+        text = skill_text()
+        self.assertIn("cleanyourphone common --json", text)
+        self.assertIn("references/common.md", text)
+
+    def test_step_5_offers_common_next_to_ads(self):
+        """The person is offered the common path in the Say line, not only the agent in Run."""
+        flat = " ".join(dict(step_sections(skill_text()))[5].split())
+        say = flat.split("**Say**", 1)[1].split("**Run**", 1)[0]
+        offer = say.split('"', 2)[1]  # the first quoted sentence the agent says
+        self.assertIn("ads and spam", offer)
+        self.assertIn("common apps marked low risk", offer)
+        self.assertNotIn("on any phone", offer)  # low risk is a label, not a promise for every phone
+        self.assertIn("you see what each one stops and tick each one", offer)
+        self.assertLess(say.index("common apps"), say.index("What bothers you most"))
+
+    def test_no_profile_prefers_common_before_triage(self):
+        flat = " ".join(dict(step_sections(skill_text()))[5].split())
+        run = flat.split("**Run**", 1)[1].split("**Done when**", 1)[0]
+        no_profile = run[run.index("No profile, or only a `documented` one"):]
+        self.assertIn("offer `common` first", no_profile)
+        self.assertLess(no_profile.index("common"), no_profile.index("list --state enabled"))
+        self.assertLess(no_profile.index("common"), no_profile.index("references/triage.md"))
+
+    def test_step_6_has_the_test_restart_for_common_rows(self):
+        flat = " ".join(dict(step_sections(skill_text()))[6].split())
+        line = flat[flat.index("`common` rows"):]
+        line = line[:line.index("More than 10")]
+        self.assertIn("after the first batch", line)
+        self.assertIn("cleanyourphone reboot --wait", line)
+        for check in ("calls", "SMS", "camera", "home screen"):
+            with self.subTest(check=check):
+                self.assertIn(check, line)
+
+    def test_android_5_lists_only_commands_that_work(self):
+        """On Android 5 `plan` and `common` exit 2: docs must not promise a report from them."""
+        stops = " ".join(skill_text().split("## Stop conditions", 1)[1].split(chr(10) + "## ", 1)[0].split())
+        android5 = stops[stops.index("Android 5 (SDK below 23)"):stops.index("Android 6–7")]
+        self.assertIn("`doctor`, `probe`, `list` and `report` work", android5)
+        self.assertIn("refuse", android5)
+        triage = " ".join((REFERENCES / "triage.md").read_text(encoding="utf-8").split())
+        self.assertIn("`doctor`, `probe`, `list` and `report` work", triage)
+        self.assertNotIn("`doctor`, `plan` and `common` show a report", triage)
+        changelog = " ".join((ROOT / "CHANGELOG.md").read_text(encoding="utf-8").split())
+        self.assertNotIn("`doctor`, `plan` and `common` show a report", changelog)
+
+    def test_android_6_home_limit_is_documented(self):
+        for path in (REFERENCES / "triage.md", REFERENCES / "common.md", ROOT / "docs" / "TROUBLESHOOTING.md",
+                     ROOT / "README.md", ROOT / "README.es.md"):
+            flat = " ".join(path.read_text(encoding="utf-8").split())
+            with self.subTest(file=path.name):
+                self.assertTrue("Always" in flat or "Siempre" in flat, path.name)
+                self.assertIn("Android 6", flat)
+
+    def test_never_recommended(self):
+        """Global rule: never 'Recommended' / 'recomendado' in agent- or person-facing text."""
+        files = [SKILL, ROOT / "README.md", ROOT / "README.es.md", *sorted(ROOT.glob("PROMPT*.md")),
+                 *sorted(REFERENCES.glob("*.md"))]
+        pattern = re.compile(r"recommended|recomendad[oa]s?", re.I)
+        for path in files:
+            with self.subTest(file=path.name):
+                self.assertIsNone(pattern.search(path.read_text(encoding="utf-8")), path.name)
+
+    def test_references_common_exists_and_is_linked(self):
+        path = REFERENCES / "common.md"
+        self.assertTrue(path.is_file())
+        self.assertIn("references/common.md", skill_text())
+        body = path.read_text(encoding="utf-8")
+        for needle in ("low", "care", "expert", "five", "reboot --wait", "restore", "bisect",
+                       "Android 6–7: not yet tested on a real phone", "different_phone"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, body)
+        self.assertNotIn("Recommended", body)
 
 
 if __name__ == "__main__":

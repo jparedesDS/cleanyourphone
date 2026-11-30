@@ -54,6 +54,12 @@ halves the list again. Every step goes through the same guards as `disable` and 
      CleanYourPhone did not cause it; every change is back. Look for another cause (an update, a
      setting, the app itself).
 
+**Unsure.** If the state is `unsure`, the search is not over and takes no answer: an app in it can no longer be
+changed (it was removed, became protected or a role holder). `bisect status` names it (`dropped` in
+`--json`). CleanYourPhone names no culprit from these tests; say so. Run `cleanyourphone bisect
+restart`: it puts every change back and starts a new search without that app. Or stop with
+`cleanyourphone bisect abort`. `fixed` and `still-broken` are refused in this state.
+
 **Resume.** Lost track, a new session, or the cable came out: `cleanyourphone bisect status` shows
 the current test and what to ask. `doctor` also prints a `Bisect` line while a search is open. If
 `pending` is set (in `--json`) or the output says "the last step did not finish", run the command it

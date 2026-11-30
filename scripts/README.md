@@ -24,10 +24,17 @@ Caches the Android-Dumps project list used by the batch builder:
 python scripts/discover_projects.py
 ```
 
-It writes `work/cache/discovery/<brand>.json` for Samsung, Xiaomi, Redmi, POCO and OnePlus. The
-OnePlus list also includes `noescape-firmware-dumps/ONEPLUS`; generic `ossi` system images there are
-skipped unless the build is device-specific. Set `GITLAB_TOKEN` to avoid the anonymous API rate
-limit.
+It writes `work/cache/discovery/<brand>.json` for Samsung, Xiaomi, Redmi, POCO, OnePlus, OPPO,
+Oplus, realme, vivo, TECNO, Infinix and Motorola; `--brand oppo` (repeatable) refreshes only those.
+The OnePlus list also includes `noescape-firmware-dumps/ONEPLUS`; generic `ossi` system images there
+are skipped unless the build is device-specific. Set `GITLAB_TOKEN` to avoid the anonymous API rate
+limit. `batch_profiles.py` still builds only Samsung, Xiaomi and OnePlus-family profiles; the other
+brands are curated by hand with `dump_inventory.py`.
+
+The GitLab Android-Dumps group has few dumps of cheap OPPO, realme, vivo, TECNO and Infinix phones
+and none for Honor. A larger Android Dumps archive is browsable at <https://dumps.tadiphone.dev> (cgit, read
+only). Those dumps have no `README.md`; cite the dump's `build.prop` for build metadata instead, and
+fetch `all_files.txt` and the permission XMLs from `/plain/<path>?h=<branch>`.
 
 ## `batch_profiles.py`
 
@@ -122,3 +129,17 @@ python tools/phone.py validate
 
 Do not commit a documented profile until every `ask` entry has a real `why` and `breaks` text and
 every package appears in the dump inventory. Documented profiles are never auto-applied.
+
+## `seed_packages.py`
+
+Lists every package in a profile's `ask` or `disable` list, most common first, with the profiles that
+mention it, a `device` flag and a `NEVER` flag:
+
+```bash
+python scripts/seed_packages.py             # table
+python scripts/seed_packages.py --missing   # only packages not yet in catalog/packages.json
+python scripts/seed_packages.py --json
+```
+
+It is a starting point for `catalog/packages.json`. Write every entry by hand and follow
+`catalog/SOURCES.md`; a `documented` profile proves a package exists, not that it is safe to turn off.

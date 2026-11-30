@@ -8,7 +8,7 @@ import re
 import secrets
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Callable, Dict, List, Optional
 
 try:  # imported as tools.extra
     from . import adb, bench, catalog, checks, profiles, protected, silence, ui
@@ -332,7 +332,8 @@ def cmd_report(args: argparse.Namespace) -> int:
         # Read-only, like doctor: report what can be read instead of aborting.
         unidentified = str(exc)
         folder, meta, applied = None, None, {}
-    result = checks.verify_checks(serial)
+    result = checks.verify_checks(serial, read_only=True)
+    read_only_phone = 0 < int(probe.get("sdk") or 0) < ui.MIN_WRITE_SDK  # Android 5 or older
     dns = adb.dns_status(serial)
 
     lines: List[str] = [
@@ -353,10 +354,10 @@ def cmd_report(args: argparse.Namespace) -> int:
     ]
     packages = applied.get("packages", {})
     if packages:
-        lines += ["| Package | Why | When | Profile |", "|---|---|---|---|"]
+        lines += ["| Name | Package | Why | When | Profile |", "|---|---|---|---|---|"]
         for package, record in sorted(packages.items()):
             lines.append(
-                f"| `{package}` | {record.get('why', '')} | {record.get('at', '')} | {record.get('profile', '')} |"
+                f"| {catalog.name_for(package, 'en', probe)} | `{package}` | {record.get('why', '')} | {record.get('at', '')} | {record.get('profile', '')} |"
             )
     else:
         lines.append("unknown (cannot identify this phone)" if unidentified else "(none)")
@@ -364,9 +365,9 @@ def cmd_report(args: argparse.Namespace) -> int:
     lines += ["", "## Notifications silenced by this tool", ""]
     silenced = applied.get("silenced", {})
     if silenced:
-        lines += ["| Package | Why | When |", "|---|---|---|"]
+        lines += ["| Name | Package | Why | When |", "|---|---|---|---|"]
         for package, record in sorted(silenced.items()):
-            lines.append(f"| `{package}` | {record.get('why', '')} | {record.get('at', '')} |")
+            lines.append(f"| {catalog.name_for(package, 'en', probe)} | `{package}` | {record.get('why', '')} | {record.get('at', '')} |")
     else:
         lines.append("unknown (cannot identify this phone)" if unidentified else "(none)")
 
@@ -374,17 +375,26 @@ def cmd_report(args: argparse.Namespace) -> int:
     for check in result:
         lines.append(f"| {check['check']} | {check['status']} | {check['detail']} |")
 
-    lines += [
-        "",
-        "## Undo",
-        "",
-        "```bash",
-        "python tools/phone.py restore",
-        "```",
-        "",
-        "If the phone does not boot, see `docs/RESTORE.md`.",
-        "",
-    ]
+    if read_only_phone:
+        lines += [
+            "",
+            "## Undo",
+            "",
+            "Nothing to undo: CleanYourPhone cannot turn apps off on this phone (read-only).",
+            "",
+        ]
+    else:
+        lines += [
+            "",
+            "## Undo",
+            "",
+            "```bash",
+            "python tools/phone.py restore",
+            "```",
+            "",
+            "If the phone does not boot, see `docs/RESTORE.md`.",
+            "",
+        ]
 
     path = (folder / "report.md") if folder else (adb.STATE_DIR / "report.md")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -393,11 +403,18 @@ def cmd_report(args: argparse.Namespace) -> int:
         print(f"NOTE: {unidentified} The report has no backup or undo record.")
     print(f"Report written to {path}")
     if args.json:
+        named = {
+            key: {pkg: {**rec, **({"name": n} if (n := catalog.entry_name(pkg)) else {})} for pkg, rec in group.items()}
+            for key, group in (("packages", packages), ("silenced", silenced))
+        }
         ui.print_json(
-            {"path": str(path), "identified": not unidentified, "packages": packages, "silenced": silenced,
+            {"path": str(path), "identified": not unidentified, "packages": named["packages"],
+             "silenced": named["silenced"],
              "checks": result, "dns": dns}
         )
-    return 1 if checks.has_failures(result) else 0
+    # On Android 5 the read-only Android line is a fact about the phone, not a health failure.
+    failures = [c for c in result if c["status"] == "FAIL" and not (read_only_phone and c["check"] == "Android")]
+    return 1 if failures else 0
 
 
 def cmd_profiles(args: argparse.Namespace) -> int:
@@ -448,6 +465,20 @@ def cmd_validate(args: argparse.Namespace) -> int:
         print(f"{len(errors)} error(s) in {len(loaded)} profile(s).")
         return 1
     print(f"OK: {len(loaded)} profile(s) valid.")
+    try:
+        ads = catalog.load_ads()
+        packages = catalog.load_packages()
+        catalog_errors = catalog.validate_ads(ads)
+        catalog_errors += catalog.validate_packages(packages, ads=ads, profile_list=loaded)
+    except ValueError as exc:
+        print(f"ERROR: {exc}")
+        return 1
+    if catalog_errors:
+        for error in catalog_errors:
+            print(f"ERROR: {error}")
+        print(f"{len(catalog_errors)} error(s) in the catalog.")
+        return 1
+    print(f"OK: catalog valid ({len(ads.get('entries', []))} ads, {len(packages.get('entries', []))} packages).")
     return 0
 
 
@@ -525,17 +556,26 @@ def _load_valid_ads() -> Dict[str, Any]:
     return data
 
 
-def cmd_ads(args: argparse.Namespace) -> int:
-    if getattr(args, "ads_command", None) == "open":
-        return cmd_ads_open(args)
-    data = _load_valid_ads()
-    serial = adb.pick_serial(args.serial)
-    probe = adb.probe_device(serial)
+def phone_blocker(serial: str, probe: Dict[str, Any]) -> Callable[[str], Optional[str]]:
+    """A `package -> reason or None` check shared by `ads` and `common`.
+
+    Fails closed: unreadable role holders or keyboard exit 2. Blocks protected packages, role
+    holders, the current keyboard, packages kept on by bisect and the matching profile's `never`.
+    """
     try:
-        holders, _supported = adb.role_holders(serial)
+        holders, _supported = adb.role_holders(serial, sdk=probe.get("sdk"))
         ime = adb.read_default_ime(serial)
     except adb.AdbError as exc:
         ui.die(f"cannot read the current role holders or keyboard: {exc}. Refusing to suggest changes.")
+    # Same rule as `phone.guard_roles`: a role or keyboard that cannot be read is never "nobody".
+    missing = adb.missing_roles(holders, bool(probe.get("telephony")))
+    if not ime:
+        missing.append("keyboard")
+    if missing:
+        ui.die(
+            "cannot read the current role holders or keyboard: cannot determine the current "
+            + ", ".join(missing) + ". Refusing to suggest changes."
+        )
     role_apps = {
         package for role in ("DIALER", "SMS", "HOME", "EMERGENCY") for package in holders.get(role, [])
     }
@@ -545,7 +585,7 @@ def cmd_ads(args: argparse.Namespace) -> int:
     except adb.UnknownDeviceError:
         kept = {}  # read-only: without the journal nothing is known to be kept
 
-    def blocked(package: str):
+    def blocked(package: str) -> Optional[str]:
         why = protected.reason(package)
         if why:
             return why
@@ -559,6 +599,16 @@ def cmd_ads(args: argparse.Namespace) -> int:
             return "never touch on this phone's profile"
         return None
 
+    return blocked
+
+
+def cmd_ads(args: argparse.Namespace) -> int:
+    if getattr(args, "ads_command", None) == "open":
+        return cmd_ads_open(args)
+    data = _load_valid_ads()
+    serial = adb.pick_serial(args.serial)
+    probe = adb.probe_device(serial)
+    blocked = phone_blocker(serial, probe)
     enabled = adb.package_set(serial, "-e")
     brand = catalog.brand_key(probe)
     rows = catalog.ads_rows(data, enabled, brand, args.lang, blocked)

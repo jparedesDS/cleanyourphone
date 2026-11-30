@@ -39,15 +39,20 @@ class Clock:
 
 class RebootingPhone:
     """Wraps a FakeDevice: `reboot` takes it away for `down` seconds, then `booting` more seconds
-    with sys.boot_completed empty, then it is back. `state_after` replaces `device` when set."""
+    with sys.boot_completed empty, then it is back. `state_after` replaces `device` when set.
+    `locked`: seconds after boot until the first unlock (sys.user.0.ce_available=true); None: never."""
 
-    def __init__(self, device, clock, down=20.0, booting=15.0, state_after="device", returns=True):
+    def __init__(self, device, clock, down=20.0, booting=15.0, state_after="device", returns=True, locked=0.0,
+                 vanish=None, vanish_state=None):
         self.device = device
         self.clock = clock
         self.down = down
         self.booting = booting
         self.state_after = state_after
         self.returns = returns
+        self.locked = locked
+        self.vanish = vanish  # seconds after boot when the USB transport goes away
+        self.vanish_state = vanish_state  # ...or stays listed in this state (e.g. unauthorized)
         self.rebooted_at = None
         self.synced_at = None
         self.calls = []
@@ -74,11 +79,22 @@ class RebootingPhone:
             self.synced_at = self.clock.now
             return self.device.result(out="")
         phase = self.phase()
+        if self.vanish is not None and self.rebooted_at is not None and phase == "up" and self.clock.now >= (
+                self.rebooted_at + self.down + self.booting + self.vanish):
+            if args and args[0] == "devices":
+                row = f"{self.device.serial}\t{self.vanish_state} product:test\n" if self.vanish_state else ""
+                return self.device.result(out="List of devices attached\n" + row)
+            return self.device.result(1, err="error: device unauthorized.\n" if self.vanish_state
+                                      else f"error: device '{self.device.serial}' not found\n")
         if args and args[0] == "devices":
             if phase == "gone":
                 return self.device.result(out="List of devices attached\n")
             state = self.state_after if self.rebooted_at is not None else "device"
             return self.device.result(out=f"List of devices attached\n{self.device.serial}\t{state} product:test\n")
+        if args == ["shell", "getprop sys.user.0.ce_available"] and self.rebooted_at is not None:
+            up = self.rebooted_at + self.down + self.booting
+            unlocked = self.locked is not None and self.clock.now >= up + self.locked
+            return self.device.result(out="true\n" if phase == "up" and unlocked else "\n")
         if args == ["shell", "getprop sys.boot_completed"]:
             if phase == "gone":
                 return self.device.result(1, err="error: no devices/emulators found\n")
@@ -108,7 +124,8 @@ class RebootTests(unittest.TestCase):
             code, out, err = run(phone_, clock, "reboot", "--wait")
         self.assertEqual(code, 0, out + err)
         self.assertEqual(phone_.calls[0], ["devices", "-l"])  # picking the phone, before the wait
-        self.assertEqual(phone_.calls[1:3], [["shell", "sync"], ["reboot"]])
+        self.assertEqual(phone_.calls[1], ["shell", "getprop ro.serialno"])  # which phone, before the restart
+        self.assertEqual(phone_.calls[2:4], [["shell", "sync"], ["reboot"]])
         self.assertEqual(phone_.calls.count(["reboot"]), 1)
         self.assertIn("The phone restarted", out)
         self.assertIn("Boot completed", out)  # verify ran after the restart
@@ -254,6 +271,145 @@ class RebootTests(unittest.TestCase):
         self.assertGreaterEqual(waited, reboot.WIFI_GIVE_UP)
         self.assertLess(waited, reboot.WIFI_GIVE_UP + 15)
         self.assertEqual(reboot.WIFI_GIVE_UP, 60.0)
+
+
+
+UNLOCK = "Unlock the phone with your PIN, pattern or password."
+UNLOCK_ES = "Desbloquea el móvil con tu PIN, patrón o contraseña."
+
+
+class UnlockTests(unittest.TestCase):
+    """After a restart the owner's storage stays closed until the first unlock (Android 9+)."""
+
+    def polls(self, phone_):
+        return phone_.calls.count(["shell", "getprop sys.user.0.ce_available"])
+
+    def test_waits_for_the_first_unlock_then_verifies(self):
+        clock = Clock()
+        device = pixel()
+        with sim.simulated(device):
+            phone_ = RebootingPhone(device, clock, locked=40.0)
+            code, out, err = run(phone_, clock, "reboot", "--wait", "--lang", "en")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(out.count(UNLOCK), 1)  # said once, however long the wait
+        self.assertLess(out.index(UNLOCK), out.index("The phone restarted"))
+        self.assertGreater(self.polls(phone_), 2)
+        self.assertGreaterEqual(clock.now - phone_.rebooted_at, phone_.down + phone_.booting + 40.0)
+
+    def test_already_unlocked_says_nothing(self):
+        clock = Clock()
+        device = pixel()
+        with sim.simulated(device):
+            phone_ = RebootingPhone(device, clock)
+            code, out, err = run(phone_, clock, "reboot", "--wait", "--lang", "en")
+        self.assertEqual(code, 0, out + err)
+        self.assertNotIn(UNLOCK, out + err)
+        self.assertEqual(self.polls(phone_), 1)
+
+    def test_never_unlocked_is_locked_not_ok(self):
+        clock = Clock()
+        device = pixel()
+        with sim.simulated(device):
+            phone_ = RebootingPhone(device, clock, locked=None)
+            code, out, err = run(phone_, clock, "--json", "reboot", "--wait", "--timeout", "90", "--lang", "es")
+        self.assertEqual(code, 2)
+        data = json.loads(out)  # stdout is only the JSON document
+        self.assertEqual(data["status"], "locked")
+        self.assertEqual(data["checks"], [])  # nothing verified, so no WARN to misread
+        self.assertIn("Unlock the phone with your PIN, pattern or password", data["next"])
+        self.assertIn("cleanyourphone verify", data["next"])
+        self.assertEqual(err.count(UNLOCK_ES), 1)
+        self.assertLessEqual(clock.now - phone_.synced_at, 90 + reboot.DEFAULT_UNLOCK_TIMEOUT + 1e-6)
+        self.assertEqual(reboot.DEFAULT_UNLOCK_TIMEOUT, 180.0)
+
+    def test_phone_vanishing_during_unlock_wait_is_disconnected(self):
+        for state in (None, "offline"):
+            with self.subTest(state=state):
+                clock = Clock()
+                device = pixel()
+                with sim.simulated(device):
+                    phone_ = RebootingPhone(device, clock, locked=None, vanish=10.0, vanish_state=state)
+                    code, out, err = run(phone_, clock, "--json", "reboot", "--wait", "--unlock-timeout", "60")
+                self.assertEqual(code, 2)
+                data = json.loads(out)
+                self.assertEqual(data["status"], "disconnected")
+                self.assertEqual(data["checks"], [])
+                self.assertIn("Allow USB debugging", data["next"])
+                self.assertIn("cleanyourphone verify", data["next"])
+
+    def test_unauthorized_during_unlock_wait_is_unauthorized(self):
+        clock = Clock()
+        device = pixel()
+        with sim.simulated(device):
+            phone_ = RebootingPhone(device, clock, locked=None, vanish=10.0, vanish_state="unauthorized")
+            code, out, err = run(phone_, clock, "--json", "reboot", "--wait", "--unlock-timeout", "60")
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(out)["status"], "unauthorized")
+
+    def test_reachable_but_locked_stays_locked(self):
+        clock = Clock()
+        device = pixel()
+        with sim.simulated(device):
+            phone_ = RebootingPhone(device, clock, locked=None)
+            code, out, err = run(phone_, clock, "--json", "reboot", "--wait", "--unlock-timeout", "30")
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(out)["status"], "locked")
+
+    def test_unlock_wait_has_its_own_budget(self):
+        """A slow boot must not eat the time the owner has to unlock."""
+        clock = Clock()
+        device = pixel()
+        with sim.simulated(device):
+            phone_ = RebootingPhone(device, clock, locked=100.0, booting=50.0)
+            code, out, err = run(phone_, clock, "--json", "reboot", "--wait", "--timeout", "90",
+                                 "--unlock-timeout", "150")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(json.loads(out)["status"], "ok")
+
+    def test_unlock_wait_is_bounded_by_unlock_timeout(self):
+        clock = Clock()
+        device = pixel()
+        with sim.simulated(device):
+            phone_ = RebootingPhone(device, clock, locked=None)
+            code, out, err = run(phone_, clock, "--json", "reboot", "--wait", "--timeout", "300",
+                                 "--unlock-timeout", "45", "--lang", "en")
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(out)["status"], "locked")
+        self.assertEqual(err.count(UNLOCK), 1)
+        booted_by = phone_.rebooted_at + phone_.down + phone_.booting
+        self.assertLessEqual(clock.now - booted_by, 45 + reboot.POLL + reboot.MIN_DOWN + 1e-6)
+
+    def test_android_8_has_no_unlock_signal_and_is_not_waited_for(self):
+        for sdk in ("27", ""):
+            with self.subTest(sdk=sdk):
+                clock = Clock()
+                device = pixel()
+                device.props["ro.build.version.sdk"] = sdk
+                with sim.simulated(device):
+                    phone_ = RebootingPhone(device, clock, locked=None)
+                    code, out, err = run(phone_, clock, "--json", "reboot", "--wait")
+                self.assertNotEqual(json.loads(out[out.index("{"):])["status"], "locked")
+                self.assertEqual(self.polls(phone_), 0)
+                self.assertNotIn(UNLOCK, out + err)
+
+    def test_different_phone_is_not_asked_to_unlock(self):
+        clock = Clock()
+        device = pixel()
+        phone_ = RebootingPhone(device, clock, locked=None)
+        original = phone_.run
+
+        def swap(args, serial=None, timeout=120):
+            if phone_.rebooted_at is not None:
+                device.props["ro.serialno"] = "ANOTHER-PHONE-9"
+            return original(args, serial=serial, timeout=timeout)
+
+        phone_.run = swap
+        with sim.simulated(device):
+            code, out, err = run(phone_, clock, "--json", "reboot", "--wait")
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(out[out.index("{"):])["status"], "different_phone")
+        self.assertNotIn(UNLOCK, out + err)
+        self.assertEqual(self.polls(phone_), 0)
 
 
 if __name__ == "__main__":

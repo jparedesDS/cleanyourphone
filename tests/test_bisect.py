@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 import adb  # noqa: E402
 import bisect_search  # noqa: E402
+import catalog  # noqa: E402
 import checks  # noqa: E402
 import protected  # noqa: E402
 import test_silence as ts  # noqa: E402
@@ -249,7 +250,10 @@ class SearchTests(unittest.TestCase):
             code, data, out, err = bisect(device, "still-broken")
             self.assertEqual(code, 0, out + err)
             self.assertIn(f"SKIP {second}: not installed", err)
-            self.assertEqual(data["state"], "testing")
+            # The test no longer changed what it said it changed: unsure, never a culprit.
+            self.assertEqual(data["state"], "unsure")
+            self.assertIsNone(data["culprit"])
+            self.assertEqual(data["dropped"]["package"], second)
 
     def test_doctor_says_a_search_is_in_progress(self):
         with sim.simulated(ts.pixel(), backup=False) as device:
@@ -267,10 +271,12 @@ class SearchTests(unittest.TestCase):
         with sim.simulated(ts.pixel(), backup=False) as device:
             code, data, out, err = bisect(device, "status")
             self.assertEqual(data, {"state": "idle", "testing": [], "remaining": 0, "steps_left": 0, "culprit": None,
-                                    "pending": None, "together": []})
+                                    "pending": None, "together": [], "dropped": None})
             make_changes(device, suspects(8))
             code, data, out, err = bisect(device, "start")
-            self.assertEqual(set(data), {"state", "testing", "remaining", "steps_left", "culprit", "pending", "together"})
+            self.assertEqual(set(data), {"state", "testing", "remaining", "steps_left", "culprit", "pending", "together",
+                                         "dropped"})
+            self.assertIsNone(data["dropped"])
             self.assertEqual(data["state"], "testing")
             self.assertEqual(data["remaining"], 8)
             self.assertEqual(data["steps_left"], 4)
@@ -529,7 +535,7 @@ class ResumeAndHonestyTests(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn(f"SKIP {gm}: its notifications could not be turned off again", out)
             self.assertNotIn(f"SILENCED {gm}", out)
-            self.assertIn(f"still on: Gmail preload ({gm})", err)
+            self.assertIn(f"still on: {catalog.name_for(gm)} ({gm})", err)
             self.assertIn("cleanyourphone restore", err)
             self.assertTrue(device.notifications[gm])
             self.assertEqual(bisect(device, "status")[1]["pending"], "still-broken")
@@ -754,8 +760,182 @@ class ProtectedSuspectTests(unittest.TestCase):
             self.assertEqual(bisect(device, "status")[1]["state"], "aborted")
 
 
+FEEDBACK = DISABLE[1]
+
+
+class UnsureTests(unittest.TestCase):
+    """A suspect that can no longer be changed mid-search: `unsure`, never a wrong culprit."""
+
+    def unsure_after_updater_turns_protected(self, device):
+        """U, W, F; the first test undoes U and W; U is the culprit and turns protected before the
+        answer. Without `unsure`, `fixed` would name W, an innocent app."""
+        device.enabled.add(UPDATER)
+        make_changes(device, [("disabled", UPDATER), ("disabled", WELLBEING), ("disabled", FEEDBACK)])
+        with mock.patch.dict(protected.EXACT):
+            del protected.EXACT[UPDATER]  # an older version: not protected yet
+            code, data, out, err = bisect(device, "start")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(as_items(data["testing"]), [("disabled", UPDATER), ("disabled", WELLBEING)])
+        return bisect(device, "fixed")
+
+    def test_suspect_dropped_mid_search_goes_unsure_not_found(self):
+        with sim.simulated(ts.pixel(), backup=False) as device:
+            code, data, out, err = self.unsure_after_updater_turns_protected(device)
+            self.assertEqual(code, 0, out + err)
+            self.assertIn(f"SKIP {UPDATER}: {protected_line_on(UPDATER)}", err)
+            self.assertEqual(data["state"], "unsure")
+            self.assertIsNone(data["culprit"])
+            self.assertEqual((data["testing"], data["steps_left"], data["pending"]), ([], 0, None))
+            self.assertNotIn("kept", adb.load_applied(device.serial))
+            self.assertIn(UPDATER, device.enabled)  # left on, never turned off again
+            # Answers are refused until the search is restarted or stopped.
+            code, out, err = sim.run_cli(device, "bisect", "fixed")
+            self.assertEqual(code, 2, out + err)
+            self.assertIn("bisect restart", err)
+            code, out, err = sim.run_cli(device, "bisect", "start")
+            self.assertEqual(code, 2, out + err)
+            self.assertIn("bisect restart", err)
+            self.assertEqual(bisect(device, "status")[1]["state"], "unsure")
+            # The search still counts as in progress for recheck, doctor and reapply.
+            self.assertTrue(json.loads(sim.run_cli(device, "recheck", "--json")[1])["bisect_in_progress"])
+            self.assertIn("Bisect ...... unsure", sim.run_cli(device, "doctor")[1])
+
+    def test_unsure_names_the_dropped_package(self):
+        items = suspects(5)
+        with sim.simulated(ts.pixel(), backup=False) as device:
+            make_changes(device, items)
+            code, data, out, err = bisect(device, "start")
+            self.assertEqual(as_items(data["testing"]), items[:3])
+            # A suspect still to be tested (not in this half) is removed by an update.
+            kind, gone = items[4]
+            device.notifications.pop(gone, None)
+            device.enabled.discard(gone)
+            device.disabled.discard(gone)
+            code, data, out, err = bisect(device, "still-broken")
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual(data["state"], "unsure")
+            self.assertEqual(data["dropped"], {"kind": kind, "package": gone, "name": catalog.name_for(gone)})
+            code, out, err = sim.run_cli(device, "bisect", "status")
+            self.assertEqual(code, 0, out + err)
+            self.assertIn(f"Not sure: {catalog.name_for(gone)} ({gone}) can no longer be changed", out)
+            self.assertIn("not installed any more", out)
+            self.assertIn("cleanyourphone bisect restart", out)
+            self.assertIn("cleanyourphone bisect abort", out)
+            self.assertNotIn("Found it", out)
+            # Abort from `unsure` puts every change back.
+            code, data, out, err = bisect(device, "abort")
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual(data["state"], "aborted")
+            self.assertIsNone(data["dropped"])
+            self.assertEqual([i for i in items[:4] if is_undone(device, i)], [])
+
+    def test_restart_puts_back_and_starts_without_dropped(self):
+        with sim.simulated(ts.pixel(), backup=False) as device:
+            code, out, err = sim.run_cli(device, "bisect", "restart")
+            self.assertEqual(code, 2, out + err)
+            self.assertIn("nothing to restart", err)
+            code, data, out, err = self.unsure_after_updater_turns_protected(device)
+            self.assertEqual(data["state"], "unsure")
+            code, data, out, err = bisect(device, "restart")
+            self.assertEqual(code, 0, out + err)
+            # Abort first: W (undone for the old test) is turned off again, then the new search starts.
+            self.assertIn(f"DISABLED {WELLBEING}", err)
+            self.assertLess(err.index(f"DISABLED {WELLBEING}"), err.rindex(f"ENABLED {WELLBEING}"))
+            self.assertEqual(data["state"], "testing")
+            self.assertIsNone(data["dropped"])
+            self.assertEqual(data["remaining"], 2)
+            self.assertEqual(as_items(data["testing"]), [("disabled", WELLBEING)])
+            self.assertIn(UPDATER, device.enabled)  # the dropped app stays on and out of the search
+            self.assertIn(FEEDBACK, device.disabled)
+            self.assertNotIn(UPDATER, json.dumps(bisect_search.load_search(device.serial)["suspects"]))
+            # A search in progress is not restarted.
+            code, out, err = sim.run_cli(device, "bisect", "restart")
+            self.assertEqual(code, 2, out + err)
+            self.assertIn("nothing to restart", err)
+            # The new search runs to the end as usual.
+            code, data, out, err = bisect(device, "still-broken")
+            self.assertEqual(code, 0, out + err)
+            code, data, out, err = bisect(device, "fixed")
+            self.assertEqual((data["state"], data["culprit"]["package"]), ("found", FEEDBACK))
+
+    def test_restart_with_nothing_left_says_so(self):
+        with sim.simulated(ts.pixel(), backup=False) as device:
+            code, data, out, err = self.unsure_after_updater_turns_protected(device)
+            self.assertEqual(data["state"], "unsure")
+            for package in (WELLBEING, FEEDBACK):  # an update removes the other two suspects
+                device.enabled.discard(package)
+                device.disabled.discard(package)
+            code, out, err = sim.run_cli(device, "bisect", "restart")
+            self.assertEqual(code, 2, out + err)
+            self.assertIn("nothing left to search", err)
+            self.assertNotIn("no recorded change", err)
+
+    def test_wave_a_state_file_resumes(self):
+        """Review Focus 4: a 0.5.0 state file (no `dropped`, state `testing`) resumes under 0.6.0."""
+        items = suspects(5)
+
+        def row(item):
+            return {"kind": item[0], "package": item[1]}
+
+        with sim.simulated(ts.pixel(), backup=False) as device:
+            make_changes(device, items)
+            # The phone as 0.5.0 left it after `start` then `still-broken`: items[3:] minus one undone.
+            for kind, package in items[3:4]:
+                device.notifications[package] = True
+            old = {
+                "state": "testing", "started_at": "2026-11-29T10:05:00+00:00", "last_session": False,
+                "suspects": [row(i) for i in items], "remaining": [row(i) for i in items[3:]],
+                "testing": [row(items[3])], "undone": [row(items[3])], "step": 2, "pending": None,
+                "culprit": None, "together": [], "last_answer": "still-broken",
+                "updated_at": "2026-11-29T10:06:00+00:00",
+            }
+            bisect_search.state_path().parent.mkdir(parents=True, exist_ok=True)
+            bisect_search.state_path().write_text(
+                json.dumps({"devices": {adb.device_key(device.serial): old}}), encoding="utf-8")
+            code, data, out, err = bisect(device, "status")
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual((data["state"], data["dropped"], data["remaining"]), ("testing", None, 2))
+            self.assertEqual(as_items(data["testing"]), [items[3]])
+            code, out, err = sim.run_cli(device, "bisect", "status")
+            self.assertIn("Test 2.", out)
+            data = SearchTests.drive_from(self, device, items, items[4], data)
+            self.assertEqual((data["state"], data["culprit"]["package"]), ("found", items[4][1]))
+            self.assertEqual([i for i in items if is_undone(device, i)], [items[4]])
+
+
+class VerifyDuringSearchTests(unittest.TestCase):
+    def test_verify_during_search_does_not_report_search_undone_as_turned_on(self):
+        items = suspects(8)  # 5 disabled, 3 silenced; the first test undoes 4 disabled
+        note = "NOTE: a search for what broke is in progress (cleanyourphone bisect status)"
+        with sim.simulated(ts.pixel(), backup=False) as device:
+            make_changes(device, items)
+            code, out, err = sim.run_cli(device, "verify")
+            self.assertNotIn(note, out + err)
+            code, data, out, err = bisect(device, "start")
+            self.assertEqual(len([i for i in items if i[0] == "disabled" and is_undone(device, i)]), 4)
+            code, out, err = sim.run_cli(device, "verify")
+            self.assertEqual(code, 0, out + err)
+            self.assertNotIn("re-enabled", out)
+            self.assertIn(note, out)
+            code, out, err = sim.run_cli(device, "--json", "verify")
+            self.assertEqual(code, 0, out + err)
+            row = next(r for r in json.loads(out) if r["check"] == "Recorded changes")
+            self.assertEqual(row["status"], "PASS")
+            self.assertIn(note, err)
+            # An app turned back on by hand, outside the test, is still reported.
+            outside = DISABLE[4]
+            device.disabled.discard(outside)
+            device.enabled.add(outside)
+            code, out, err = sim.run_cli(device, "--json", "verify")
+            row = next(r for r in json.loads(out) if r["check"] == "Recorded changes")
+            self.assertEqual(row["status"], "WARN")
+            self.assertEqual(row["detail"], f"re-enabled since the change (OTA?): {outside}")
+
+
 class NamesTests(unittest.TestCase):
     def test_never_a_protected_label(self):
+        catalog.clear_name_cache()
+        self.addCleanup(catalog.clear_name_cache)
         fake = [{"id": "x", "never": [{"package": "com.example.a", "why": "Protected by CleanYourPhone: Foo"}],
                  "ask": [{"package": "com.example.b", "name": "Bee", "why": "Bee app: does things"},
                          {"package": "com.example.c", "why": "Sea app: does things"}]}]

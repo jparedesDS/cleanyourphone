@@ -34,6 +34,9 @@ ROLES = {
     "EMERGENCY": "android.app.role.EMERGENCY",
 }
 
+# The first SDK whose `cmd role` has `get-role-holders` (Android 14).
+ROLE_HOLDERS_SDK = 34
+
 PROPS = [
     "ro.product.brand",
     "ro.product.manufacturer",
@@ -212,6 +215,21 @@ def getprop(serial: str, key: str) -> str:
     return shell(f"getprop {key}", serial=serial).strip()
 
 
+def owner_unlocked(serial: str, sdk: Any) -> Optional[bool]:
+    """Is the owner's storage open (`sys.user.0.ce_available`)? None below Android 9 or when adb cannot read it;
+    an empty answer means locked.
+
+    It is "true" from the first unlock after a restart. Never raises: a probe must not fail on it.
+    """
+    try:
+        if int(sdk) < 28:
+            return None
+        value = getprop(serial, "sys.user.0.ce_available")
+    except (AdbError, TypeError, ValueError):
+        return None
+    return value == "true"  # empty before the first unlock
+
+
 def parse_battery(text: str) -> Dict[str, Any]:
     def number(key: str) -> Optional[int]:
         match = re.search(rf"(?m)^\s*{re.escape(key)}:\s*(-?\d+)", text)
@@ -240,6 +258,7 @@ def _owner_lines(text: str) -> List[str]:
             or low.startswith("profile owner:")
             or low.startswith("device owners:")
             or low.startswith("profile owners:")
+            or low.startswith("profile owner (user ")  # Android 6-9: `Profile Owner (User 0): `
             or low.startswith("mdeviceowner=")
             or low.startswith("deviceowner=")
             or low.startswith("mprofileowner=")
@@ -427,10 +446,22 @@ def _shell_or_empty(command: str, serial: str) -> str:
 def _cmd_role_missing(text: str) -> bool:
     """True when the output says the `cmd role` interface does not exist on this build."""
     low = text.lower()
-    return any(
+    return _role_subcommand_missing(text) or any(
         marker in low
-        for marker in ("unknown command", "unknown role", "cmd: not found", "cmd not found", "does not exist")
+        for marker in (
+            "unknown role",
+            "cmd: not found",
+            "cmd not found",
+            "does not exist",
+            # Android 7-9: `cmd` exists but has no role service (frameworks/native cmds/cmd/cmd.cpp).
+            "can't find service: role",
+        )
     )
+
+
+def _role_subcommand_missing(text: str) -> bool:
+    """True when the role service answered but has no `get-role-holders` (Android 10-13)."""
+    return "unknown command" in text.lower()
 
 
 def resolve_activity_package(
@@ -454,15 +485,127 @@ def resolve_activity_package(
     return None
 
 
-def role_holders(serial: str) -> Tuple[Dict[str, List[str]], bool]:
+_DUMP_FIELD_RE = re.compile(r"^([a-z_]+)=(.*)$")
+
+
+def _parse_dual_dump(text: str) -> Optional[Dict[str, List[Any]]]:
+    """The tree of a text `DualDumpOutputStream` dump, or None when its shape is not exact.
+
+    frameworks/base `core/java/com/android/internal/util/dump/DualDumpOutputStream.java`: an
+    object is `name={` … `}` (`{` … `}` inside an array), a field `name=value`, and a name written
+    more than once `name=[`, its items unnamed, then `]`. Each object maps a name to its values.
+    """
+    lines = [line.strip() for line in text.splitlines()]
+    lines = [line for line in lines if line]
+    if "{" not in lines:
+        return None
+    root: Dict[str, List[Any]] = {}
+    # Open containers: an object (dict) or an array (list) with the name its items belong to.
+    stack: List[Tuple[Any, str]] = []
+    done = False
+    for line in lines[lines.index("{"):]:
+        if done:
+            return None  # nothing may follow the root object
+        top = stack[-1][0] if stack else None
+        if line == "{":
+            if not stack:
+                stack.append((root, ""))
+            elif isinstance(top, list):
+                child: Dict[str, List[Any]] = {}
+                top.append(child)
+                stack.append((child, ""))
+            else:
+                return None
+        elif line == "}":
+            if not isinstance(top, dict):
+                return None
+            stack.pop()
+            done = not stack
+        elif line == "]":
+            if not isinstance(top, list):
+                return None
+            items, name = stack.pop()
+            stack[-1][0].setdefault(name, []).extend(items)
+        elif isinstance(top, list):
+            if "=" in line:
+                return None
+            top.append(line)
+        elif isinstance(top, dict):
+            match = _DUMP_FIELD_RE.match(line)
+            if not match:
+                return None
+            name, value = match.groups()
+            if value == "{":
+                child = {}
+                top.setdefault(name, []).append(child)
+                stack.append((child, name))
+            elif value == "[":
+                stack.append(([], name))
+            else:
+                top.setdefault(name, []).append(value)
+        else:
+            return None
+    return root if done else None
+
+
+def parse_dumpsys_role(text: str) -> Optional[Dict[str, List[str]]]:
+    """Role name -> holders for user 0 from `dumpsys role` (Android 10-13), or None if unsure.
+
+    `RoleUserState.dump` writes `user_id`, then `roles` with a `name` and one `holders` per holder
+    (none when the role has no holder) for each user (frameworks/base `services/core/java/com/
+    android/server/role/` at android-11.0.0_r1; packages/modules/Permission `service/java/com/
+    android/role/` at android-13.0.0_r1). Exactly one user 0 with a `roles` list is required,
+    every role needs exactly one name, and every holder must be a package name; a holder line with
+    commas is split. Anything else gives None, and the caller falls back to the legacy reads.
+    """
+    tree = _parse_dual_dump(text)
+    if tree is None:
+        return None
+    users = [state for state in tree.get("user_states", []) if isinstance(state, dict)]
+    user0 = [state for state in users if state.get("user_id") == ["0"]]
+    if len(user0) != 1 or len(users) != len(tree.get("user_states", [])):
+        return None
+    roles = user0[0].get("roles")
+    if not roles or not all(isinstance(role, dict) for role in roles):
+        return None
+    found: Dict[str, List[str]] = {}
+    for role in roles:
+        names = role.get("name", [])
+        if len(names) != 1 or not isinstance(names[0], str) or names[0] in found:
+            return None
+        packages: List[str] = []
+        for value in role.get("holders", []):
+            if not isinstance(value, str):
+                return None
+            for package in value.split(","):
+                package = package.strip()
+                if not valid_package(package):
+                    return None
+                packages.append(package)
+        found[names[0]] = sorted(set(packages))
+    return found
+
+
+# Where the last `role_holders` call read the holders: "cmd role", "dumpsys role" or "legacy reads".
+# Only for labels shown to the person; the answer itself is the return value.
+last_role_source = "cmd role"
+
+
+def role_holders(serial: str, sdk: Optional[int] = None) -> Tuple[Dict[str, List[str]], bool]:
     """Return role -> package list and whether `cmd role` worked (Android 10+).
 
-    A read failure raises AdbError. Only a genuinely missing `cmd role` interface (older Android)
-    falls back to the legacy settings, and the caller must still verify that every critical role
-    was found and is enabled before changing a package.
+    A read failure raises AdbError. Only a genuinely missing `cmd role` interface falls back: with
+    no `get-role-holders` (Android 10-13) to the role service's own `dumpsys role`, and when that
+    cannot be parsed or there is no role service (before Android 10) to the legacy reads. Both
+    leave out every role they cannot read for certain. The caller must check `missing_roles` and
+    that every holder is enabled before changing a package. `sdk` (from the probe) picks the
+    legacy reads; it is read from the phone when not given.
     """
+    global last_role_source
+    last_role_source = "cmd role"
     holders: Dict[str, List[str]] = {}
     supported = True
+    subcommand_missing = False
     for name, role in ROLES.items():
         result = adb_run(["shell", f"cmd role get-role-holders {role}"], serial=serial)
         out = (result.stdout or "").strip()
@@ -470,6 +613,21 @@ def role_holders(serial: str) -> Tuple[Dict[str, List[str]], bool]:
         combined = f"{out}\n{err}".strip()
         low = combined.lower()
         if _cmd_role_missing(combined):
+            if not sdk:
+                try:
+                    sdk = int(getprop(serial, "ro.build.version.sdk") or 0)
+                except ValueError:
+                    sdk = 0
+            # The role service exists from Android 10 (SDK 29). There, or on an unknown version, a
+            # missing one is a failure to read (e.g. system_server still starting), never "older".
+            # `get-role-holders` arrived in Android 14 (SDK 34; packages/modules/Permission
+            # RoleShellCommand.java: absent at android-13.0.0_r83, present at android-14.0.0_r1).
+            # On 10-13 the service answers "Unknown command: get-role-holders" and only the legacy
+            # reads can stand in. From 14 on that answer is a failed read.
+            subcommand_missing = _role_subcommand_missing(combined)
+            newest = ROLE_HOLDERS_SDK if subcommand_missing else 29
+            if not 0 < sdk < newest:
+                raise AdbError(f"cannot read role {name}: the role service is unavailable ({combined})")
             supported = False
             break
         if result.returncode != 0:
@@ -480,7 +638,9 @@ def role_holders(serial: str) -> Tuple[Dict[str, List[str]], bool]:
         ):
             raise AdbError(f"cannot read role {name}: {combined}")
         packages: List[str] = []
-        for line in out.splitlines():
+        # Android 12+ (packages/modules/Permission RoleShellCommand) prints every holder on one
+        # line joined by ";", or an empty line when the role has none.
+        for line in out.replace(";", "\n").splitlines():
             line = line.strip()
             if not line or line.lower().startswith("error"):
                 continue
@@ -491,47 +651,179 @@ def role_holders(serial: str) -> Tuple[Dict[str, List[str]], bool]:
 
     if not supported:
         holders = {}
-        dialer = _shell_or_empty("settings get secure dialer_default_application", serial).strip()
-        if not dialer or dialer == "null":
-            dialer = resolve_activity_package(serial, "android.intent.action.DIAL") or ""
-        if dialer and dialer != "null":
-            holders["DIALER"] = [dialer]
-        sms = _shell_or_empty("settings get secure sms_default_application", serial).strip()
-        if not sms or sms == "null":
-            sms = resolve_activity_package(serial, "android.intent.action.SENDTO", data="sms:") or ""
-        if sms and sms != "null":
-            holders["SMS"] = [sms]
-        home = default_home_package(serial)
-        if home:
-            holders["HOME"] = [home]
+        # Android 10-13: the role service is there, only its shell command is older. Its dump is
+        # the role state itself; the legacy reads below can miss a holder (e.g. SMS after a reboot).
+        dumped = None
+        if subcommand_missing and sdk >= 29:
+            dumped = parse_dumpsys_role(_shell_or_empty("dumpsys role", serial))
+        if dumped is not None:
+            last_role_source = "dumpsys role"
+            return {name: dumped[role] for name, role in ROLES.items() if role in dumped}, supported
+        for name, package in (
+            ("DIALER", legacy_dialer_package(serial, sdk)),
+            ("SMS", legacy_sms_package(serial, sdk)),
+            ("HOME", default_home_package(serial, sdk)),
+        ):
+            if package:
+                holders[name] = [package]
+        last_role_source = "legacy reads"
     return holders, supported
 
 
-def default_home_package(serial: str) -> Optional[str]:
-    out = _shell_or_empty(
-        "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME",
-        serial,
-    )
-    for line in reversed(out.splitlines()):
-        line = line.strip()
-        if "/" in line and not line.startswith("priority="):
-            return line.split("/")[0].strip()
-    focused = _shell_or_empty("dumpsys activity activities", serial)
-    match = re.search(r"mFocusedApp=.*?\s([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+", focused)
-    return match.group(1) if match else None
+def missing_roles(holders: Dict[str, List[str]], telephony: bool) -> List[str]:
+    """Critical roles with no known holder: DIALER and SMS on a phone with telephony, and HOME."""
+    wanted = (["DIALER", "SMS"] if telephony else []) + ["HOME"]
+    return [role for role in wanted if not holders.get(role)]
+
+
+_COMPONENT_RE = re.compile(r"^([A-Za-z][A-Za-z0-9_.]*)/([A-Za-z0-9_.$]+)$")
+
+
+def _brief_components(text: str) -> List[str]:
+    """The `pkg/.Class` lines of `cmd package resolve-activity|query-activities --brief`."""
+    found = []
+    for line in text.splitlines():
+        match = _COMPONENT_RE.match(line.strip())
+        if match and valid_package(match.group(1)):
+            found.append(match.group(0))
+    return found
+
+
+def default_activity_package(
+    serial: str,
+    action: str,
+    category: str = "android.intent.category.DEFAULT",
+    data: str = "",
+) -> Optional[str]:
+    """The package that opens this intent without asking, or None. Needs `cmd` (Android 7+).
+
+    With no default, `resolve-activity` answers the chooser (`android/...ResolverActivity`, or an
+    OEM's custom resolver). The answer counts only if `query-activities` lists that same activity
+    for the same intent; otherwise the holder is unknown.
+    """
+    intent = f"-a {action} -c {category}" + (f" -d {data}" if data else "")
+    resolved = _brief_components(_shell_or_empty(f"cmd package resolve-activity --brief {intent}", serial))
+    if len(resolved) != 1:
+        return None
+    listed = _brief_components(_shell_or_empty(f"cmd package query-activities --brief {intent}", serial))
+    if resolved[0] not in listed:
+        return None
+    return resolved[0].split("/")[0]
+
+
+def _single_package(text: str) -> Optional[str]:
+    """One package name alone in the output (`settings get`, `telecom get-default-dialer`), else None."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if len(lines) != 1:
+        return None
+    value = lines[0]
+    return value if value != "null" and valid_package(value) else None
+
+
+def legacy_dialer_package(serial: str, sdk: int) -> Optional[str]:
+    """The default dialer without `cmd role`, or None when it cannot be read for certain.
+
+    `telecom get-default-dialer` (Android 6+) prints TelecomManager's answer: the person's
+    choice, else the system dialer, else `null` (none: unknown). Only when that command is missing
+    or fails do the secure setting and, on Android 7+, intent resolution stand in.
+    """
+    out = _shell_or_empty("telecom get-default-dialer", serial)
+    if [line.strip() for line in out.splitlines() if line.strip()] == ["null"]:
+        return None
+    package = _single_package(out)
+    if package:
+        return package
+    package = _single_package(_shell_or_empty("settings get secure dialer_default_application", serial))
+    if package:
+        return package
+    if sdk >= 24:
+        return default_activity_package(serial, "android.intent.action.DIAL")
+    return None
+
+
+def legacy_sms_package(serial: str, sdk: int) -> Optional[str]:
+    """The default SMS app without `cmd role`: the secure setting, then (Android 7+) the intent."""
+    package = _single_package(_shell_or_empty("settings get secure sms_default_application", serial))
+    if package:
+        return package
+    if sdk >= 24:
+        return default_activity_package(serial, "android.intent.action.SENDTO", data="sms:")
+    return None
+
+
+_PREFERRED_ENTRY_RE = re.compile(r"^\s*[0-9a-f]+ ([A-Za-z][A-Za-z0-9_.]*)/[A-Za-z0-9_.$]+\s*$")
+_FILTER_DATA = ("Scheme:", "Type:", "Authority:", "Path:", "SchemePrefix:", "SchemeSsp:", "SchemeSspPrefix:")
+
+
+def parse_preferred_home(text: str) -> Optional[str]:
+    """The Home app chosen with "Always", from `dumpsys package preferred` (Android 6), or None.
+
+    Reads only `Preferred Activities User 0:`. An entry counts when its filter is MAIN + HOME with
+    no data and `mAlways=true`: PackageManagerService then resolves Home to it. No such entry, or
+    entries for more than one package, means the Home app is unknown. A phone whose owner never
+    chose a Home app (one launcher) has no entry, so its Home app is unknown too.
+    """
+    entries: List[Dict[str, Any]] = []
+    entry: Optional[Dict[str, Any]] = None
+    in_user0 = False
+    for raw in text.splitlines():
+        if raw.startswith("Preferred Activities User "):
+            in_user0 = raw.strip() == "Preferred Activities User 0:"
+            entry = None
+            continue
+        if raw.strip() and not raw[:1].isspace():
+            in_user0, entry = False, None  # another dumpsys section
+            continue
+        if not in_user0:
+            continue
+        match = _PREFERRED_ENTRY_RE.match(raw)
+        if match:
+            entry = {"package": match.group(1), "always": False, "actions": set(), "categories": set(), "data": False}
+            entries.append(entry)
+            continue
+        if entry is None:
+            continue
+        line = raw.strip()
+        if line.startswith("mMatch=") and "mAlways=true" in line.split():
+            entry["always"] = True
+        elif line.startswith('Action: "') and line.endswith('"'):
+            entry["actions"].add(line[len('Action: "'):-1])
+        elif line.startswith('Category: "') and line.endswith('"'):
+            entry["categories"].add(line[len('Category: "'):-1])
+        elif line.startswith(_FILTER_DATA):
+            entry["data"] = True
+    packages = {
+        item["package"]
+        for item in entries
+        if item["always"]
+        and not item["data"]
+        and "android.intent.action.MAIN" in item["actions"]
+        and "android.intent.category.HOME" in item["categories"]
+    }
+    if len(packages) != 1:
+        return None
+    package = packages.pop()
+    return package if valid_package(package) and package != "android" else None
+
+
+def default_home_package(serial: str, sdk: int) -> Optional[str]:
+    """The current Home app without `cmd role`, or None when it cannot be read for certain.
+
+    Android 7+ resolves the HOME intent with `cmd package`. Android 6 has no `cmd`: its only read
+    is the "Always" choice in `dumpsys package preferred`. Never guess from the app on screen.
+    """
+    if sdk >= 24:
+        return default_activity_package(serial, "android.intent.action.MAIN", "android.intent.category.HOME")
+    return parse_preferred_home(_shell_or_empty("dumpsys package preferred", serial))
 
 
 def home_activities(serial: str) -> List[str]:
+    """Every Home activity (informational: backup and `roles`). Empty without `cmd` (Android 6)."""
     out = _shell_or_empty(
-        "cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.HOME",
+        "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME",
         serial,
     )
-    components = set()
-    for line in out.splitlines():
-        match = re.search(r"([A-Za-z0-9_.]+)/([A-Za-z0-9_.$]+)", line)
-        if match:
-            components.add(f"{match.group(1)}/{match.group(2)}")
-    return sorted(components)
+    return sorted(set(_brief_components(out)))
 
 
 def read_default_ime(serial: str) -> str:
@@ -714,12 +1006,18 @@ def _mdns_serialno(name: str) -> str:
     return _serialno(match.group("serialno")) if match else ""
 
 
-def _identity(serial: str) -> _Identity:
+def _identity(serial: str, timeout: Optional[float] = None) -> _Identity:
     """Identify the phone behind a transport serial. Raises UnknownDeviceError if it cannot."""
     cached = _DEVICE_IDS.get(serial)
     if cached:
         return cached
-    read = _serialno(getprop(serial, "ro.serialno")) or _serialno(getprop(serial, "ro.boot.serialno"))
+
+    def prop(key: str) -> str:
+        if timeout is None:
+            return getprop(serial, key)
+        return shell(f"getprop {key}", serial=serial, timeout=timeout).strip()
+
+    read = _serialno(prop("ro.serialno")) or _serialno(prop("ro.boot.serialno"))
     value = read or _mdns_serialno(serial)
     usb = not _is_network_serial(serial)
     if not value and usb:
@@ -739,14 +1037,14 @@ def _identity(serial: str) -> _Identity:
     return identity
 
 
-def device_key(serial: str) -> str:
+def device_key(serial: str, timeout: Optional[float] = None) -> str:
     """A stable id for the physical phone behind an ADB transport serial, USB or Wi-Fi.
 
     Reads `ro.serialno` (then `ro.boot.serialno`), then the serial inside an mDNS transport name,
     then a USB transport serial. Only a hash is returned, so state files never hold a raw serial
-    number. Raises AdbError when a Wi-Fi phone cannot be identified.
+    number. Raises AdbError when a Wi-Fi phone cannot be identified. `timeout` bounds each read.
     """
-    return _identity(serial).key
+    return _identity(serial, timeout).key
 
 
 def _load_devices(path: Path) -> Dict[str, Any]:

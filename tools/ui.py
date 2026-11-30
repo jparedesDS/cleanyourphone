@@ -6,6 +6,29 @@ import json
 import sys
 from typing import Any, Iterable, List, Sequence
 
+ANDROID_5_TEXT = "Android 5: CleanYourPhone can only show a report on this phone; it cannot turn apps off without root."
+OLDER_THAN_5_TEXT = (
+    "This phone is older than Android 5: CleanYourPhone can only show a report on this phone; "
+    "it cannot turn apps off without root."
+)
+UNKNOWN_ANDROID_TEXT = "cannot read the Android version (ro.build.version.sdk). Refusing to change packages."
+ANDROID_6_7_LABEL = "Android 6–7: not yet tested on a real phone"
+ANDROID_6_7_LABEL_ES = "Android 6–7: aún no probado en un móvil real"
+USB_HINT = "Android 10 or older: use a USB cable (wireless pairing needs Android 11)."
+MIN_WRITE_SDK = 23  # Android 6
+TESTED_SDK = 26  # Android 8: the oldest level tested on a real phone
+
+
+def android_refusal(sdk: int) -> str:
+    """Why packages cannot be changed on this Android level, or '' when they can."""
+    if sdk <= 0:
+        return UNKNOWN_ANDROID_TEXT
+    if sdk < 21:
+        return OLDER_THAN_5_TEXT
+    if sdk < MIN_WRITE_SDK:
+        return ANDROID_5_TEXT
+    return ""
+
 
 def die(message: str, code: int = 2) -> None:
     print(f"error: {message}", file=sys.stderr)

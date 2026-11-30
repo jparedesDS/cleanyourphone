@@ -40,17 +40,42 @@ class DocsTest(unittest.TestCase):
         self.assertIn("Android 8", text)
 
     def test_changelog_and_version_are_050(self):
-        import sys
-        sys.path.insert(0, str(ROOT / "tools"))
-        import phone
-
-        self.assertEqual(phone.VERSION, "0.5.0")
         text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         self.assertIn("## 0.5.0 - ", text)
         section = text.split("## 0.5.0", 1)[1].split("\n## ", 1)[0]
         for needle in ("ads", "silence", "bisect", "recheck", "reapply", "export", "import"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, section)
+
+    def test_changelog_and_version_are_060(self):
+        import sys
+        sys.path.insert(0, str(ROOT / "tools"))
+        import phone
+
+        self.assertEqual(phone.VERSION, "0.6.0")
+        pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn("cleanyourphone.phone.VERSION", pyproject)  # version comes from phone.VERSION
+        text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("## 0.6.0 - ", text)
+        section = text.split("## 0.6.0", 1)[1].split("\n## ", 1)[0]
+        for needle in ("common", "Android 6", "bisect restart", "unsure", "catalog", "OPPO", "different_phone"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, section)
+
+    def test_wave_b_commands_are_documented(self):
+        cli = (ROOT / "docs" / "CLI.md").read_text(encoding="utf-8")
+        for needle in ("`common", "--all", "bisect restart", "unsure", "dropped", "different_phone",
+                       "Android 6–7: not yet tested on a real phone"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, cli)
+
+    def test_no_stale_android_8_floor(self):
+        for name in ("README.md", "README.es.md", "PROMPT.md", "PROMPT.es.md", "docs/FAQ.md"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            with self.subTest(name=name):
+                self.assertNotIn("Android 8+", text)
+                self.assertNotIn("Android 8 and newer", text)
+                self.assertNotIn("Android 8 o superior", text)
 
     def test_wave_a_commands_are_documented(self):
         cli = (ROOT / "docs" / "CLI.md").read_text(encoding="utf-8")
@@ -67,7 +92,8 @@ class DocsTest(unittest.TestCase):
             text = (ROOT / name).read_text(encoding="utf-8")
             for needle in ("tools/catalog.py", "tools/brand_text.py", "tools/silence.py",
                            "tools/bisect_search.py", "tools/upkeep.py", "`catalog/`", "ads.md",
-                           "tools/reboot.py", "`reboot`"):
+                           "tools/reboot.py", "`reboot`", "tools/common.py", "`common`",
+                           "common.md", "bisect restart"):
                 with self.subTest(document=name, needle=needle):
                     self.assertIn(needle, text)
 

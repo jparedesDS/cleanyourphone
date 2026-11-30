@@ -45,7 +45,7 @@ permission and the undo journal.
 notification permission the alarm screen can stay hidden. The dialer, SMS app, launcher and keyboard
 are never silenced either. The CLI refuses them, and `ads` does not offer them.
 
-On Android 8 to 12 there is no notification permission to revoke. The CLI refuses with
+On Android 12 or older there is no notification permission to revoke. The CLI refuses with
 `silence_unsupported`, and the skill opens the app's notification screen
 (`cleanyourphone ads open <package> --notifications`) so the person switches it off; that is not
 recorded and `restore` cannot undo it.

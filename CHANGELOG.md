@@ -6,6 +6,52 @@ All notable changes to CleanYourPhone are documented here. The format is based o
 
 ## [Unreleased]
 
+## 0.6.0 - 2026-11-30
+
+### Added
+
+- `cleanyourphone common [--all] [--lang en|es] [--json]`: low-risk apps on any phone, with no
+  profile needed, from a new catalog written from scratch (`catalog/packages.json`, 422 entries, each
+  with a source and the risk words `low`, `care` or `expert`). It leaves out protected packages, role
+  holders, the keyboard, a profile's `never` list, apps `bisect` found to be needed and apps already
+  changed. It may list apps the person installed themselves, since many brands preload ordinary
+  removable apps. It never applies anything. `references/common.md` and a third choice in Step 5 of
+  `SKILL.md` ("common apps, low risk") cover how to show it, batches of five, and a test restart
+  (`reboot --wait`, then calls, SMS, camera and home screen) after the first batch.
+- Names: `plan`, `ads`, `common`, `bisect` and `report` show app names from the catalog; `plan` and
+  `report` JSON carry `name` (`{en, es}`) when the catalog knows the package. A package in both
+  catalogs has one name everywhere: `validate` rejects a `packages.json` name that differs from
+  `ads.json`.
+- Android 6 and 7: the CLI can change apps there, with older role commands. The label "Android 6–7:
+  not yet tested on a real phone" appears in `doctor`, `common` and `plan` (`plan --json` adds
+  `tested_android`). Android 6 reads the Home app only from a Home app chosen with "Always"; without
+  one, `plan`, `common` and every change refuse until the person presses Home, picks the launcher and
+  taps "Always". Android 5 is read-only: only `doctor`, `probe`, `list` and `report` work; `plan` and
+  `common` exit 2 and nothing changes. Android 10 and newer with an unreadable role service still
+  refuses. Android 10–13 whose `cmd role` has no `get-role-holders` (`Unknown command`) read the
+  role holders from `dumpsys role` (user 0), or with the older role reads when that dump cannot be
+  parsed; from Android 14 that answer refuses.
+- `bisect restart` and the `unsure` state: when an app in a search can no longer be changed, the
+  search says so, names no culprit and `restart` searches again without it. `--json` adds `dropped`.
+  `verify` stays quiet about apps a search turned back on.
+- `reboot --wait` reports `different_phone` when another phone comes back after the restart.
+- `reboot --wait` waits, within its own `--unlock-timeout` (default 180 s, started once the phone has
+  booted, so a slow boot does not use it up), for the first unlock after the restart on Android 9+
+  (`sys.user.0.ce_available`) and asks once: "Unlock the phone with your PIN, pattern or
+  password." (`--lang es`). Never unlocked in time: new status `locked` (exit 2, nothing verified)
+  instead of `ok` with an SMS WARN. Callers must treat `locked` like the other non-ok statuses. A phone that drops off USB during the
+  unlock wait is `disconnected` (or `unauthorized` when adb says so), not `locked`: `locked` now
+  means the phone answered and was not unlocked.
+- On Android 10–13 the `roles` header and the `plan` note say what was read (`dumpsys role`, or the
+  older Android commands) instead of "`cmd role` unavailable".
+- 19 new documented profiles for OPPO, vivo, TECNO, Infinix and Motorola (176 in all). realme and
+  Honor have none yet: they use the generic profile plus `common`.
+
+### Changed
+
+- Docs no longer say "Android 8+": 6 and newer can change apps, 5 is read-only, and 6–7 are not yet
+  tested on a real phone. `SKILL.md` needs CLI `0.6.0`.
+
 ## 0.5.0 - 2026-11-30
 
 ### Added
