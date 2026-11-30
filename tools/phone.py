@@ -1051,6 +1051,7 @@ def _restore_from_backup(
             print(f"  {package}")
     print("")
     if dry_run or not confirmed:
+        extra.preview_restore_dns(serial, meta.get("dns") if isinstance(meta.get("dns"), dict) else None)
         print(
             "Dry run. Review the list, then re-run with --yes to turn these notifications back on "
             "and enable these packages."
@@ -1122,7 +1123,10 @@ def cmd_restore(args: argparse.Namespace) -> int:
         if not args.dry_run:
             # A search can still be open with an empty journal (its culprit moved to `kept`).
             _bisect().end_by_restore(serial)
-        extra.restore_dns(serial)
+            extra.restore_dns(serial)
+        else:
+            extra.preview_restore_dns(serial)
+            print("Dry run. Nothing changed.")
         return 0
     # Notifications first, then packages: a disabled app's permission can still be granted back.
     # A refused or unreadable grant never stops the package enables; it is reported at the end.
@@ -1162,6 +1166,7 @@ def cmd_restore(args: argparse.Namespace) -> int:
             continue
         enable_one(serial, package, applied, record=False)
     if args.dry_run:
+        extra.preview_restore_dns(serial)
         print("Dry run. Nothing changed.")
         return 0
     _bisect().end_by_restore(serial, applied)
