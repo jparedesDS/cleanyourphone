@@ -1,0 +1,11 @@
+Preferred Activities User 10:
+  Non-Data Actions:
+      android.intent.action.MAIN:
+        f0e1d2c com.android.launcher3/.Launcher
+         mMatch=0x100000 mAlways=true
+          Selected from:
+            com.android.launcher3/.Launcher
+            com.example.otherhome/.Home
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.HOME"
+          Category: "android.intent.category.DEFAULT"

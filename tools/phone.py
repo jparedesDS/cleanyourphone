@@ -115,9 +115,23 @@ def guard_writable(serial: str) -> Dict[str, Any]:
             "this phone has more than one Android user (work profile, guest or clone). `pm disable-user "
             "--user 0` can still affect shared packages; remove the extra user or stop here."
         )
-    if probe["sdk"] < 26:
-        ui.die(f"Android {probe['android']} (SDK {probe['sdk']}) is older than Android 8. Use the backup and the safe list only.")
+    refusal = ui.android_refusal(int(probe.get("sdk") or 0))
+    if refusal:
+        ui.die(refusal)
     return probe
+
+
+def guard_android_version(serial: str) -> None:
+    """Refuse a write on Android 5 or older (`enable`, `restore`: they skip `guard_writable`).
+
+    An unreadable version does not block these undo paths: re-enabling is the safe direction.
+    """
+    try:
+        sdk = silence.phone_sdk(serial)
+    except adb.AdbError:
+        sdk = 0
+    if sdk > 0 and ui.android_refusal(sdk):
+        ui.die(ui.android_refusal(sdk))
 
 
 def guard_roles(serial: str, probe: Dict[str, Any]) -> tuple:
@@ -127,7 +141,7 @@ def guard_roles(serial: str, probe: Dict[str, Any]) -> tuple:
     package is disabled. An empty role is treated as an already-broken phone, not as permission.
     """
     try:
-        holders, supported = adb.role_holders(serial)
+        holders, supported = adb.role_holders(serial, sdk=probe.get("sdk"))
     except adb.AdbError as exc:
         ui.die(f"cannot read the current role holders: {exc}. Refusing to change packages.")
     try:
@@ -135,16 +149,18 @@ def guard_roles(serial: str, probe: Dict[str, Any]) -> tuple:
     except adb.AdbError as exc:
         ui.die(f"cannot read the current keyboard: {exc}. Refusing to change packages.")
     if not ime:
-        ui.die("cannot determine the current keyboard (default_input_method is empty). Set a keyboard, then retry.")
+        ui.die(
+            "cannot determine the current keyboard (default_input_method is empty). Refusing to change "
+            "packages. Set a keyboard, then retry."
+        )
 
     enabled = adb.package_set(serial, "-e")
-    missing = []
-    if probe.get("telephony"):
-        for role in ("DIALER", "SMS"):
-            if not holders.get(role):
-                missing.append(role)
-    if not holders.get("HOME"):
-        missing.append("HOME")
+    missing = adb.missing_roles(holders, bool(probe.get("telephony")))
+    if missing and not supported:
+        ui.die(
+            "cannot read the current " + ", ".join(missing) + " app on this Android version (no `cmd role`). "
+            "Refusing to change packages: an unknown " + ", ".join(missing) + " app could be turned off."
+        )
     if missing:
         ui.die(
             "cannot determine the current " + ", ".join(missing) + " app. The phone may already be "
@@ -162,7 +178,7 @@ def guard_roles(serial: str, probe: Dict[str, Any]) -> tuple:
         ui.die(f"the current keyboard {ime} is disabled. Re-enable it before changing packages.")
     if not supported:
         print(
-            "note: `cmd role` is unavailable on this Android version; roles were read from settings.",
+            "note: `cmd role` is unavailable on this Android version; roles were read with older commands.",
             file=sys.stderr,
         )
     return holders, ime
@@ -438,8 +454,13 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             warnings.append("The newest backup is from a different build. Run `backup` again before changing packages.")
     if search:
         warnings.append("A search for what broke is in progress. Resume: `bisect status`; stop: `bisect abort`.")
-    if probe["sdk"] < 26:
-        warnings.append("Android is older than 8. Role commands may not exist; be extra careful.")
+    refusal = ui.android_refusal(int(probe["sdk"] or 0))
+    if refusal:
+        warnings.append(refusal[:1].upper() + refusal[1:])
+    elif probe["sdk"] < ui.TESTED_SDK:
+        warnings.append(ui.ANDROID_6_7_LABEL + ". Check every app before changing anything.")
+    if 0 < probe["sdk"] < 30:
+        warnings.append(ui.USB_HINT)
     if probe["flash_locked"] == "0" or probe["verified_boot"] not in ("green", ""):
         warnings.append("Bootloader unlocked or custom ROM. Debloating works, but banking/DRM may be affected.")
     level = battery.get("level")
@@ -915,6 +936,7 @@ def cmd_unsilence(args: argparse.Namespace) -> int:
 
 def cmd_enable(args: argparse.Namespace) -> int:
     serial = adb.pick_serial(args.serial)
+    guard_android_version(serial)
     applied = load_applied(serial)
     for package in args.packages:
         enable_one(serial, package, applied)
@@ -1063,6 +1085,7 @@ def _restore_from_backup(
 
 def cmd_restore(args: argparse.Namespace) -> int:
     serial = adb.pick_serial(args.serial)
+    guard_android_version(serial)
     from_backup = getattr(args, "from_backup", None)
     if from_backup:
         return _restore_from_backup(

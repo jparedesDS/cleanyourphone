@@ -481,6 +481,7 @@ def plan_rows(serial: str, rows: List[Dict[str, str]]) -> List[Dict[str, Any]]:
 def cmd_import(args: argparse.Namespace) -> int:
     rows = read_selection(args.file)
     serial = adb.pick_serial(args.serial)
+    phone.guard_android_version(serial)  # it prints commands this phone could not run
     with _quiet(args):
         planned = plan_rows(serial, rows)
     if getattr(args, "json", False):

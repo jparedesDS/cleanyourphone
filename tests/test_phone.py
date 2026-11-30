@@ -1082,15 +1082,17 @@ class DeviceTests(unittest.TestCase):
 
     def test_role_fallback_uses_resolve_activity(self):
         unknown = subprocess.CompletedProcess(args=[], returncode=0, stdout="Unknown command: get-role-holders", stderr="")
+        # No `telecom` command (empty output) and null settings: Android 7+ resolves the intents.
+        settings_only = lambda command, serial: "null" if command.startswith("settings ") else ""  # noqa: E731
         with mock.patch.object(adb, "adb_run", return_value=unknown):
-            with mock.patch.object(adb, "_shell_or_empty", return_value="null"):
+            with mock.patch.object(adb, "_shell_or_empty", side_effect=settings_only):
                 with mock.patch.object(
                     adb,
-                    "resolve_activity_package",
+                    "default_activity_package",
                     side_effect=["com.oneplus.dialer", "com.oneplus.mms"],
                 ):
                     with mock.patch.object(adb, "default_home_package", return_value="net.oneplus.launcher"):
-                        holders, supported = adb.role_holders("SERIAL")
+                        holders, supported = adb.role_holders("SERIAL", sdk=28)
         self.assertFalse(supported)
         self.assertEqual(holders["DIALER"], ["com.oneplus.dialer"])
         self.assertEqual(holders["SMS"], ["com.oneplus.mms"])

@@ -20,7 +20,15 @@ def verify_checks(serial: str) -> List[Dict[str, str]]:
 
     probe = adb.probe_device(serial)
     add("Device", "PASS", f"{probe['brand']} {probe['model']} ({probe['device']}), Android {probe['android']}")
-    add("Android", "PASS" if probe["sdk"] >= 26 else "WARN", f"SDK {probe['sdk']}")
+    sdk = int(probe["sdk"] or 0)
+    if sdk >= ui.TESTED_SDK:
+        add("Android", "PASS", f"SDK {sdk}")
+    elif sdk >= ui.MIN_WRITE_SDK:
+        add("Android", "WARN", f"SDK {sdk}: {ui.ANDROID_6_7_LABEL}")
+    elif sdk > 0:
+        add("Android", "FAIL", f"SDK {sdk}: read-only; CleanYourPhone cannot turn apps off on Android 5 or older")
+    else:
+        add("Android", "FAIL", "SDK unknown: read-only until the Android version can be read")
 
     if probe["is_tv"]:
         add("Device type", "FAIL", "This is an Android TV/box; use cleanyour.tv, not this skill")
@@ -44,7 +52,7 @@ def verify_checks(serial: str) -> List[Dict[str, str]]:
 
     enabled = adb.package_set(serial, "-e")
     try:
-        holders, supported = adb.role_holders(serial)
+        holders, supported = adb.role_holders(serial, sdk=sdk)
     except adb.AdbError as exc:
         add("Role holders", "FAIL", f"cannot read: {exc}")
         holders, supported = {}, False

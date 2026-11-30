@@ -89,10 +89,11 @@ def cmd_common(args: argparse.Namespace) -> int:
     )
     risks = {"low": "bajo", "care": "con cuidado", "expert": "experto"} if es else {}
     if not result["tested_android"]:
+        # Only SDK 23-25 get here: below 23 `rows` refuses.
         print(
-            "Esta versión de Android no está probada; revisa cada app antes de cambiar nada."
+            f"{ui.ANDROID_6_7_LABEL_ES}; revisa cada app antes de cambiar nada."
             if es
-            else "This Android version is untested; check each app before changing anything."
+            else f"{ui.ANDROID_6_7_LABEL}; check each app before changing anything."
         )
     for row in result["rows"]:
         print(f"{labels[0]}: {row['name'][lang]} ({row['package']})")

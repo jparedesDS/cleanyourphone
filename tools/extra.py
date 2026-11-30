@@ -531,10 +531,19 @@ def phone_blocker(serial: str, probe: Dict[str, Any]) -> Callable[[str], Optiona
     holders, the current keyboard, packages kept on by bisect and the matching profile's `never`.
     """
     try:
-        holders, _supported = adb.role_holders(serial)
+        holders, _supported = adb.role_holders(serial, sdk=probe.get("sdk"))
         ime = adb.read_default_ime(serial)
     except adb.AdbError as exc:
         ui.die(f"cannot read the current role holders or keyboard: {exc}. Refusing to suggest changes.")
+    # Same rule as `phone.guard_roles`: a role or keyboard that cannot be read is never "nobody".
+    missing = adb.missing_roles(holders, bool(probe.get("telephony")))
+    if not ime:
+        missing.append("keyboard")
+    if missing:
+        ui.die(
+            "cannot read the current role holders or keyboard: cannot determine the current "
+            + ", ".join(missing) + ". Refusing to suggest changes."
+        )
     role_apps = {
         package for role in ("DIALER", "SMS", "HOME", "EMERGENCY") for package in holders.get(role, [])
     }

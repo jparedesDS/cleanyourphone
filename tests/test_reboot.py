@@ -108,7 +108,8 @@ class RebootTests(unittest.TestCase):
             code, out, err = run(phone_, clock, "reboot", "--wait")
         self.assertEqual(code, 0, out + err)
         self.assertEqual(phone_.calls[0], ["devices", "-l"])  # picking the phone, before the wait
-        self.assertEqual(phone_.calls[1:3], [["shell", "sync"], ["reboot"]])
+        self.assertEqual(phone_.calls[1], ["shell", "getprop ro.serialno"])  # which phone, before the restart
+        self.assertEqual(phone_.calls[2:4], [["shell", "sync"], ["reboot"]])
         self.assertEqual(phone_.calls.count(["reboot"]), 1)
         self.assertIn("The phone restarted", out)
         self.assertIn("Boot completed", out)  # verify ran after the restart

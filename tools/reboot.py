@@ -6,7 +6,9 @@ takes longer than `--timeout` seconds before `verify`, and each adb call gets at
 
 The command first waits SETTLE seconds (outside `--timeout`) so Android saves the changes.
 Outcomes (`status` in `--json`): `ok`; `verify_failed` (exit 1); `offline`, `unauthorized`,
-`wifi_dropped` or `timeout` (exit 2), each with a plain `message` and the `next` step.
+`wifi_dropped`, `timeout` or `different_phone` (exit 2), each with a plain `message` and the
+`next` step. `different_phone`: the phone that came back has another `adb.device_key`, so nothing
+is verified and the caller must stop (the app ends its test round).
 """
 
 from __future__ import annotations
@@ -41,12 +43,14 @@ NEXT = {
                     "and `cleanyourphone verify`.",
     "timeout": "Unlock the phone. If it is still on the maker's logo after 5 minutes, open "
                "references/recovery.md (safe mode). If it is on the lock screen, run: cleanyourphone verify",
+    "different_phone": "Connect the phone you were cleaning, then run: cleanyourphone verify",
 }
 MESSAGE = {
     "offline": "The phone came back but the connection is offline.",
     "unauthorized": "The phone came back but is not authorised for debugging (unauthorized).",
     "wifi_dropped": "The Wi-Fi connection dropped at the restart, as it usually does.",
     "timeout": "The phone did not come back in time.",
+    "different_phone": "This is not the same phone. Connect the phone you were cleaning.",
 }
 
 
@@ -127,6 +131,15 @@ def wait_for_boot(serial: str, timeout: float) -> str:
     return "timeout"
 
 
+def _device_key(serial: str) -> Optional[str]:
+    """This transport's phone, read fresh (not from the per-process cache), or None if unreadable."""
+    adb.forget_device_keys()
+    try:
+        return adb.device_key(serial, timeout=CALL)
+    except adb.AdbError:
+        return None
+
+
 def cmd_reboot(args: argparse.Namespace) -> int:
     if not getattr(args, "wait", False):
         ui.die("use `cleanyourphone reboot --wait`: it restarts the phone once, waits and verifies.")
@@ -136,7 +149,12 @@ def cmd_reboot(args: argparse.Namespace) -> int:
     if not want_json:
         print(f"Waiting {int(SETTLE)} s so the phone saves the changes...", flush=True)
         print(f"Then restarting the phone and waiting up to {int(timeout)} s for it to come back.", flush=True)
+    before = _device_key(serial)
     status = wait_for_boot(serial, timeout)
+    # The same transport can bring back another phone (a reused Wi-Fi address, a cable swap).
+    # A phone identified before must be identified again as the same one; otherwise stop.
+    if status == "ok" and before is not None and _device_key(serial) != before:
+        status = "different_phone"
     result: Dict[str, Any] = {"status": status, "message": None, "next": None, "checks": []}
     code = 0
     if status == "ok":
