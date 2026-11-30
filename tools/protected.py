@@ -100,9 +100,11 @@ EXACT: dict[str, str] = {
     "com.oplus.telephony": "Oppo/OnePlus telephony",
 
     # Packages that bricked phones in other debloat tools, or OTA updaters.
-    # Sources: UAD-ng issues (https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/issues)
-    # cited in the research notes, plus profiles/ dumps.
-    "com.xiaomi.finddevice": "Xiaomi Find Device: removing it while signed in to a Mi account can bootloop (XDA, droidwin; profiles/xiaomi)",
+    # Sources: "UAD-ng #N" is an issue at
+    # https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/issues/N;
+    # "profiles/..." is a firmware dump in this repo.
+    "com.xiaomi.finddevice": "Xiaomi Find Device: removing it while signed in to a Mi account can bootloop "
+    "(https://forum.xda-developers.com/t/how-can-i-deactiavte-or-disable-com-xiaomi-finddevice.4355127/)",
     "com.miui.core": "MIUI/HyperOS core: exceptions after removal (UAD-ng #1322)",
     "com.android.location.fused": "Fused location provider (UAD-ng #1107)",
     "com.google.android.verifier": "Google package verifier (UAD-ng #1441)",

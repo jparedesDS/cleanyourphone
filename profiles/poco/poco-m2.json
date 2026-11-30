@@ -413,7 +413,8 @@
     },
     {
       "package": "com.xiaomi.finddevice",
-      "why": "Protected by CleanYourPhone: Xiaomi Find Device: removing it while signed in to a Mi account can bootloop (XDA, droidwin; profiles/xiaomi)"
+      "why": "Find Device: locate/lock the phone; removing it can stop the phone from booting while signed in to a Mi account",
+      "breaks": "Remote locate/lock"
     }
   ],
   "notes": "Documented from the shiva firmware dump (Android 11), not tested on a physical phone. POCO package lists and preloads vary by region and carrier. No auto-apply; ask before every package."

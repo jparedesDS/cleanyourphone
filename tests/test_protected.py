@@ -52,5 +52,20 @@ class ExpandedProtectedTests(unittest.TestCase):
         self.assertIn(".resources", protected.SUFFIXES)
 
 
+class PlainWhyTests(unittest.TestCase):
+    def test_finddevice_has_a_url_source(self):
+        self.assertIn("https://", protected.reason("com.xiaomi.finddevice"))
+
+    def test_profile_why_texts_have_no_internal_noise(self):
+        import profiles
+        for profile in profiles.load_profiles():
+            for section in ("disable", "ask", "never"):
+                for item in profile.get(section, []) or []:
+                    why = str(item.get("why", "")) if isinstance(item, dict) else ""
+                    with self.subTest(profile=profile["id"], package=item.get("package")):
+                        self.assertFalse(why.startswith("Protected by CleanYourPhone"), why)
+                        self.assertNotIn("(profiles/", why)
+
+
 if __name__ == "__main__":
     unittest.main()

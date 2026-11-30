@@ -460,7 +460,8 @@
     },
     {
       "package": "com.xiaomi.finddevice",
-      "why": "Protected by CleanYourPhone: Xiaomi Find Device: removing it while signed in to a Mi account can bootloop (XDA, droidwin; profiles/xiaomi)"
+      "why": "Find Device: locate/lock the phone; removing it can stop the phone from booting while signed in to a Mi account",
+      "breaks": "Remote locate/lock"
     }
   ],
   "notes": "Documented from the ruby firmware dump (Android 14), not tested on a physical phone. Redmi package lists and preloads vary by region and carrier. Regional model numbers vary; the profile is pinned by fingerprint and codename. No auto-apply; ask before every package."
