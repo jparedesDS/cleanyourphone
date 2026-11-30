@@ -396,6 +396,18 @@ IP、IMEI 與 MAC 位址。請見 [docs/FEEDBACK.md](docs/FEEDBACK.md)。
 - 品牌或標誌變更：變更素材前請先讀 [docs/BRAND.md](docs/BRAND.md)。
 - 變更儲存庫前請先讀 [AGENTS.md](AGENTS.md)。
 
+## ❤️ 支持
+
+如果這個專案對你有幫助，可以透過 Ko-fi 或 Buy Me a Coffee 支持我的工作 ☕
+
+<a href="https://ko-fi.com/jparedesds" target="_blank"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=6" alt="Support me on Ko-fi" width="222"/></a> <a href="https://buymeacoffee.com/jparedesds" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="200"/></a>
+
 ## 授權
 
 MIT。請見 [LICENSE](LICENSE)。
+
+---
+
+<div align="center">
+  <sub>Built and maintained by <a href="https://github.com/jparedesDS">jparedesDS</a> · <a href="https://huggingface.co/jparedesDS">Hugging Face</a> · <a href="https://jparedesds.com/">jparedesds.com</a></sub>
+</div>

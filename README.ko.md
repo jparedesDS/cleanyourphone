@@ -414,6 +414,18 @@ MAC 주소를 제외합니다. [docs/FEEDBACK.md](docs/FEEDBACK.md)를 참고하
 - 브랜드나 로고 변경: 에셋을 바꾸기 전에 [docs/BRAND.md](docs/BRAND.md)를 읽으세요.
 - 저장소를 변경하기 전에 [AGENTS.md](AGENTS.md)를 읽으세요.
 
+## ❤️ 후원
+
+이 프로젝트가 도움이 되었다면 Ko-fi 또는 Buy Me a Coffee에서 제 작업을 후원할 수 있습니다 ☕
+
+<a href="https://ko-fi.com/jparedesds" target="_blank"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=6" alt="Support me on Ko-fi" width="222"/></a> <a href="https://buymeacoffee.com/jparedesds" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="200"/></a>
+
 ## 라이선스
 
 MIT. [LICENSE](LICENSE)를 참고하세요.
+
+---
+
+<div align="center">
+  <sub>Built and maintained by <a href="https://github.com/jparedesDS">jparedesDS</a> · <a href="https://huggingface.co/jparedesDS">Hugging Face</a> · <a href="https://jparedesds.com/">jparedesds.com</a></sub>
+</div>

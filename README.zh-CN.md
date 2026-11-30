@@ -323,6 +323,18 @@ Windows 应用遵循同样的规则：`device` 机型配置可以使用经过测
 - 品牌或标志变更：修改资源前请阅读 [docs/BRAND.md](docs/BRAND.md)。
 - 修改仓库前请阅读 [AGENTS.md](AGENTS.md)。
 
+## ❤️ 支持
+
+如果这个项目对你有帮助，可以通过 Ko-fi 或 Buy Me a Coffee 支持我的工作 ☕
+
+<a href="https://ko-fi.com/jparedesds" target="_blank"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=6" alt="Support me on Ko-fi" width="222"/></a> <a href="https://buymeacoffee.com/jparedesds" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="200"/></a>
+
 ## 许可证
 
 MIT。见 [LICENSE](LICENSE)。
+
+---
+
+<div align="center">
+  <sub>Built and maintained by <a href="https://github.com/jparedesDS">jparedesDS</a> · <a href="https://huggingface.co/jparedesDS">Hugging Face</a> · <a href="https://jparedesds.com/">jparedesds.com</a></sub>
+</div>

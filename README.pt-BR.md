@@ -413,6 +413,18 @@ IMEI e endereços MAC. Veja [docs/FEEDBACK.md](docs/FEEDBACK.md).
 - Mudanças de marca ou logo: leia [docs/BRAND.md](docs/BRAND.md) antes de mexer nos assets.
 - Leia [AGENTS.md](AGENTS.md) antes de mudar o repositório.
 
+## ❤️ Apoie
+
+Se este projeto for útil para você, você pode apoiar meu trabalho no Ko-fi ou no Buy Me a Coffee ☕
+
+<a href="https://ko-fi.com/jparedesds" target="_blank"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=6" alt="Support me on Ko-fi" width="222"/></a> <a href="https://buymeacoffee.com/jparedesds" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="200"/></a>
+
 ## Licença
 
 MIT. Veja [LICENSE](LICENSE).
+
+---
+
+<div align="center">
+  <sub>Built and maintained by <a href="https://github.com/jparedesDS">jparedesDS</a> · <a href="https://huggingface.co/jparedesDS">Hugging Face</a> · <a href="https://jparedesds.com/">jparedesds.com</a></sub>
+</div>

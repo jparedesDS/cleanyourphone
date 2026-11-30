@@ -435,6 +435,18 @@ schließt Seriennummer, IP, IMEI und MAC-Adressen aus. Siehe [docs/FEEDBACK.md](
 - Änderungen an Marke oder Logo: Lies [docs/BRAND.md](docs/BRAND.md), bevor du Assets änderst.
 - Lies [AGENTS.md](AGENTS.md), bevor du das Repository änderst.
 
+## ❤️ Unterstützen
+
+Wenn dir dieses Projekt hilft, kannst du meine Arbeit auf Ko-fi oder Buy Me a Coffee unterstützen ☕
+
+<a href="https://ko-fi.com/jparedesds" target="_blank"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=6" alt="Support me on Ko-fi" width="222"/></a> <a href="https://buymeacoffee.com/jparedesds" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="200"/></a>
+
 ## Lizenz
 
 MIT. Siehe [LICENSE](LICENSE).
+
+---
+
+<div align="center">
+  <sub>Built and maintained by <a href="https://github.com/jparedesDS">jparedesDS</a> · <a href="https://huggingface.co/jparedesDS">Hugging Face</a> · <a href="https://jparedesds.com/">jparedesds.com</a></sub>
+</div>
