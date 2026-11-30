@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 import adb  # noqa: E402
 import bisect_search  # noqa: E402
+import catalog  # noqa: E402
 import checks  # noqa: E402
 import protected  # noqa: E402
 import test_silence as ts  # noqa: E402
@@ -756,6 +757,8 @@ class ProtectedSuspectTests(unittest.TestCase):
 
 class NamesTests(unittest.TestCase):
     def test_never_a_protected_label(self):
+        catalog.clear_name_cache()
+        self.addCleanup(catalog.clear_name_cache)
         fake = [{"id": "x", "never": [{"package": "com.example.a", "why": "Protected by CleanYourPhone: Foo"}],
                  "ask": [{"package": "com.example.b", "name": "Bee", "why": "Bee app: does things"},
                          {"package": "com.example.c", "why": "Sea app: does things"}]}]

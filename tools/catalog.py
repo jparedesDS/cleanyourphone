@@ -14,12 +14,13 @@ import site
 import sys
 import sysconfig
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Set
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 try:  # imported as cleanyourphone.catalog
-    from . import adb, protected
+    from . import adb, profiles, protected
 except ImportError:  # run from tools/
     import adb  # type: ignore
+    import profiles  # type: ignore
     import protected  # type: ignore
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -29,6 +30,8 @@ LANGS = ("en", "es")
 KINDS = ("ads", "recommendations", "notification_spam", "store", "preload_stub")
 DEFAULTS = ("disable", "silence")
 SCREENS = ("app", "notifications")
+RISKS = ("low", "care", "expert")
+NOT_A_NAME = "Protected by CleanYourPhone"
 BRANDS = ("xiaomi", "samsung", "oplus", "motorola", "transsion", "huawei", "vivo", "google", "other")
 
 # brand/manufacturer value (lower case) -> catalog brand key
@@ -49,6 +52,51 @@ _BRAND_ALIASES = {
     "vivo": "vivo",
     "google": "google",
 }
+
+# Stock dialers, SMS apps, launchers and keyboards. A phone can hand one of these a role, so none
+# may be a catalog entry at any risk (the role checks in `apply` are a second line of defence).
+ROLE_CAPABLE = frozenset(
+    {
+        # Dialers and contacts: AOSP Dialer, Google Phone, Samsung Phone, Huawei, Oppo, Motorola.
+        "com.android.dialer",
+        "com.google.android.dialer",
+        "com.samsung.android.dialer",
+        "com.android.contacts",
+        "com.google.android.contacts",
+        "com.samsung.android.app.contacts",
+        "com.huawei.contacts",
+        "com.oppo.dialer",
+        "com.motorola.dialer",
+        # SMS apps: AOSP Messaging, Google Messages, Samsung Messages, Xiaomi, Huawei, Motorola.
+        "com.android.messaging",
+        "com.android.mms",
+        "com.google.android.apps.messaging",
+        "com.samsung.android.messaging",
+        "com.miui.mms",
+        "com.huawei.message",
+        "com.motorola.messaging",
+        # Launchers (Home): AOSP Launcher3, Pixel Launcher, One UI Home, MIUI, Moto, Transsion, Huawei.
+        "com.android.launcher",
+        "com.android.launcher3",
+        "com.google.android.apps.nexuslauncher",
+        "com.sec.android.app.launcher",
+        "com.miui.home",
+        "com.mi.android.globallauncher",
+        "com.motorola.launcher3",
+        "com.transsion.XOSLauncher",
+        "com.transsion.hilauncher",
+        "com.huawei.android.launcher",
+        "com.oppo.launcher",
+        "com.android.launcher.oppo",
+        "net.oneplus.launcher",
+        "com.bbk.launcher2",
+        # Keyboards: AOSP LatinIME, Gboard, Samsung Keyboard, Motorola.
+        "com.android.inputmethod.latin",
+        "com.google.android.inputmethod.latin",
+        "com.samsung.android.honeyboard",
+        "com.motorola.inputmethod",
+    }
+)
 
 
 def _catalog_dir() -> Path:
@@ -284,3 +332,196 @@ def guides_for(data: Dict[str, Any], brand: str, lang: str) -> List[Dict[str, An
             }
         )
     return out
+
+
+# ---------------------------------------------------------------------------------------------
+# Package catalog (`catalog/packages.json`): cross-device entries with a risk word.
+# ---------------------------------------------------------------------------------------------
+
+
+def load_packages(path: Optional[Path] = None) -> Dict[str, Any]:
+    """Read `packages.json`. A malformed file raises ValueError naming the file."""
+    path = Path(path) if path is not None else _catalog_dir() / "packages.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"{path}: cannot read the package catalog: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError(f"{path}: the package catalog must be a JSON object")
+    return data
+
+
+def _package_list(value: Any, where: str, field: str, errors: List[str]) -> None:
+    if not isinstance(value, list):
+        errors.append(f"{where}: {field} must be a list of package names")
+        return
+    for item in value:
+        if not (isinstance(item, str) and adb.valid_package(item)):
+            errors.append(f"{where}: {field} has an invalid package name {item!r}")
+
+
+def validate_packages(
+    data: Any,
+    *,
+    ads: Optional[Dict[str, Any]] = None,
+    profile_list: Optional[List[Dict[str, Any]]] = None,
+) -> List[str]:
+    """Return the problems in a package catalog; an empty list means it is valid.
+
+    `ads` and `profile_list` default to the shipped `ads.json` and profiles.
+    """
+    if not isinstance(data, dict):
+        return ["package catalog must be a JSON object"]
+    if ads is None:
+        ads = load_ads()
+    if profile_list is None:
+        profile_list = profiles.load_profiles(strict=True)
+    ads_packages = {e.get("package") for e in ads.get("entries", []) if isinstance(e, dict)}
+    never: Set[str] = set()
+    for profile in profile_list:
+        never |= profiles.never_packages(profile)
+
+    errors: List[str] = []
+    if data.get("schema") != SCHEMA:
+        errors.append(f"schema must be {SCHEMA}")
+    entries = data.get("entries")
+    if not isinstance(entries, list) or not entries:
+        errors.append("entries must be a non-empty list")
+        entries = []
+    depended: Set[str] = set()
+    for item in entries:
+        if isinstance(item, dict) and isinstance(item.get("depends_on"), list):
+            depended |= {d for d in item["depends_on"] if isinstance(d, str)}
+
+    seen: Set[str] = set()
+    for index, item in enumerate(entries):
+        where = f"entries[{index}]"
+        if not isinstance(item, dict):
+            errors.append(f"{where}: must be an object")
+            continue
+        package = item.get("package")
+        risk = item.get("risk")
+        if not isinstance(package, str) or not adb.valid_package(package):
+            errors.append(f"{where}: invalid package name {package!r}")
+        else:
+            where = f"{where} ({package})"
+            if package in seen:
+                errors.append(f"{where}: duplicate package")
+            seen.add(package)
+            why = protected.reason(package)
+            if why is not None:
+                errors.append(f"{where}: protected package ({why})")
+            if package in ROLE_CAPABLE:
+                errors.append(f"{where}: role-capable package (dialer, SMS, launcher or keyboard)")
+            if risk == "low":
+                if package in never:
+                    errors.append(f"{where}: risk low, but a profile lists it under never")
+                if package in depended:
+                    errors.append(f"{where}: risk low, but another entry depends on it")
+            if package in ads_packages and risk != "low":
+                errors.append(f"{where}: also in ads.json, so it must be risk low here")
+        if risk not in RISKS:
+            errors.append(f"{where}: unknown risk {risk!r}")
+        brands = item.get("brands")
+        if not isinstance(brands, list) or not brands:
+            errors.append(f"{where}: brands must be a non-empty list")
+        else:
+            for brand in brands:
+                if brand != "any" and brand not in BRANDS:
+                    errors.append(f"{where}: unknown brand {brand!r}")
+        for field in ("name", "what", "breaks"):
+            _check_text(item.get(field), where, field, errors)
+        if item.get("alternative") is not None:
+            _check_text(item.get("alternative"), where, "alternative", errors)
+        for field in ("depends_on", "needed_by"):
+            _package_list(item.get(field, []), where, field, errors)
+        min_sdk = item.get("min_sdk")
+        if min_sdk is not None and (isinstance(min_sdk, bool) or not isinstance(min_sdk, int) or min_sdk < 1):
+            errors.append(f"{where}: min_sdk must be a positive integer or null")
+        sources = item.get("sources")
+        if not isinstance(sources, list) or not sources:
+            errors.append(f"{where}: needs at least one source")
+        else:
+            for source in sources:
+                ok = isinstance(source, str) and (
+                    source.startswith("https://")
+                    or (source.startswith("profiles/") and source.endswith(".json"))
+                )
+                if not ok:
+                    errors.append(f"{where}: source must be a profiles/...json path or https URL: {source!r}")
+    return errors
+
+
+def packages_for(data: Dict[str, Any], brand: str, sdk: int) -> List[Dict[str, Any]]:
+    """Entries for this phone: its brand key or "any", and `min_sdk` not above `sdk`."""
+    out = []
+    for item in data.get("entries", []):
+        brands = item.get("brands", [])
+        if brand not in brands and "any" not in brands:
+            continue
+        if (item.get("min_sdk") or 0) > sdk:
+            continue
+        out.append(item)
+    return out
+
+
+_NAME_CACHE: Dict[Tuple[str, str], Dict[str, str]] = {}
+
+
+def clear_name_cache() -> None:
+    _NAME_CACHE.clear()
+
+
+def _catalog_names(lang: str) -> Dict[str, str]:
+    table = _NAME_CACHE.get(("catalog", lang))
+    if table is None:
+        table = {}
+        # packages.json first, then ads.json overwrites it: the ads name wins for display.
+        for loader in (load_packages, load_ads):
+            try:
+                entries = loader().get("entries", [])
+            except ValueError:
+                continue
+            for item in entries:
+                if isinstance(item, dict) and item.get("package"):
+                    text = _pick(item.get("name"), lang)
+                    if text:
+                        table[str(item["package"])] = text
+        _NAME_CACHE[("catalog", lang)] = table
+    return table
+
+
+def _profile_names(probe: Optional[Dict[str, Any]]) -> Dict[str, str]:
+    key = ("profiles", json.dumps(probe or {}, sort_keys=True, default=str))
+    table = _NAME_CACHE.get(key)
+    if table is None:
+        table = {}
+        try:
+            loaded = profiles.load_profiles()
+        except (OSError, ValueError):
+            loaded = []
+        # Profiles of other phones first, so the matching profile's words win.
+        if probe:
+            loaded.sort(key=lambda p: profiles.profile_matches(p, probe))
+        for profile in loaded:
+            for section in ("disable", "ask", "never"):
+                for item in profile.get(section, []) or []:
+                    if not isinstance(item, dict) or not item.get("package"):
+                        continue
+                    text = str(item.get("name") or str(item.get("why", "")).split(":")[0]).strip()
+                    if text and not text.startswith(NOT_A_NAME):
+                        table[str(item["package"])] = text
+        _NAME_CACHE[key] = table
+    return table
+
+
+def name_for(package: str, lang: str = "en", probe: Optional[Dict[str, Any]] = None) -> str:
+    """A plain name: ads.json, then packages.json, then a profile `name`, else the package id.
+
+    Cached per process. `probe` only changes which profile's words win. A label that says the app
+    is protected is never used as a name.
+    """
+    text = _catalog_names(lang).get(package)
+    if text:
+        return text
+    return _profile_names(probe).get(package, package)

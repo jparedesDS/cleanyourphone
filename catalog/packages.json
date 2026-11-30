@@ -1,0 +1,357 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "package": "com.google.android.feedback",
+      "brands": [
+        "any"
+      ],
+      "name": {
+        "en": "Google feedback helper",
+        "es": "Ayudante de comentarios de Google"
+      },
+      "what": {
+        "en": "Sends crash reports and feedback about apps to Google.",
+        "es": "Envía a Google informes de fallos y comentarios sobre las apps."
+      },
+      "breaks": {
+        "en": "Nothing you use. Apps just stop offering to send feedback.",
+        "es": "Nada que uses. Las apps dejan de ofrecer enviar comentarios."
+      },
+      "risk": "low",
+      "depends_on": [],
+      "needed_by": [],
+      "alternative": null,
+      "min_sdk": null,
+      "sources": [
+        "profiles/google/pixel-8.json",
+        "profiles/oneplus/oneplus-a6013.json"
+      ]
+    },
+    {
+      "package": "com.samsung.android.app.spage",
+      "brands": [
+        "samsung"
+      ],
+      "name": {
+        "en": "Samsung Free",
+        "es": "Samsung Free"
+      },
+      "what": {
+        "en": "The news, games and promotions page to the left of the Samsung home screen.",
+        "es": "La página de noticias, juegos y promociones a la izquierda de la pantalla de inicio de Samsung."
+      },
+      "breaks": {
+        "en": "Only that page. The home screen keeps working.",
+        "es": "Solo esa página. La pantalla de inicio sigue funcionando."
+      },
+      "risk": "low",
+      "depends_on": [],
+      "needed_by": [],
+      "alternative": {
+        "en": "Read news in your browser or a news app you pick.",
+        "es": "Lee las noticias en el navegador o en una app que elijas."
+      },
+      "min_sdk": null,
+      "sources": [
+        "profiles/samsung/sm-s918b.json"
+      ]
+    },
+    {
+      "package": "com.samsung.android.app.tips",
+      "brands": [
+        "samsung"
+      ],
+      "name": {
+        "en": "Samsung Tips",
+        "es": "Consejos de Samsung"
+      },
+      "what": {
+        "en": "A tips app that explains phone features and sends tip cards.",
+        "es": "Una app de consejos que explica funciones del móvil y envía tarjetas."
+      },
+      "breaks": {
+        "en": "Only the Tips app.",
+        "es": "Solo la app de Consejos."
+      },
+      "risk": "low",
+      "depends_on": [],
+      "needed_by": [],
+      "alternative": null,
+      "min_sdk": null,
+      "sources": [
+        "profiles/samsung/sm-s918b.json"
+      ]
+    },
+    {
+      "package": "com.miui.msa.global",
+      "brands": [
+        "xiaomi"
+      ],
+      "name": {
+        "en": "MIUI System Ads (MSA)",
+        "es": "Anuncios del sistema MIUI (MSA)"
+      },
+      "what": {
+        "en": "The service that puts ads inside Xiaomi's own apps.",
+        "es": "El servicio que pone anuncios dentro de las apps de Xiaomi."
+      },
+      "breaks": {
+        "en": "Nothing you use. An update can turn it back on.",
+        "es": "Nada que uses. Una actualización puede volver a activarlo."
+      },
+      "risk": "low",
+      "depends_on": [],
+      "needed_by": [],
+      "alternative": null,
+      "min_sdk": null,
+      "sources": [
+        "profiles/xiaomi/hyperos.json"
+      ]
+    },
+    {
+      "package": "com.xiaomi.mipicks",
+      "brands": [
+        "xiaomi"
+      ],
+      "name": {
+        "en": "GetApps",
+        "es": "GetApps"
+      },
+      "what": {
+        "en": "Xiaomi's own app store, with app recommendations.",
+        "es": "La tienda de apps de Xiaomi, con recomendaciones."
+      },
+      "breaks": {
+        "en": "You cannot install or update apps from GetApps. Google Play is not affected.",
+        "es": "No podrás instalar ni actualizar apps desde GetApps. Google Play no se ve afectado."
+      },
+      "risk": "low",
+      "depends_on": [],
+      "needed_by": [],
+      "alternative": {
+        "en": "Use Google Play or another store you trust.",
+        "es": "Usa Google Play u otra tienda de confianza."
+      },
+      "min_sdk": null,
+      "sources": [
+        "profiles/xiaomi/hyperos.json"
+      ]
+    },
+    {
+      "package": "com.oneplus.opbugreportlite",
+      "brands": [
+        "oplus"
+      ],
+      "name": {
+        "en": "OnePlus bug report",
+        "es": "Informe de errores de OnePlus"
+      },
+      "what": {
+        "en": "A tool that gathers logs to send with a bug report to OnePlus.",
+        "es": "Una herramienta que reúne registros para enviarlos a OnePlus con un informe de errores."
+      },
+      "breaks": {
+        "en": "You cannot send a bug report from the phone to OnePlus.",
+        "es": "No podrás enviar un informe de errores a OnePlus desde el móvil."
+      },
+      "risk": "low",
+      "depends_on": [],
+      "needed_by": [],
+      "alternative": null,
+      "min_sdk": null,
+      "sources": [
+        "profiles/oneplus/oneplus-a6013.json"
+      ]
+    },
+    {
+      "package": "net.oneplus.commonlogtool",
+      "brands": [
+        "oplus"
+      ],
+      "name": {
+        "en": "OnePlus log tool",
+        "es": "Herramienta de registros de OnePlus"
+      },
+      "what": {
+        "en": "Collects system logs for OnePlus support.",
+        "es": "Recoge registros del sistema para el soporte de OnePlus."
+      },
+      "breaks": {
+        "en": "Support staff lose a log they could ask you for.",
+        "es": "El soporte técnico pierde un registro que podría pedirte."
+      },
+      "risk": "low",
+      "depends_on": [],
+      "needed_by": [],
+      "alternative": null,
+      "min_sdk": null,
+      "sources": [
+        "profiles/oneplus/oneplus-a6013.json"
+      ]
+    },
+    {
+      "package": "com.oneplus.diagnosemanager",
+      "brands": [
+        "oplus"
+      ],
+      "name": {
+        "en": "OnePlus diagnostics",
+        "es": "Diagnóstico de OnePlus"
+      },
+      "what": {
+        "en": "Runs the phone's built-in checks and keeps diagnostic logs.",
+        "es": "Ejecuta las comprobaciones del móvil y guarda registros de diagnóstico."
+      },
+      "breaks": {
+        "en": "The built-in diagnostic checks stop working.",
+        "es": "Dejan de funcionar las comprobaciones de diagnóstico integradas."
+      },
+      "risk": "low",
+      "depends_on": [],
+      "needed_by": [],
+      "alternative": null,
+      "min_sdk": null,
+      "sources": [
+        "profiles/oneplus/oneplus-a6013.json"
+      ]
+    },
+    {
+      "package": "com.google.android.apps.wellbeing",
+      "brands": [
+        "google"
+      ],
+      "name": {
+        "en": "Digital Wellbeing",
+        "es": "Bienestar digital"
+      },
+      "what": {
+        "en": "Shows screen time and lets you set timers for apps.",
+        "es": "Muestra el tiempo de pantalla y permite poner temporizadores a las apps."
+      },
+      "breaks": {
+        "en": "The screen-time dashboard, app timers and focus modes stop working.",
+        "es": "Dejan de funcionar el panel de tiempo de pantalla, los temporizadores y los modos de concentración."
+      },
+      "risk": "care",
+      "depends_on": [],
+      "needed_by": [],
+      "alternative": {
+        "en": "Check screen time in the app list of the phone's settings, if it has one.",
+        "es": "Mira el tiempo de uso en los ajustes del móvil, si los tiene."
+      },
+      "min_sdk": 28,
+      "sources": [
+        "profiles/google/pixel-8.json"
+      ]
+    },
+    {
+      "package": "com.google.android.partnersetup",
+      "brands": [
+        "oplus"
+      ],
+      "name": {
+        "en": "Google partner setup",
+        "es": "Configuración con socios de Google"
+      },
+      "what": {
+        "en": "Sets up apps and settings chosen by the phone maker and carrier at first start.",
+        "es": "Configura apps y ajustes elegidos por el fabricante y el operador al primer arranque."
+      },
+      "breaks": {
+        "en": "Some carrier or maker setup can fail on a new or reset phone.",
+        "es": "Parte de la configuración del operador o fabricante puede fallar en un móvil nuevo o restablecido."
+      },
+      "risk": "care",
+      "depends_on": [],
+      "needed_by": [],
+      "alternative": null,
+      "min_sdk": null,
+      "sources": [
+        "profiles/oneplus/oneplus-a6013.json"
+      ]
+    },
+    {
+      "package": "com.google.android.onetimeinitializer",
+      "brands": [
+        "oplus"
+      ],
+      "name": {
+        "en": "Google one-time setup",
+        "es": "Configuración inicial única de Google"
+      },
+      "what": {
+        "en": "Runs a few set-up steps once, after the phone is first started or updated.",
+        "es": "Ejecuta unos pasos de configuración una vez, tras el primer arranque o una actualización."
+      },
+      "breaks": {
+        "en": "Some first-run setup may not finish after a reset or a big update.",
+        "es": "Parte de la configuración inicial puede no terminar tras un restablecimiento o una gran actualización."
+      },
+      "risk": "care",
+      "depends_on": [],
+      "needed_by": [],
+      "alternative": null,
+      "min_sdk": null,
+      "sources": [
+        "profiles/oneplus/oneplus-a6013.json"
+      ]
+    },
+    {
+      "package": "com.qualcomm.qti.qms.service.telemetry",
+      "brands": [
+        "oplus"
+      ],
+      "name": {
+        "en": "Qualcomm telemetry",
+        "es": "Telemetría de Qualcomm"
+      },
+      "what": {
+        "en": "A Qualcomm chip service that reports quality statistics.",
+        "es": "Un servicio del chip Qualcomm que informa de estadísticas de calidad."
+      },
+      "breaks": {
+        "en": "Nothing you use, but another Qualcomm statistics service may rely on it.",
+        "es": "Nada que uses, pero otro servicio de estadísticas de Qualcomm puede depender de él."
+      },
+      "risk": "care",
+      "depends_on": [],
+      "needed_by": [
+        "com.qualcomm.qti.devicestatisticsservice"
+      ],
+      "alternative": null,
+      "min_sdk": null,
+      "sources": [
+        "profiles/oneplus/oneplus-a6013.json"
+      ]
+    },
+    {
+      "package": "com.qualcomm.qti.devicestatisticsservice",
+      "brands": [
+        "oplus"
+      ],
+      "name": {
+        "en": "Qualcomm device statistics",
+        "es": "Estadísticas del dispositivo de Qualcomm"
+      },
+      "what": {
+        "en": "A Qualcomm chip service that gathers device statistics.",
+        "es": "Un servicio del chip Qualcomm que reúne estadísticas del dispositivo."
+      },
+      "breaks": {
+        "en": "It is part of the chip's own reporting; turn it off only together with the telemetry service it uses.",
+        "es": "Forma parte de los informes propios del chip; apágalo solo junto con el servicio de telemetría que usa."
+      },
+      "risk": "expert",
+      "depends_on": [
+        "com.qualcomm.qti.qms.service.telemetry"
+      ],
+      "needed_by": [],
+      "alternative": null,
+      "min_sdk": null,
+      "sources": [
+        "profiles/oneplus/oneplus-a6013.json"
+      ]
+    }
+  ]
+}

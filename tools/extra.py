@@ -428,6 +428,20 @@ def cmd_validate(args: argparse.Namespace) -> int:
         print(f"{len(errors)} error(s) in {len(loaded)} profile(s).")
         return 1
     print(f"OK: {len(loaded)} profile(s) valid.")
+    try:
+        ads = catalog.load_ads()
+        packages = catalog.load_packages()
+        catalog_errors = catalog.validate_ads(ads)
+        catalog_errors += catalog.validate_packages(packages, ads=ads, profile_list=loaded)
+    except ValueError as exc:
+        print(f"ERROR: {exc}")
+        return 1
+    if catalog_errors:
+        for error in catalog_errors:
+            print(f"ERROR: {error}")
+        print(f"{len(catalog_errors)} error(s) in the catalog.")
+        return 1
+    print(f"OK: catalog valid ({len(ads.get('entries', []))} ads, {len(packages.get('entries', []))} packages).")
     return 0
 
 

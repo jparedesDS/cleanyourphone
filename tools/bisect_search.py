@@ -213,38 +213,9 @@ class Names:
 
     def __init__(self, probe: Optional[Dict[str, Any]] = None):
         self.probe = probe or {}
-        self._table: Optional[Dict[str, str]] = None
-
-    def _load(self) -> Dict[str, str]:
-        table: Dict[str, str] = {}
-        try:
-            loaded = profiles.load_profiles()
-        except (OSError, ValueError):
-            loaded = []
-        # Profiles of other phones first, so the matching profile's words win.
-        loaded.sort(key=lambda p: bool(self.probe) and profiles.profile_matches(p, self.probe))
-        for profile in loaded:
-            for section in ("disable", "ask", "never"):
-                for item in profile.get(section, []) or []:
-                    if not isinstance(item, dict) or not item.get("package"):
-                        continue
-                    text = str(item.get("name") or str(item.get("why", "")).split(":")[0]).strip()
-                    if text and not text.startswith(NOT_A_NAME):
-                        table[str(item["package"])] = text
-        try:
-            for entry in catalog.load_ads().get("entries", []):
-                name = entry.get("name")
-                text = name.get("en") if isinstance(name, dict) else name
-                if entry.get("package") and text:
-                    table[str(entry["package"])] = str(text)
-        except (ValueError, AttributeError):
-            pass
-        return table
 
     def __call__(self, package: str) -> str:
-        if self._table is None:
-            self._table = self._load()
-        return self._table.get(package, package)
+        return catalog.name_for(package, "en", self.probe or None)
 
 
 def _label(item: Dict[str, str], names: Names) -> str:
