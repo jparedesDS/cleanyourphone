@@ -61,6 +61,7 @@ class PlainWhyTests(unittest.TestCase):
         for text in reasons:
             self.assertNotIn("profiles/", text)
             self.assertNotIn("http", text)
+            self.assertNotIn("UAD-ng", text)
         self.assertNotIn("profiles/", protected.reason("com.android.updater"))
 
     def test_profile_why_texts_have_no_internal_noise(self):

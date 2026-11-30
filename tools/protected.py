@@ -105,15 +105,22 @@ EXACT: dict[str, str] = {
     # "profiles/..." is a firmware dump in this repo.
     # com.xiaomi.finddevice source: https://forum.xda-developers.com/t/how-can-i-deactiavte-or-disable-com-xiaomi-finddevice.4355127/
     "com.xiaomi.finddevice": "Xiaomi Find Device: removing it while signed in to a Mi account can bootloop",
-    "com.miui.core": "MIUI/HyperOS core: exceptions after removal (UAD-ng #1322)",
-    "com.android.location.fused": "Fused location provider (UAD-ng #1107)",
-    "com.google.android.verifier": "Google package verifier (UAD-ng #1441)",
+    # source: UAD-ng #1322
+    "com.miui.core": "MIUI/HyperOS core: removing it causes errors",
+    # source: UAD-ng #1107
+    "com.android.location.fused": "Fused location provider",
+    # source: UAD-ng #1441
+    "com.google.android.verifier": "Google package verifier",
     # source: profiles/ firmware dump
-    "com.samsung.android.settingshelper": "Samsung settings helper: bootloop (UAD-ng #1469)",
+    # source: UAD-ng #1469
+    "com.samsung.android.settingshelper": "Samsung settings helper: removing it can stop the phone from starting",
     # source: profiles/ firmware dump
-    "com.samsung.android.ese": "Samsung embedded secure element: bootloop (UAD-ng #1449)",
-    "com.oplus.exsystemservice": "Oppo/Realme system service: bootloop (UAD-ng #1104)",
-    "com.zte.linkspeedup": "ZTE link speed-up: breakage (UAD-ng #1101)",
+    # source: UAD-ng #1449
+    "com.samsung.android.ese": "Samsung embedded secure element: removing it can stop the phone from starting",
+    # source: UAD-ng #1104
+    "com.oplus.exsystemservice": "Oppo/Realme system service: removing it can stop the phone from starting",
+    # source: UAD-ng #1101
+    "com.zte.linkspeedup": "ZTE link speed-up: removing it can break things",
     # OTA / firmware updaters: a phone that cannot update is less safe (profiles/ dumps)
     # source: profiles/ firmware dump
     "com.android.updater": "Xiaomi/HyperOS system updater",
@@ -170,9 +177,12 @@ PREFIXES: dict[str, str] = {
     "com.coloros.securitypermission.": "ColorOS permission center",
     "com.oplus.battery.": "Oppo/OnePlus battery management",
     # Bootloop families (UAD-ng #1358/#1302 timezone, #1353 uwb, #1150 overlay)
-    "com.samsung.android.timezone": "Samsung time zone data: bootloop (UAD-ng #1358, #1302)",
-    "com.android.uwb": "UWB stack and its resources: bootloop (UAD-ng #1353)",
-    "com.android.overlay.": "System overlays: soft brick (UAD-ng #1150)",
+    # source: UAD-ng #1358, #1302
+    "com.samsung.android.timezone": "Samsung time zone data: removing it can stop the phone from starting",
+    # source: UAD-ng #1353
+    "com.android.uwb": "UWB stack and its resources: removing it can stop the phone from starting",
+    # source: UAD-ng #1150
+    "com.android.overlay.": "System overlays: removing it can break the phone",
 }
 
 # Suffixes cover resource/overlay APKs whose prefix varies by vendor.
