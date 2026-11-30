@@ -116,11 +116,38 @@ class NewBrandProfilesTest(unittest.TestCase):
             profile = json.loads((ROOT / match.group(1)).read_text(encoding="utf-8"))
             for row in profile["ask"]:
                 entry = entries.get(row["package"])
-                if entry is None:
-                    continue
                 with self.subTest(profile=profile["id"], package=row["package"]):
+                    self.assertIsNotNone(entry, "an ask package needs a catalog entry")
                     self.assertEqual(row["why"], entry["what"]["en"])
                     self.assertEqual(row["breaks"], entry["breaks"]["en"])
+
+    def test_never_lists_the_core_and_role_packages_every_dump_ships(self):
+        """Every one of these phones ships these packages (checked in all 19 dumps' all_files.txt),
+        so each profile must keep them under never, plus a launcher role package."""
+        core = {
+            "com.android.systemui", "com.android.settings", "com.android.settings.intelligence",
+            "com.android.shell", "com.android.se", "com.android.vending", "com.google.android.gms",
+            "com.google.android.networkstack", "com.google.android.packageinstaller",
+            "com.android.server.telecom", "com.android.mms.service",
+            "com.android.providers.telephony", "com.android.providers.contacts",
+            "com.android.providers.settings", "com.android.carrierdefaultapp",
+            "com.android.certinstaller", "com.google.android.apps.messaging",
+        }
+        launchers = {p for p in catalog.ROLE_CAPABLE if "launcher" in p.lower()}
+        seen = 0
+        for _, outcome in candidate_rows():
+            match = PROFILE_CELL.search(outcome)
+            if not match:
+                continue
+            profile = json.loads((ROOT / match.group(1)).read_text(encoding="utf-8"))
+            never = {row["package"] for row in profile["never"]}
+            seen += 1
+            with self.subTest(profile=profile["id"]):
+                self.assertEqual(sorted(core - never), [])
+                self.assertTrue(never & launchers, "no launcher role package in never")
+                for package in never:
+                    self.assertTrue(protected.is_protected(package) or package in catalog.ROLE_CAPABLE, package)
+        self.assertGreater(seen, 0)
 
     def test_skipped_rows_say_why(self):
         for brand, outcome in candidate_rows():

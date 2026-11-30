@@ -170,8 +170,16 @@
   ],
   "never": [
     {
+      "package": "com.android.bluetooth",
+      "why": "Bluetooth stack: earbuds, car, wearables"
+    },
+    {
       "package": "com.android.carrierconfig",
       "why": "Carrier configuration: APN, VoLTE, MMS"
+    },
+    {
+      "package": "com.android.carrierdefaultapp",
+      "why": "Carrier default app"
     },
     {
       "package": "com.android.cellbroadcastreceiver",
@@ -184,6 +192,10 @@
     {
       "package": "com.android.cellbroadcastservice",
       "why": "Emergency alert service"
+    },
+    {
+      "package": "com.android.certinstaller",
+      "why": "Certificate installer"
     },
     {
       "package": "com.android.contacts",
@@ -234,6 +246,10 @@
       "why": "Network stack module"
     },
     {
+      "package": "com.android.nfc",
+      "why": "NFC: payments, transit, tags"
+    },
+    {
       "package": "com.android.packageinstaller",
       "why": "Package installer"
     },
@@ -274,8 +290,16 @@
       "why": "Android content providers: telephony, contacts, media, settings, downloads"
     },
     {
+      "package": "com.android.providers.settings",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
       "package": "com.android.providers.telephony",
       "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.se",
+      "why": "Secure Element: eSIM and NFC payments"
     },
     {
       "package": "com.android.server.telecom",
@@ -374,5 +398,5 @@
       "why": "Oppo/Realme system service: removing it can stop the phone from starting"
     }
   ],
-  "notes": "Documented from the `OP573DL1` firmware dump (dumps/oppo/op573dl1, Android 14). ID (Indonesia) build. Not tested on a physical phone; region and carrier builds may differ. No auto-apply: ask before every package. Each ask package was found in the dump, by reading the APK's AndroidManifest.xml or by a per-package file in all_files.txt; why/breaks text comes from catalog/packages.json."
+  "notes": "Documented from the `OP573DL1` firmware dump (dumps/oppo/op573dl1, Android 14). ID (Indonesia) build. Not tested on a physical phone; region and carrier builds may differ. No auto-apply: ask before every package. Each ask package has an APK in the dump: its AndroidManifest.xml package was read, or (where manifests could not be read) a per-package file in all_files.txt plus an APK with a matching file name; why/breaks text comes from catalog/packages.json."
 }

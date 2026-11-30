@@ -18,15 +18,23 @@ dump gets no profile. Every profile is `verification: documented`, `tested: []`,
 - Both servers rate-limited the scan. For the dumps read after that, only APK folders that held a
   catalog package in an already-read dump (`Photos`, `Velvet`, `MetaServices`, ...) were read; each
   of those APKs was still read from that dump, nothing was carried over from another model.
-- An `ask` package needs one of two proofs: the manifest of an APK listed in `all_files.txt`, or a
-  per-package file in `all_files.txt` (for example `privapp-permissions-<package>.xml`,
-  `default-permissions-<package>.xml` or `transsion_prebuilt/<package>.txt`). Theme icons, ART
-  `.prof` files and shared permission XMLs are not proof: they name apps the build does not ship.
+- An `ask` package must be backed by an APK in that dump's own `all_files.txt`: either the APK's
+  manifest `package` attribute was read, or (Motorola, TECNO CAMON 20 Pro and the Transsion
+  `AppUpdate`/`Boomplay` entries, whose manifests could not be read) a per-package file such as
+  `privapp-permissions-<package>.xml` exists AND an APK whose file name matches the app is listed
+  (`MotoHelp.apk`, `MotoCare.apk`, `facebook-installer.apk`, ...). A per-package file alone is not
+  enough, nor are theme icons, ART `.prof` files, shared permission XMLs, `<feature>` declarations or
+  `hiddenapi-whitelist` files: they name apps the build does not ship. Dropped under this rule:
+  `com.motorola.livewallpaper` (g22: only a hiddenapi-whitelist XML, no APK), `com.motorola.help`
+  (g13/g23: only `MotoHelpfeedback.apk`), and on g34/g54 `com.motorola.help.extlog`,
+  `com.motorola.moto`, `com.motorola.dolby.dolbyui` and `com.google.android.apps.safetyhub` (XML
+  only, no APK that matches).
 - `ask` holds only packages that have a `catalog/packages.json` entry for the phone's brand (or
   `any`) with risk `low` or `care`; `why`/`breaks` are the catalog's English `what`/`breaks` text.
   `expert` entries are left out of documented profiles.
 - `never` holds every `tools/protected.py` or `catalog.ROLE_CAPABLE` package the dump shows (APK
-  manifest, APK folder or permission XML).
+  manifest, permission XML, or a core APK listed in `all_files.txt` with a well-known package such as
+  `SystemUI.apk`, `Settings.apk`, `GmsCore.apk`, `Dialer.apk`, `BBKLauncher2.apk`, `XLauncher.apk`).
 - A dump with fewer than 3 confirmed `ask` packages gets no profile. At most five models per brand.
 
 ## Candidates
@@ -68,10 +76,10 @@ dump gets no profile. Every profile is `verification: documented`, `tested: []`,
 | Honor | Honor X6 / X6a / X6b, X8 / X8a / X8b, 90 Lite | Best-selling cheap Honor lines in Spain and Latin America. | no dump | skipped: not found (GitLab Android-Dumps has no Honor group; dumps.tadiphone.dev has no dump of these models). |
 | Honor | Honor hnrky-m1 dump (model unknown) | Cheap Honor sold in Latin America. | [dump](https://dumps.tadiphone.dev/dumps/honor/hnrky-m1/) | skipped: the dump has only the system partition (179 APKs, no product/preload partition), no README and a generic MediaTek fingerprint (alps/vnd_k65v1_64_bsp), so neither the model nor a device fingerprint can be confirmed. |
 | Motorola | Moto E22 (moto e22, Android 12) | Lowest-price moto e (2022) sold in Spain and Latin America. | [dumps/motorola/borag](https://dumps.tadiphone.dev/dumps/motorola/borag/tree/?h=borag-user-12-SOVS32.121-40-2-30355-release-keys) | profile `profiles/motorola/motorola-moto-e22.json` (4 ask) |
-| Motorola | Moto G13 / G23 (penangf, Android 14) | Budget moto g (2023) sold in Spain and Latin America; both share codename penangf. | [dumps/motorola/penangf](https://dumps.tadiphone.dev/dumps/motorola/penangf/tree/?h=penangf_g-user-14-UHA34.29-10-183-release-keys) | profile `profiles/motorola/motorola-moto-g13-g23.json` (6 ask) |
-| Motorola | Moto G22 (moto g22, Android 12) | Budget moto g (2022) sold in Spain and Latin America. | [dumps/motorola/hawaiip](https://dumps.tadiphone.dev/dumps/motorola/hawaiip/tree/?h=sys_mssi_64_cn-user-12-STAS32.79-77-28-50-4-77-28-50-4-release-keys) | profile `profiles/motorola/motorola-moto-g22.json` (4 ask) |
-| Motorola | Moto G34 5G (moto g34 5G, Android 14) | Budget 5G moto g (2024) sold in Spain and Latin America. | [dumps/motorola/fogos](https://dumps.tadiphone.dev/dumps/motorola/fogos/tree/?h=user-14-U1UGS34.23-110-2-1-ac445f-release-keys) | profile `profiles/motorola/motorola-moto-g34-5g.json` (23 ask) |
-| Motorola | Moto G54 5G (moto g54 5G, Android 14) | In Counterpoint's Q2 2024 Latin America top 10. | [dumps/motorola/cancunf](https://dumps.tadiphone.dev/dumps/motorola/cancunf/tree/?h=user-14-U1TDJ34.100-9ea96d-release-keys) | profile `profiles/motorola/motorola-moto-g54-5g.json` (21 ask) |
+| Motorola | Moto G13 / G23 (penangf, Android 14) | Budget moto g (2023) sold in Spain and Latin America; both share codename penangf. | [dumps/motorola/penangf](https://dumps.tadiphone.dev/dumps/motorola/penangf/tree/?h=penangf_g-user-14-UHA34.29-10-183-release-keys) | profile `profiles/motorola/motorola-moto-g13-g23.json` (5 ask) |
+| Motorola | Moto G22 (moto g22, Android 12) | Budget moto g (2022) sold in Spain and Latin America. | [dumps/motorola/hawaiip](https://dumps.tadiphone.dev/dumps/motorola/hawaiip/tree/?h=sys_mssi_64_cn-user-12-STAS32.79-77-28-50-4-77-28-50-4-release-keys) | profile `profiles/motorola/motorola-moto-g22.json` (3 ask) |
+| Motorola | Moto G34 5G (moto g34 5G, Android 14) | Budget 5G moto g (2024) sold in Spain and Latin America. | [dumps/motorola/fogos](https://dumps.tadiphone.dev/dumps/motorola/fogos/tree/?h=user-14-U1UGS34.23-110-2-1-ac445f-release-keys) | profile `profiles/motorola/motorola-moto-g34-5g.json` (19 ask) |
+| Motorola | Moto G54 5G (moto g54 5G, Android 14) | In Counterpoint's Q2 2024 Latin America top 10. | [dumps/motorola/cancunf](https://dumps.tadiphone.dev/dumps/motorola/cancunf/tree/?h=user-14-U1TDJ34.100-9ea96d-release-keys) | profile `profiles/motorola/motorola-moto-g54-5g.json` (17 ask) |
 | Motorola | Moto E32s (moto e32(s), Android 12) | Lowest-price moto e (2022). | [dumps/motorola/hawaiipl](https://dumps.tadiphone.dev/dumps/motorola/hawaiipl/tree/?h=sys_mssi_64_cn-user-12-STC32.60-52-52-release-keys) | skipped: cap of five Motorola models reached (the dump was inventoried; no profile written). |
 | Motorola | Moto G32 (moto g32, Android 13) | Budget moto g (2022) sold in Spain and Latin America. | [dumps/motorola/devon](https://dumps.tadiphone.dev/dumps/motorola/devon/tree/?h=user-13-T2SN33.73-22-3-8d297-release-keys) | skipped: cap of five Motorola models reached (the dump was inventoried; no profile written). |
 | Motorola | moto g04 / g24 / e14 | In Counterpoint's Q2 2024 Latin America top 10 (g04, g24). | no dump | skipped: no dump identified for these models (the g24 codename fogorow has no public dump). |
@@ -294,13 +302,13 @@ The dump path behind each `ask` package. Paths are relative to the dump root.
 
 ### `profiles/tecno/tecno-camon-20-pro-5g.json`
 
-- `com.transsion.cloudserver`: `system_ext/etc/permissions/com.transsion.cloudserver.xml`
-- `com.transsion.plat.appupdate`: `system_ext/etc/permissions/com.transsion.plat.appupdate.xml`
-- `tech.palm.find`: `system_ext/etc/permissions/tech.palm.find.xml`
+- `com.transsion.cloudserver`: `system_ext/priv-app/CloudServer/CloudServer.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/com.transsion.cloudserver.xml`
+- `com.transsion.plat.appupdate`: `system_ext/priv-app/AppUpdate/AppUpdate.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/com.transsion.plat.appupdate.xml`
+- `tech.palm.find`: `system_ext/priv-app/TranPalmFind/TranPalmFind.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/tech.palm.find.xml`
 
 ### `profiles/tecno/tecno-spark-10-5g.json`
 
-- `com.afmobi.boomplayer`: `product/etc/transsion_prebuilt/com.afmobi.boomplayer.txt`
+- `com.afmobi.boomplayer`: `product/operator/app/Boomplay/Boomplay.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/transsion_prebuilt/com.afmobi.boomplayer.txt`
 - `com.facebook.appmanager`: `product/app/MetaAppManager/MetaAppManager.apk (AndroidManifest.xml package)`
 - `com.facebook.katana`: `product/operator/app/FacebookStub/FacebookStub.apk (AndroidManifest.xml package)`
 - `com.facebook.services`: `product/priv-app/MetaServices/MetaServices.apk (AndroidManifest.xml package)`
@@ -325,12 +333,12 @@ The dump path behind each `ask` package. Paths are relative to the dump root.
 - `com.transsion.calculator`: `system_ext/app/TranssionCalculator/TranssionCalculator.apk (AndroidManifest.xml package)`
 - `com.transsion.compass`: `product/operator/app/TranCompassApk/TranCompassApk.apk (AndroidManifest.xml package)`
 - `com.transsion.notebook`: `system_ext/app/TranssionNote/TranssionNote.apk (AndroidManifest.xml package)`
-- `com.transsion.plat.appupdate`: `system_ext/etc/permissions/com.transsion.plat.appupdate.xml`
+- `com.transsion.plat.appupdate`: `system_ext/priv-app/AppUpdate/AppUpdate.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/com.transsion.plat.appupdate.xml`
 - `com.transsion.soundrecorder`: `system_ext/app/TranssionSoundRecorder/TranssionSoundRecorder.apk (AndroidManifest.xml package)`
 
 ### `profiles/infinix/infinix-smart-7.json`
 
-- `com.afmobi.boomplayer`: `product/etc/transsion_prebuilt/com.afmobi.boomplayer.txt`
+- `com.afmobi.boomplayer`: `product/operator/app/Boomplay/Boomplay.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/transsion_prebuilt/com.afmobi.boomplayer.txt`
 - `com.facebook.appmanager`: `product/app/MetaAppManager/MetaAppManager.apk (AndroidManifest.xml package)`
 - `com.facebook.katana`: `product/operator/app/FacebookStub/FacebookStub.apk (AndroidManifest.xml package)`
 - `com.facebook.services`: `product/priv-app/MetaServices/MetaServices.apk (AndroidManifest.xml package)`
@@ -359,12 +367,12 @@ The dump path behind each `ask` package. Paths are relative to the dump root.
 - `com.transsion.filemanagerx`: `system_ext/app/OSFileManager/OSFileManager.apk (AndroidManifest.xml package)`
 - `com.transsion.letswitch`: `system_ext/app/LetsSwitch/LetsSwitch.apk (AndroidManifest.xml package)`
 - `com.transsion.notebook`: `system_ext/app/TranssionNote/TranssionNote.apk (AndroidManifest.xml package)`
-- `com.transsion.plat.appupdate`: `system_ext/etc/permissions/com.transsion.plat.appupdate.xml`
+- `com.transsion.plat.appupdate`: `system_ext/priv-app/AppUpdate/AppUpdate.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/com.transsion.plat.appupdate.xml`
 - `com.transsion.soundrecorder`: `system_ext/app/TranssionSoundRecorder/TranssionSoundRecorder.apk (AndroidManifest.xml package)`
 
 ### `profiles/infinix/infinix-hot-20.json`
 
-- `com.afmobi.boomplayer`: `product/etc/transsion_prebuilt/com.afmobi.boomplayer.txt`
+- `com.afmobi.boomplayer`: `product/operator/app/Boomplay/Boomplay.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/transsion_prebuilt/com.afmobi.boomplayer.txt`
 - `com.facebook.appmanager`: `product/app/MetaAppManager/MetaAppManager.apk (AndroidManifest.xml package)`
 - `com.facebook.katana`: `product/operator/app/FacebookStub/FacebookStub.apk (AndroidManifest.xml package)`
 - `com.facebook.services`: `product/priv-app/MetaServices/MetaServices.apk (AndroidManifest.xml package)`
@@ -391,12 +399,12 @@ The dump path behind each `ask` package. Paths are relative to the dump root.
 - `com.transsion.calculator`: `system_ext/app/TranssionCalculator/TranssionCalculator.apk (AndroidManifest.xml package)`
 - `com.transsion.compass`: `product/operator/app/TranCompassApk/TranCompassApk.apk (AndroidManifest.xml package)`
 - `com.transsion.notebook`: `system_ext/app/TranssionNote/TranssionNote.apk (AndroidManifest.xml package)`
-- `com.transsion.plat.appupdate`: `system_ext/etc/permissions/com.transsion.plat.appupdate.xml`
+- `com.transsion.plat.appupdate`: `system_ext/priv-app/AppUpdate/AppUpdate.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/com.transsion.plat.appupdate.xml`
 - `com.transsion.soundrecorder`: `system_ext/app/TranssionSoundRecorder/TranssionSoundRecorder.apk (AndroidManifest.xml package)`
 
 ### `profiles/infinix/infinix-hot-20s.json`
 
-- `com.afmobi.boomplayer`: `product/etc/transsion_prebuilt/com.afmobi.boomplayer.txt`
+- `com.afmobi.boomplayer`: `product/operator/app/Boomplay/Boomplay.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/transsion_prebuilt/com.afmobi.boomplayer.txt`
 - `com.facebook.appmanager`: `product/app/MetaAppManager/MetaAppManager.apk (AndroidManifest.xml package)`
 - `com.facebook.katana`: `product/operator/app/FacebookStub/FacebookStub.apk (AndroidManifest.xml package)`
 - `com.facebook.services`: `product/priv-app/MetaServices/MetaServices.apk (AndroidManifest.xml package)`
@@ -426,78 +434,68 @@ The dump path behind each `ask` package. Paths are relative to the dump root.
 - `com.transsion.filemanagerx`: `system_ext/app/OSFileManager/OSFileManager.apk (AndroidManifest.xml package)`
 - `com.transsion.letswitch`: `system_ext/app/LetsSwitch/LetsSwitch.apk (AndroidManifest.xml package)`
 - `com.transsion.notebook`: `system_ext/app/TranssionNote/TranssionNote.apk (AndroidManifest.xml package)`
-- `com.transsion.plat.appupdate`: `system_ext/etc/permissions/com.transsion.plat.appupdate.xml`
+- `com.transsion.plat.appupdate`: `system_ext/priv-app/AppUpdate/AppUpdate.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/com.transsion.plat.appupdate.xml`
 - `com.transsion.soundrecorder`: `system_ext/app/TranssionSoundRecorder/TranssionSoundRecorder.apk (AndroidManifest.xml package)`
 
 ### `profiles/motorola/motorola-moto-g22.json`
 
-- `com.motorola.help`: `product/etc/permissions/com.motorola.help.xml`
-- `com.motorola.demo`: `system/system/system_ext/etc/permissions/privapp-permissions-com.motorola.demo.xml`
-- `com.motorola.livewallpaper`: `system/system/system_ext/etc/sysconfig/hiddenapi-whitelist-com.motorola.livewallpaper.xml`
-- `com.motorola.motocare`: `system/system/system_ext/etc/permissions/privapp-permissions-com.motorola.motocare.xml`
+- `com.motorola.help`: `system/system/priv-app/MotoHelp/MotoHelp.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/permissions/com.motorola.help.xml`
+- `com.motorola.demo`: `system/system/system_ext/priv-app/DemoMode/DemoMode.apk` (APK listed; matched to the package by file name, manifest not read), with `system/system/system_ext/etc/permissions/privapp-permissions-com.motorola.demo.xml`
+- `com.motorola.motocare`: `system/system/system_ext/priv-app/MotoCare/MotoCare.apk` (APK listed; matched to the package by file name, manifest not read), with `system/system/system_ext/etc/permissions/privapp-permissions-com.motorola.motocare.xml`
 
 ### `profiles/motorola/motorola-moto-e22.json`
 
-- `com.motorola.help`: `system/system/etc/permissions/com.motorola.help.xml`
-- `com.motorola.demo`: `system/system/system_ext/etc/permissions/privapp-permissions-com.motorola.demo.xml`
-- `com.motorola.livewallpaper`: `system/system/system_ext/etc/sysconfig/hiddenapi-whitelist-com.motorola.livewallpaper.xml`
-- `com.motorola.motocare`: `system/system/system_ext/etc/permissions/privapp-permissions-com.motorola.motocare.xml`
+- `com.motorola.help`: `system/system/priv-app/MotoHelp/MotoHelp.apk` (APK listed; matched to the package by file name, manifest not read), with `system/system/etc/permissions/com.motorola.help.xml`
+- `com.motorola.demo`: `system/system/system_ext/priv-app/DemoMode/DemoMode.apk` (APK listed; matched to the package by file name, manifest not read), with `system/system/system_ext/etc/permissions/privapp-permissions-com.motorola.demo.xml`
+- `com.motorola.livewallpaper`: `system/system/system_ext/priv-app/MotoLiveWallpaper3/MotoLiveWallpaper3.apk` (APK listed; matched to the package by file name, manifest not read), with `system/system/system_ext/etc/sysconfig/hiddenapi-whitelist-com.motorola.livewallpaper.xml`
+- `com.motorola.motocare`: `system/system/system_ext/priv-app/MotoCare/MotoCare.apk` (APK listed; matched to the package by file name, manifest not read), with `system/system/system_ext/etc/permissions/privapp-permissions-com.motorola.motocare.xml`
 
 ### `profiles/motorola/motorola-moto-g34-5g.json`
 
-- `com.facebook.appmanager`: `product/etc/default-permissions/default-permissions-com.facebook.appmanager.xml`
-- `com.facebook.katana`: `product/etc/permissions/afw-com.facebook.katana.xml`
-- `com.facebook.services`: `product/etc/enable-disable-packages/enable-disable-com.facebook.services.xml`
-- `com.facebook.system`: `product/etc/enable-disable-packages/enable-disable-com.facebook.system.xml`
-- `com.glance.lockscreenM`: `product/etc/default-permissions/default-permissions-com.glance.lockscreenM.xml`
-- `com.motorola.help`: `product/etc/permissions/com.motorola.help.xml`
-- `com.google.android.apps.safetyhub`: `product/etc/sysconfig/disable-launcher-com.google.android.apps.safetyhub.xml`
-- `com.motorola.actions`: `product/etc/default-permissions/default-permissions-com.motorola.actions.xml`
-- `com.motorola.aiservices`: `product/etc/permissions/com.motorola.aiservices.xml`
-- `com.motorola.bug2go`: `system_ext/etc/permissions/privapp-permissions-com.motorola.bug2go.xml`
-- `com.motorola.demo`: `system_ext/etc/permissions/privapp-permissions-com.motorola.demo.xml`
-- `com.motorola.dolby.dolbyui`: `product/etc/default-permissions/default-permissions-com.motorola.dolby.dolbyui.xml`
-- `com.motorola.freeform`: `system_ext/etc/permissions/com.motorola.freeform.xml`
-- `com.motorola.gamemode`: `product/etc/default-permissions/default-permissions-com.motorola.gamemode.xml`
-- `com.motorola.help.extlog`: `product/etc/permissions/com.motorola.help.extlog.xml`
-- `com.motorola.livewallpaper`: `system_ext/etc/enable-disable-packages/enable-disable-com.motorola.livewallpaper.xml`
-- `com.motorola.mobiledesktop`: `product/etc/default-permissions/default-permissions-com.motorola.mobiledesktop.xml`
-- `com.motorola.mobiledesktop.core`: `system_ext/etc/default-permissions/default-permissions-com.motorola.mobiledesktop.core.xml`
-- `com.motorola.motcameradesktop`: `product/etc/permissions/feature-com.motorola.motcameradesktop.xml`
-- `com.motorola.moto`: `product/etc/permissions/privapp-permissions-com.motorola.moto.xml`
-- `com.motorola.motocare`: `system_ext/etc/permissions/privapp-permissions-com.motorola.motocare.xml`
-- `com.motorola.screenshoteditor`: `product/etc/enable-disable-packages/enable-disable-com.motorola.screenshoteditor.xml`
-- `com.orange.update`: `product/etc/default-permissions/default-permissions-com.orange.update.xml`
+- `com.facebook.appmanager`: `product/app/facebook-appmanager/facebook-appmanager.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/default-permissions/default-permissions-com.facebook.appmanager.xml`
+- `com.facebook.katana`: `product/preinstall/facebook/facebook.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/permissions/afw-com.facebook.katana.xml`
+- `com.facebook.services`: `product/priv-app/facebook-services/facebook-services.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/enable-disable-packages/enable-disable-com.facebook.services.xml`
+- `com.facebook.system`: `product/priv-app/facebook-installer/facebook-installer.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/enable-disable-packages/enable-disable-com.facebook.system.xml`
+- `com.glance.lockscreenM`: `product/priv-app/GlanceMotorola/GlanceMotorola.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/default-permissions/default-permissions-com.glance.lockscreenM.xml`
+- `com.motorola.help`: `product/priv-app/MotoHelp/MotoHelp.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/permissions/com.motorola.help.xml`
+- `com.motorola.actions`: `product/priv-app/MotoActions/MotoActions.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/default-permissions/default-permissions-com.motorola.actions.xml`
+- `com.motorola.aiservices`: `product/priv-app/AiServices/AiServices.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/permissions/com.motorola.aiservices.xml`
+- `com.motorola.bug2go`: `system_ext/priv-app/Bug2GoStub/Bug2GoStub.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/privapp-permissions-com.motorola.bug2go.xml`
+- `com.motorola.demo`: `system_ext/priv-app/DemoMode/DemoMode.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/privapp-permissions-com.motorola.demo.xml`
+- `com.motorola.freeform`: `system_ext/priv-app/MotoFreeForm/MotoFreeForm.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/com.motorola.freeform.xml`
+- `com.motorola.gamemode`: `product/priv-app/GameMode/GameMode.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/default-permissions/default-permissions-com.motorola.gamemode.xml`
+- `com.motorola.livewallpaper`: `system_ext/priv-app/MotoLiveWallpaper3/MotoLiveWallpaper3.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/enable-disable-packages/enable-disable-com.motorola.livewallpaper.xml`
+- `com.motorola.mobiledesktop`: `product/priv-app/MotoDesktop/MotoDesktop.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/default-permissions/default-permissions-com.motorola.mobiledesktop.xml`
+- `com.motorola.mobiledesktop.core`: `system_ext/priv-app/MotoDesktopCore/MotoDesktopCore.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/default-permissions/default-permissions-com.motorola.mobiledesktop.core.xml`
+- `com.motorola.motcameradesktop`: `system_ext/priv-app/MotCameraDesktop/MotCameraDesktop.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/permissions/feature-com.motorola.motcameradesktop.xml`
+- `com.motorola.motocare`: `system_ext/priv-app/MotoCare/MotoCare.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/privapp-permissions-com.motorola.motocare.xml`
+- `com.motorola.screenshoteditor`: `product/priv-app/MotoScreenshotEditor/MotoScreenshotEditor.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/enable-disable-packages/enable-disable-com.motorola.screenshoteditor.xml`
+- `com.orange.update`: `product/priv-app/OrangeUpdates/OrangeUpdates.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/default-permissions/default-permissions-com.orange.update.xml`
 
 ### `profiles/motorola/motorola-moto-g54-5g.json`
 
-- `com.facebook.appmanager`: `product/etc/default-permissions/default-permissions-com.facebook.appmanager.xml`
-- `com.facebook.katana`: `product/etc/permissions/afw-com.facebook.katana.xml`
-- `com.facebook.services`: `product/etc/enable-disable-packages/enable-disable-com.facebook.services.xml`
-- `com.facebook.system`: `product/etc/enable-disable-packages/enable-disable-com.facebook.system.xml`
-- `com.glance.lockscreenM`: `product/etc/default-permissions/default-permissions-com.glance.lockscreenM.xml`
-- `com.motorola.help`: `product/etc/permissions/com.motorola.help.xml`
-- `com.google.android.apps.safetyhub`: `product/etc/sysconfig/disable-launcher-com.google.android.apps.safetyhub.xml`
-- `com.motorola.actions`: `product/etc/default-permissions/default-permissions-com.motorola.actions.xml`
-- `com.motorola.aiservices`: `product/etc/permissions/com.motorola.aiservices.xml`
-- `com.motorola.bug2go`: `system_ext/etc/permissions/privapp-permissions-com.motorola.bug2go.xml`
-- `com.motorola.demo`: `system_ext/etc/permissions/privapp-permissions-com.motorola.demo.xml`
-- `com.motorola.dolby.dolbyui`: `product/etc/default-permissions/default-permissions-com.motorola.dolby.dolbyui.xml`
-- `com.motorola.freeform`: `system_ext/etc/permissions/com.motorola.freeform.xml`
-- `com.motorola.gamemode`: `product/etc/default-permissions/default-permissions-com.motorola.gamemode.xml`
-- `com.motorola.help.extlog`: `product/etc/permissions/com.motorola.help.extlog.xml`
-- `com.motorola.livewallpaper`: `system_ext/etc/enable-disable-packages/enable-disable-com.motorola.livewallpaper.xml`
-- `com.motorola.mobiledesktop.core`: `system_ext/etc/default-permissions/default-permissions-com.motorola.mobiledesktop.core.xml`
-- `com.motorola.motcameradesktop`: `system_ext/etc/permissions/privapp-permissions-com.motorola.motcameradesktop.xml`
-- `com.motorola.moto`: `product/etc/permissions/privapp-permissions-com.motorola.moto.xml`
-- `com.motorola.motocare`: `system_ext/etc/permissions/privapp-permissions-com.motorola.motocare.xml`
-- `com.motorola.screenshoteditor`: `product/etc/enable-disable-packages/enable-disable-com.motorola.screenshoteditor.xml`
+- `com.facebook.appmanager`: `product/app/facebook-appmanager/facebook-appmanager.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/default-permissions/default-permissions-com.facebook.appmanager.xml`
+- `com.facebook.katana`: `product/preinstall/facebook/facebook.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/permissions/afw-com.facebook.katana.xml`
+- `com.facebook.services`: `product/priv-app/facebook-services/facebook-services.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/enable-disable-packages/enable-disable-com.facebook.services.xml`
+- `com.facebook.system`: `product/priv-app/facebook-installer/facebook-installer.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/enable-disable-packages/enable-disable-com.facebook.system.xml`
+- `com.glance.lockscreenM`: `product/priv-app/GlanceMotorola/GlanceMotorola.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/default-permissions/default-permissions-com.glance.lockscreenM.xml`
+- `com.motorola.help`: `product/priv-app/MotoHelp/MotoHelp.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/permissions/com.motorola.help.xml`
+- `com.motorola.actions`: `product/priv-app/MotoActions/MotoActions.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/default-permissions/default-permissions-com.motorola.actions.xml`
+- `com.motorola.aiservices`: `product/priv-app/AiServices/AiServices.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/permissions/com.motorola.aiservices.xml`
+- `com.motorola.bug2go`: `system_ext/priv-app/Bug2GoStub/Bug2GoStub.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/privapp-permissions-com.motorola.bug2go.xml`
+- `com.motorola.demo`: `system_ext/priv-app/DemoMode/DemoMode.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/privapp-permissions-com.motorola.demo.xml`
+- `com.motorola.freeform`: `system_ext/priv-app/MotoFreeForm/MotoFreeForm.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/com.motorola.freeform.xml`
+- `com.motorola.gamemode`: `product/priv-app/GameMode/GameMode.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/default-permissions/default-permissions-com.motorola.gamemode.xml`
+- `com.motorola.livewallpaper`: `system_ext/priv-app/MotoLiveWallpaper3/MotoLiveWallpaper3.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/enable-disable-packages/enable-disable-com.motorola.livewallpaper.xml`
+- `com.motorola.mobiledesktop.core`: `system_ext/priv-app/MotoDesktopCore/MotoDesktopCore.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/default-permissions/default-permissions-com.motorola.mobiledesktop.core.xml`
+- `com.motorola.motcameradesktop`: `system_ext/priv-app/MotCameraDesktop/MotCameraDesktop.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/privapp-permissions-com.motorola.motcameradesktop.xml`
+- `com.motorola.motocare`: `system_ext/priv-app/MotoCare/MotoCare.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/privapp-permissions-com.motorola.motocare.xml`
+- `com.motorola.screenshoteditor`: `product/priv-app/MotoScreenshotEditor/MotoScreenshotEditor.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/enable-disable-packages/enable-disable-com.motorola.screenshoteditor.xml`
 
 ### `profiles/motorola/motorola-moto-g13-g23.json`
 
-- `com.glance.lockscreenM`: `product/etc/permissions/feature-com.glance.lockscreenM.xml`
-- `com.motorola.help`: `product/etc/permissions/com.motorola.help.xml`
-- `com.motorola.demo`: `system_ext/etc/permissions/privapp-permissions-com.motorola.demo.xml`
-- `com.motorola.gamemode`: `product/etc/default-permissions/default-permissions-com.motorola.gamemode.xml`
-- `com.motorola.livewallpaper`: `system_ext/etc/permissions/afw-com.motorola.livewallpaper.xml`
-- `com.motorola.motocare`: `system_ext/etc/permissions/privapp-permissions-com.motorola.motocare.xml`
+- `com.glance.lockscreenM`: `system/system/priv-app/GlanceMotorola/GlanceMotorola.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/permissions/feature-com.glance.lockscreenM.xml`
+- `com.motorola.demo`: `system_ext/priv-app/DemoMode/DemoMode.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/privapp-permissions-com.motorola.demo.xml`
+- `com.motorola.gamemode`: `product/priv-app/GameMode/GameMode.apk` (APK listed; matched to the package by file name, manifest not read), with `product/etc/default-permissions/default-permissions-com.motorola.gamemode.xml`
+- `com.motorola.livewallpaper`: `system_ext/priv-app/MotoLiveWallpaper3/MotoLiveWallpaper3.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/afw-com.motorola.livewallpaper.xml`
+- `com.motorola.motocare`: `system_ext/priv-app/MotoCare/MotoCare.apk` (APK listed; matched to the package by file name, manifest not read), with `system_ext/etc/permissions/privapp-permissions-com.motorola.motocare.xml`

@@ -120,12 +120,20 @@
   ],
   "never": [
     {
+      "package": "com.android.bluetooth",
+      "why": "Bluetooth stack: earbuds, car, wearables"
+    },
+    {
       "package": "com.android.bluetoothsettings",
       "why": "Bluetooth stack: earbuds, car, wearables"
     },
     {
       "package": "com.android.carrierconfig",
       "why": "Carrier configuration: APN, VoLTE, MMS"
+    },
+    {
+      "package": "com.android.carrierdefaultapp",
+      "why": "Carrier default app"
     },
     {
       "package": "com.android.cellbroadcastreceiver",
@@ -220,8 +228,16 @@
       "why": "Android content providers: telephony, contacts, media, settings, downloads"
     },
     {
+      "package": "com.android.providers.settings",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
       "package": "com.android.providers.telephony",
       "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.se",
+      "why": "Secure Element: eSIM and NFC payments"
     },
     {
       "package": "com.android.server.telecom",
@@ -328,5 +344,5 @@
       "why": "Permission controller"
     }
   ],
-  "notes": "Documented from the `V2204` firmware dump (dumps/vivo/v2204, Android 12). Not tested on a physical phone; region and carrier builds may differ. No auto-apply: ask before every package. Each ask package was found in the dump, by reading the APK's AndroidManifest.xml or by a per-package file in all_files.txt; why/breaks text comes from catalog/packages.json."
+  "notes": "Documented from the `V2204` firmware dump (dumps/vivo/v2204, Android 12). Not tested on a physical phone; region and carrier builds may differ. No auto-apply: ask before every package. Each ask package has an APK in the dump: its AndroidManifest.xml package was read, or (where manifests could not be read) a per-package file in all_files.txt plus an APK with a matching file name; why/breaks text comes from catalog/packages.json."
 }

@@ -63,11 +63,6 @@
       "breaks": "Only the help app."
     },
     {
-      "package": "com.google.android.apps.safetyhub",
-      "why": "Emergency sharing, safety checks and, on some phones, car crash detection.",
-      "breaks": "Those emergency features. Keep it if you rely on them."
-    },
-    {
       "package": "com.motorola.actions",
       "why": "Gestures such as a double chop for the flashlight.",
       "breaks": "Those gestures."
@@ -88,11 +83,6 @@
       "breaks": "Only the shop demo."
     },
     {
-      "package": "com.motorola.dolby.dolbyui",
-      "why": "Sound settings and equalizer.",
-      "breaks": "Changing those sound settings."
-    },
-    {
       "package": "com.motorola.freeform",
       "why": "Opens apps in floating windows.",
       "breaks": "Floating windows."
@@ -101,11 +91,6 @@
       "package": "com.motorola.gamemode",
       "why": "The game toolbar and do-not-disturb while you play.",
       "breaks": "Only game mode."
-    },
-    {
-      "package": "com.motorola.help.extlog",
-      "why": "Collects logs for the Motorola Help app.",
-      "breaks": "Sending logs to Motorola support."
     },
     {
       "package": "com.motorola.livewallpaper",
@@ -128,11 +113,6 @@
       "breaks": "Only that webcam feature."
     },
     {
-      "package": "com.motorola.moto",
-      "why": "The hub for Moto gestures, display and voice features.",
-      "breaks": "Moto features and their settings."
-    },
-    {
       "package": "com.motorola.motocare",
       "why": "Device checks and repair help.",
       "breaks": "Those checks."
@@ -150,8 +130,16 @@
   ],
   "never": [
     {
+      "package": "com.android.bluetooth",
+      "why": "Bluetooth stack: earbuds, car, wearables"
+    },
+    {
       "package": "com.android.carrierconfig",
       "why": "Carrier configuration: APN, VoLTE, MMS"
+    },
+    {
+      "package": "com.android.carrierdefaultapp",
+      "why": "Carrier default app"
     },
     {
       "package": "com.android.cellbroadcastreceiver",
@@ -210,8 +198,16 @@
       "why": "Android content providers: telephony, contacts, media, settings, downloads"
     },
     {
+      "package": "com.android.providers.settings",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
       "package": "com.android.providers.telephony",
       "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.se",
+      "why": "Secure Element: eSIM and NFC payments"
     },
     {
       "package": "com.android.server.telecom",
@@ -250,8 +246,16 @@
       "why": "Security and carrier config updater"
     },
     {
+      "package": "com.google.android.contacts",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
       "package": "com.google.android.dialer",
       "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
+      "package": "com.google.android.ext.shared",
+      "why": "Google ext shared"
     },
     {
       "package": "com.google.android.gms",
@@ -264,6 +268,10 @@
     {
       "package": "com.google.android.gsf",
       "why": "Google Services Framework: accounts and push"
+    },
+    {
+      "package": "com.google.android.inputmethod.latin",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
     },
     {
       "package": "com.google.android.networkstack",
@@ -282,5 +290,5 @@
       "why": "Can hold the dialer, SMS, Home or keyboard role"
     }
   ],
-  "notes": "Documented from the `fogos` firmware dump (dumps/motorola/fogos, Android 14). Not tested on a physical phone; region and carrier builds may differ. No auto-apply: ask before every package. Each ask package was found in the dump, by reading the APK's AndroidManifest.xml or by a per-package file in all_files.txt; why/breaks text comes from catalog/packages.json."
+  "notes": "Documented from the `fogos` firmware dump (dumps/motorola/fogos, Android 14). Not tested on a physical phone; region and carrier builds may differ. No auto-apply: ask before every package. Each ask package has an APK in the dump: its AndroidManifest.xml package was read, or (where manifests could not be read) a per-package file in all_files.txt plus an APK with a matching file name; why/breaks text comes from catalog/packages.json."
 }

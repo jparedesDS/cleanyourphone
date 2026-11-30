@@ -131,12 +131,20 @@
   ],
   "never": [
     {
+      "package": "com.android.bluetooth",
+      "why": "Bluetooth stack: earbuds, car, wearables"
+    },
+    {
       "package": "com.android.bluetoothsettings",
       "why": "Bluetooth stack: earbuds, car, wearables"
     },
     {
       "package": "com.android.carrierconfig",
       "why": "Carrier configuration: APN, VoLTE, MMS"
+    },
+    {
+      "package": "com.android.carrierdefaultapp",
+      "why": "Carrier default app"
     },
     {
       "package": "com.android.cellbroadcastreceiver",
@@ -165,6 +173,10 @@
     {
       "package": "com.android.emergency",
       "why": "Emergency information and emergency dialer"
+    },
+    {
+      "package": "com.android.incallui",
+      "why": "In-call UI"
     },
     {
       "package": "com.android.keychain",
@@ -231,8 +243,16 @@
       "why": "Android content providers: telephony, contacts, media, settings, downloads"
     },
     {
+      "package": "com.android.providers.settings",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
       "package": "com.android.providers.telephony",
       "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.se",
+      "why": "Secure Element: eSIM and NFC payments"
     },
     {
       "package": "com.android.server.telecom",
@@ -267,6 +287,10 @@
       "why": "Can hold the dialer, SMS, Home or keyboard role"
     },
     {
+      "package": "com.google.android.apps.messaging",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
       "package": "com.google.android.cellbroadcastreceiver",
       "why": "Emergency alerts (cell broadcast)"
     },
@@ -289,6 +313,10 @@
     {
       "package": "com.google.android.ext.services",
       "why": "Google ext services"
+    },
+    {
+      "package": "com.google.android.ext.shared",
+      "why": "Google ext shared"
     },
     {
       "package": "com.google.android.gms",
@@ -319,5 +347,5 @@
       "why": "Permission controller"
     }
   ],
-  "notes": "Documented from the `2026` firmware dump (Android-Dumps/vivo/2026, Android 11). Not tested on a physical phone; region and carrier builds may differ. No auto-apply: ask before every package. Each ask package was found in the dump, by reading the APK's AndroidManifest.xml or by a per-package file in all_files.txt; why/breaks text comes from catalog/packages.json. V2026 is also sold as the vivo Y12A and the vivo Y20i (2021)."
+  "notes": "Documented from the `2026` firmware dump (Android-Dumps/vivo/2026, Android 11). Not tested on a physical phone; region and carrier builds may differ. No auto-apply: ask before every package. Each ask package has an APK in the dump: its AndroidManifest.xml package was read, or (where manifests could not be read) a per-package file in all_files.txt plus an APK with a matching file name; why/breaks text comes from catalog/packages.json. V2026 is also sold as the vivo Y12A and the vivo Y20i (2021)."
 }
