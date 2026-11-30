@@ -529,3 +529,11 @@ def name_for(package: str, lang: str = "en", probe: Optional[Dict[str, Any]] = N
     if text:
         return text
     return _profile_names(probe).get(package, package)
+
+
+def entry_name(package: str) -> Optional[Dict[str, str]]:
+    """`{"en", "es"}` for a package with an ads.json or packages.json entry, else None."""
+    en, es = _catalog_names("en").get(package), _catalog_names("es").get(package)
+    if not en:
+        return None
+    return {"en": en, "es": es or en}

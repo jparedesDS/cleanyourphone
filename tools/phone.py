@@ -23,10 +23,11 @@ from typing import Any, Dict, List, Optional, Tuple
 VERSION = "0.5.0"
 
 try:  # imported as tools.phone
-    from . import adb, brand_text, checks, connect, connect_text, extra, profiles, protected, reboot, silence, ui
+    from . import adb, brand_text, catalog, checks, connect, connect_text, extra, profiles, protected, reboot, silence, ui
 except ImportError:  # run as tools/phone.py
     import adb  # type: ignore
     import brand_text  # type: ignore
+    import catalog  # type: ignore
     import checks  # type: ignore
     import connect  # type: ignore
     import connect_text  # type: ignore
@@ -710,6 +711,10 @@ def cmd_plan(args: argparse.Namespace) -> int:
     rows = profiles.classify(profile, enabled, disabled, holders, ime)
     auto = profiles.build_matches(profile, probe)
     verification = profiles.verification_level(profile)
+    for row in rows:
+        name = catalog.entry_name(row["package"])
+        if name:
+            row["name"] = name
 
     if args.json:
         ui.print_json(
@@ -738,7 +743,8 @@ def cmd_plan(args: argparse.Namespace) -> int:
     print(f"Auto-apply: {auto_reason}")
     print("")
     for row in rows:
-        print(f"{row['action']:<8} {row['package']}")
+        label = f"{row['name']['en']} ({row['package']})" if row.get("name") else row["package"]
+        print(f"{row['action']:<8} {label}")
         if row.get("why"):
             print(f"         why: {row['why']}")
         if row.get("breaks"):

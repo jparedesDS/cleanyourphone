@@ -333,10 +333,10 @@ def cmd_report(args: argparse.Namespace) -> int:
     ]
     packages = applied.get("packages", {})
     if packages:
-        lines += ["| Package | Why | When | Profile |", "|---|---|---|---|"]
+        lines += ["| Name | Package | Why | When | Profile |", "|---|---|---|---|---|"]
         for package, record in sorted(packages.items()):
             lines.append(
-                f"| `{package}` | {record.get('why', '')} | {record.get('at', '')} | {record.get('profile', '')} |"
+                f"| {catalog.name_for(package, 'en', probe)} | `{package}` | {record.get('why', '')} | {record.get('at', '')} | {record.get('profile', '')} |"
             )
     else:
         lines.append("unknown (cannot identify this phone)" if unidentified else "(none)")
@@ -344,9 +344,9 @@ def cmd_report(args: argparse.Namespace) -> int:
     lines += ["", "## Notifications silenced by this tool", ""]
     silenced = applied.get("silenced", {})
     if silenced:
-        lines += ["| Package | Why | When |", "|---|---|---|"]
+        lines += ["| Name | Package | Why | When |", "|---|---|---|---|"]
         for package, record in sorted(silenced.items()):
-            lines.append(f"| `{package}` | {record.get('why', '')} | {record.get('at', '')} |")
+            lines.append(f"| {catalog.name_for(package, 'en', probe)} | `{package}` | {record.get('why', '')} | {record.get('at', '')} |")
     else:
         lines.append("unknown (cannot identify this phone)" if unidentified else "(none)")
 
@@ -373,8 +373,13 @@ def cmd_report(args: argparse.Namespace) -> int:
         print(f"NOTE: {unidentified} The report has no backup or undo record.")
     print(f"Report written to {path}")
     if args.json:
+        named = {
+            key: {pkg: {**rec, **({"name": n} if (n := catalog.entry_name(pkg)) else {})} for pkg, rec in group.items()}
+            for key, group in (("packages", packages), ("silenced", silenced))
+        }
         ui.print_json(
-            {"path": str(path), "identified": not unidentified, "packages": packages, "silenced": silenced,
+            {"path": str(path), "identified": not unidentified, "packages": named["packages"],
+             "silenced": named["silenced"],
              "checks": result, "dns": dns}
         )
     return 1 if checks.has_failures(result) else 0
