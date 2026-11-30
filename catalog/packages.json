@@ -367,8 +367,8 @@
         "es": "La app de videos de Google."
       },
       "breaks": {
-        "en": "Only the YouTube app. Videos still play in the browser.",
-        "es": "Solo la app de YouTube. Los videos se siguen viendo en el navegador."
+        "en": "Only the YouTube app and its downloads.",
+        "es": "Solo la app de YouTube y sus descargas."
       },
       "risk": "low",
       "depends_on": [],
@@ -2291,8 +2291,8 @@
         "es": "La app de Facebook."
       },
       "breaks": {
-        "en": "Only the Facebook app. You can still use it in the browser.",
-        "es": "Solo la app de Facebook. Puedes seguir usándolo en el navegador."
+        "en": "Only the Facebook app. Your account stays.",
+        "es": "Solo la app de Facebook. Tu cuenta se queda."
       },
       "risk": "low",
       "depends_on": [],
@@ -2716,10 +2716,10 @@
         "es": "El navegador web Opera."
       },
       "breaks": {
-        "en": "Only Opera. Links open in another browser.",
-        "es": "Solo Opera. Los enlaces se abren en otro navegador."
+        "en": "Browsing with this app. If no other browser is installed, links from other apps will not open until you add one.",
+        "es": "Navegar con esta app. Si no hay otro navegador instalado, los enlaces de otras apps no se abrirán hasta que añadas uno."
       },
-      "risk": "low",
+      "risk": "care",
       "depends_on": [],
       "needed_by": [],
       "alternative": null,
@@ -2742,10 +2742,10 @@
         "es": "Un navegador web que ahorra datos."
       },
       "breaks": {
-        "en": "Only Opera Mini. Links open in another browser.",
-        "es": "Solo Opera Mini. Los enlaces se abren en otro navegador."
+        "en": "Browsing with this app. If no other browser is installed, links from other apps will not open until you add one.",
+        "es": "Navegar con esta app. Si no hay otro navegador instalado, los enlaces de otras apps no se abrirán hasta que añadas uno."
       },
-      "risk": "low",
+      "risk": "care",
       "depends_on": [],
       "needed_by": [],
       "alternative": null,
@@ -2848,10 +2848,10 @@
         "es": "El navegador web de Yandex."
       },
       "breaks": {
-        "en": "Only this browser. Links open in another one.",
-        "es": "Solo este navegador. Los enlaces se abren en otro."
+        "en": "Browsing with this app. If no other browser is installed, links from other apps will not open until you add one.",
+        "es": "Navegar con esta app. Si no hay otro navegador instalado, los enlaces de otras apps no se abrirán hasta que añadas uno."
       },
-      "risk": "low",
+      "risk": "care",
       "depends_on": [],
       "needed_by": [],
       "alternative": null,
@@ -3314,90 +3314,6 @@
       "sources": [
         "https://sysapps.bayton.org/packages/com.mi.globalminusscreen",
         "https://www.xatakandroid.com/tutoriales/notificaciones-no-deseadas-inundaban-mi-xiaomi-asi-acabe-ellas-publicidad"
-      ]
-    },
-    {
-      "package": "com.mi.globalbrowser",
-      "brands": [
-        "xiaomi"
-      ],
-      "name": {
-        "en": "Mi Browser",
-        "es": "Mi Browser"
-      },
-      "what": {
-        "en": "Xiaomi's web browser, which also pushes news alerts.",
-        "es": "El navegador de Xiaomi, que además envía avisos de noticias."
-      },
-      "breaks": {
-        "en": "Only this browser. Links open in another browser.",
-        "es": "Solo este navegador. Los enlaces se abren en otro navegador."
-      },
-      "risk": "low",
-      "depends_on": [],
-      "needed_by": [],
-      "alternative": null,
-      "min_sdk": null,
-      "sources": [
-        "https://play.google.com/store/apps/details?id=com.mi.globalbrowser",
-        "https://www.xatakandroid.com/tutoriales/notificaciones-no-deseadas-inundaban-mi-xiaomi-asi-acabe-ellas-publicidad"
-      ]
-    },
-    {
-      "package": "com.miui.videoplayer",
-      "brands": [
-        "xiaomi"
-      ],
-      "name": {
-        "en": "Mi Video",
-        "es": "Mi Video"
-      },
-      "what": {
-        "en": "Xiaomi's video player, with online video suggestions.",
-        "es": "El reproductor de video de Xiaomi, con sugerencias de videos en línea."
-      },
-      "breaks": {
-        "en": "Only Mi Video. Videos open in another player.",
-        "es": "Solo Mi Video. Los videos se abren en otro reproductor."
-      },
-      "risk": "low",
-      "depends_on": [],
-      "needed_by": [],
-      "alternative": null,
-      "min_sdk": null,
-      "sources": [
-        "profiles/xiaomi/hyperos.json",
-        "profiles/poco/poco-x6-pro-5g.json",
-        "https://play.google.com/store/apps/details?id=com.miui.videoplayer",
-        "https://www.xatakandroid.com/tutoriales/notificaciones-no-deseadas-inundaban-mi-xiaomi-asi-acabe-ellas-publicidad"
-      ]
-    },
-    {
-      "package": "com.miui.player",
-      "brands": [
-        "xiaomi"
-      ],
-      "name": {
-        "en": "Mi Music",
-        "es": "Mi Música"
-      },
-      "what": {
-        "en": "Xiaomi's music player.",
-        "es": "El reproductor de música de Xiaomi."
-      },
-      "breaks": {
-        "en": "Only Mi Music. Your song files stay.",
-        "es": "Solo Mi Música. Tus archivos de música se quedan."
-      },
-      "risk": "low",
-      "depends_on": [],
-      "needed_by": [],
-      "alternative": null,
-      "min_sdk": null,
-      "sources": [
-        "profiles/xiaomi/hyperos.json",
-        "profiles/poco/poco-c31.json",
-        "https://play.google.com/store/apps/details?id=com.miui.player"
       ]
     },
     {
@@ -4978,33 +4894,6 @@
       "breaks": {
         "en": "Only the game hub. Games keep working.",
         "es": "Solo el centro de juegos. Los juegos siguen funcionando."
-      },
-      "risk": "low",
-      "depends_on": [],
-      "needed_by": [],
-      "alternative": null,
-      "min_sdk": null,
-      "sources": [
-        "profiles/samsung/sm-s918b.json",
-        "profiles/samsung/sm-a065f.json"
-      ]
-    },
-    {
-      "package": "com.sec.android.app.sbrowser",
-      "brands": [
-        "samsung"
-      ],
-      "name": {
-        "en": "Samsung Internet",
-        "es": "Samsung Internet"
-      },
-      "what": {
-        "en": "Samsung's web browser.",
-        "es": "El navegador web de Samsung."
-      },
-      "breaks": {
-        "en": "Only this browser. Links open in another browser.",
-        "es": "Solo este navegador. Los enlaces se abren en otro navegador."
       },
       "risk": "low",
       "depends_on": [],
@@ -6845,91 +6734,6 @@
       "min_sdk": null,
       "sources": [
         "profiles/oneplus/oneplus-a6013.json"
-      ]
-    },
-    {
-      "package": "com.heytap.browser",
-      "brands": [
-        "oplus"
-      ],
-      "name": {
-        "en": "Browser (HeyTap)",
-        "es": "Navegador (HeyTap)"
-      },
-      "what": {
-        "en": "The preloaded browser, with news alerts.",
-        "es": "El navegador preinstalado, con avisos de noticias."
-      },
-      "breaks": {
-        "en": "Only this browser. Links open in another browser.",
-        "es": "Solo este navegador. Los enlaces se abren en otro navegador."
-      },
-      "risk": "low",
-      "depends_on": [],
-      "needed_by": [],
-      "alternative": null,
-      "min_sdk": null,
-      "sources": [
-        "profiles/oneplus/oneplus-cph2487.json",
-        "profiles/oneplus/oneplus-cph2719.json",
-        "https://play.google.com/store/apps/details?id=com.heytap.browser",
-        "https://sysapps.bayton.org/devices/301"
-      ]
-    },
-    {
-      "package": "com.heytap.music",
-      "brands": [
-        "oplus"
-      ],
-      "name": {
-        "en": "Music (HeyTap)",
-        "es": "Música (HeyTap)"
-      },
-      "what": {
-        "en": "The preloaded music player.",
-        "es": "El reproductor de música preinstalado."
-      },
-      "breaks": {
-        "en": "Only this player. Song files stay.",
-        "es": "Solo este reproductor. Los archivos de música se quedan."
-      },
-      "risk": "low",
-      "depends_on": [],
-      "needed_by": [],
-      "alternative": null,
-      "min_sdk": null,
-      "sources": [
-        "https://play.google.com/store/apps/details?id=com.heytap.music",
-        "https://sysapps.bayton.org/devices/301"
-      ]
-    },
-    {
-      "package": "com.coloros.video",
-      "brands": [
-        "oplus"
-      ],
-      "name": {
-        "en": "Videos (ColorOS)",
-        "es": "Videos (ColorOS)"
-      },
-      "what": {
-        "en": "The preloaded video player, with online video suggestions.",
-        "es": "El reproductor de video preinstalado, con sugerencias en línea."
-      },
-      "breaks": {
-        "en": "Only this player. Videos open in another app.",
-        "es": "Solo este reproductor. Los videos se abren en otra app."
-      },
-      "risk": "low",
-      "depends_on": [],
-      "needed_by": [],
-      "alternative": null,
-      "min_sdk": null,
-      "sources": [
-        "profiles/oneplus/oneplus-cph2487.json",
-        "profiles/oneplus/oneplus-cph2719.json",
-        "https://play.google.com/store/apps/details?id=com.coloros.video",
-        "https://sysapps.bayton.org/devices/301"
       ]
     },
     {
@@ -9369,60 +9173,6 @@
       "min_sdk": null,
       "sources": [
         "https://play.google.com/store/apps/details?id=net.bat.store",
-        "https://sysapps.bayton.org/devices/261"
-      ]
-    },
-    {
-      "package": "com.talpa.hibrowser",
-      "brands": [
-        "transsion"
-      ],
-      "name": {
-        "en": "Hola Browser",
-        "es": "Hola Browser"
-      },
-      "what": {
-        "en": "A preloaded web browser with news alerts.",
-        "es": "Un navegador preinstalado con avisos de noticias."
-      },
-      "breaks": {
-        "en": "Only this browser. Links open in another browser.",
-        "es": "Solo este navegador. Los enlaces se abren en otro navegador."
-      },
-      "risk": "low",
-      "depends_on": [],
-      "needed_by": [],
-      "alternative": null,
-      "min_sdk": null,
-      "sources": [
-        "https://play.google.com/store/apps/details?id=com.talpa.hibrowser",
-        "https://sysapps.bayton.org/devices/261"
-      ]
-    },
-    {
-      "package": "com.transsion.magicshow",
-      "brands": [
-        "transsion"
-      ],
-      "name": {
-        "en": "Visha Player",
-        "es": "Visha Player"
-      },
-      "what": {
-        "en": "A preloaded video player.",
-        "es": "Un reproductor de video preinstalado."
-      },
-      "breaks": {
-        "en": "Only this player. Videos open in another app.",
-        "es": "Solo este reproductor. Los videos se abren en otra app."
-      },
-      "risk": "low",
-      "depends_on": [],
-      "needed_by": [],
-      "alternative": null,
-      "min_sdk": null,
-      "sources": [
-        "https://play.google.com/store/apps/details?id=com.transsion.magicshow",
         "https://sysapps.bayton.org/devices/261"
       ]
     },
