@@ -3,7 +3,8 @@
 - `recheck` compares the undo journal (`packages` and `silenced`) with the phone: apps the system
   turned back on, apps whose notifications came back, journal apps that are now protected (for
   example an updater an older version disabled) and whether the build changed since the newest
-  backup. Apps the person kept on after `bisect` (`applied["kept"]`) are never listed.
+  backup. Apps the person kept on after `bisect` (`applied["kept"]`) are never listed, nor are apps
+  a search in progress undid for a test (`"bisect_in_progress": true`); `reapply` refuses during one.
 - `reapply` turns them off again through every guard: a backup for the current build, the
   protected list, the never list, the role holders, at most five apps per batch and a verify after
   each batch (`phone.apply_rows` with the journal entry as the baseline; `silence.silence_one`).
@@ -37,8 +38,44 @@ except ImportError:  # run from tools/
 FORMAT = "cleanyourphone-selection/1"
 MAX_IMPORT_BYTES = 1024 * 1024
 BATCH = 5
-RECHECK_KEYS = ("reenabled", "unsilenced", "protected_now", "fingerprint_changed")
+RECHECK_KEYS = ("reenabled", "unsilenced", "protected_now", "fingerprint_changed", "bisect_in_progress")
+SEARCH_REFUSAL = (
+    "a search for what broke is in progress on this phone (some apps are on only for a test); "
+    "finish or abort the search first: `cleanyourphone bisect status`"
+)
 MAX_WHY = 200
+
+
+def _bisect():
+    """`bisect_search` imports this module; imported on first use, like `phone._bisect`."""
+    try:
+        from . import bisect_search
+    except ImportError:
+        import bisect_search  # type: ignore
+    return bisect_search
+
+
+def protected_line(package: str, reason: str, on: bool, kind: str = "disabled") -> str:
+    """One wording for a recorded change whose app is now protected (or never-touch, or a role
+    holder), shared by `recheck`, `reapply` and `bisect`."""
+    undo = "unsilence" if kind == "silenced" else "enable"
+    if on:
+        return f"now protected ({reason}); leave it on; `cleanyourphone {undo} {package}` clears the record"
+    return (f"now protected ({reason}); an older version turned it off and it should be on. "
+            f"Turn it back on: cleanyourphone {undo} {package}")
+
+
+def under_test(serial: str) -> Optional[set]:
+    """(kind, package) pairs a search in progress has undone for a test, or None without a search."""
+    search = _bisect().in_progress(serial)
+    if not search:
+        return None
+    found = set()
+    pending = search.get("pending") if isinstance(search.get("pending"), dict) else {}
+    for item in list(search.get("undone") or []) + list(search.get("testing") or []) + list(pending.get("target") or []):
+        if isinstance(item, dict) and item.get("kind") and item.get("package"):
+            found.add((item["kind"], item["package"]))
+    return found
 
 
 def clean_text(value: str) -> str:
@@ -79,8 +116,10 @@ def scan(serial: str, probe: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     applied = phone.load_applied(serial)
     packages = _section(applied, "packages")
     silenced = _section(applied, "silenced")
+    testing = under_test(serial)
     result: Dict[str, Any] = {"reenabled": [], "unsilenced": [], "protected_now": [], "notes": [],
-                              "protected_on": set()}
+                              "protected_on": set(), "bisect_in_progress": testing is not None}
+    testing = testing or set()
     notes = result["notes"]
     if packages or silenced:
         enabled = adb.package_set(serial, "-e")
@@ -100,7 +139,7 @@ def scan(serial: str, probe: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
                 result["protected_now"].append({"package": package, "reason": reason})
                 if package in enabled:
                     result["protected_on"].add(package)
-            elif package in enabled:
+            elif package in enabled and ("disabled", package) not in testing:
                 result["reenabled"].append(package)
         sdk = int((probe or {}).get("sdk") or silence.phone_sdk(serial)) if silenced else 0
         if silenced and sdk < silence.MIN_SDK:
@@ -125,11 +164,9 @@ def scan(serial: str, probe: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
                     continue
                 reason = protected.reason(package)
                 if reason:
-                    notes.append(
-                        f"SKIP {package}: now protected ({reason}); its notifications will not be turned off "
-                        f"again. Turn them back on: cleanyourphone unsilence {package}"
-                    )
-                elif adb.notification_grant(serial, package) is True:
+                    on = adb.notification_grant(serial, package) is True
+                    notes.append(f"SKIP {package}: {protected_line(package, reason, on, 'silenced')}")
+                elif ("silenced", package) not in testing and adb.notification_grant(serial, package) is True:
                     result["unsilenced"].append(package)
     result["fingerprint_changed"] = _fingerprint_changed(serial, probe)
     return result
@@ -137,7 +174,7 @@ def scan(serial: str, probe: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
 
 def recheck(serial: str) -> Dict[str, Any]:
     """`{"reenabled": [pkg], "unsilenced": [pkg], "protected_now": [{"package", "reason"}],
-    "fingerprint_changed": bool}` for the phone behind `serial`. Reads only."""
+    "fingerprint_changed": bool, "bisect_in_progress": bool}` for the phone behind `serial`. Reads only."""
     data = scan(serial)
     return {key: data[key] for key in RECHECK_KEYS}
 
@@ -156,7 +193,7 @@ def doctor_lines(serial: str, probe: Optional[Dict[str, Any]] = None) -> List[st
     back = len(data["reenabled"]) + len(data["unsilenced"])
     if back:
         lines.append(
-            f"Turned on .. {back} app(s) the system turned back on ({len(data['reenabled'])} disabled, "
+            f"Turned on .. {back} app(s) turned back on (by an update or by hand) ({len(data['reenabled'])} disabled, "
             f"{len(data['unsilenced'])} silenced). See: cleanyourphone recheck; "
             "turn off again: cleanyourphone reapply"
         )
@@ -169,16 +206,7 @@ def doctor_lines(serial: str, probe: Optional[Dict[str, Any]] = None) -> List[st
 
 
 def _protected_line(row: Dict[str, str], on: set) -> str:
-    package = row["package"]
-    if package in on:
-        return (
-            f"PROTECTED {package}: {row['reason']}. It is on; run `cleanyourphone enable {package}` "
-            "to clear the old record."
-        )
-    return (
-        f"PROTECTED {package}: {row['reason']}. An older version turned it off; it should be on. "
-        f"Turn it back on: cleanyourphone enable {package}"
-    )
+    return f"PROTECTED {row['package']}: " + protected_line(row["package"], row["reason"], row["package"] in on)
 
 
 def _quiet(args: argparse.Namespace):
@@ -202,7 +230,7 @@ def cmd_recheck(args: argparse.Namespace) -> int:
         print("The phone's build changed since the newest backup (a system update?). "
               "Run `cleanyourphone backup` before `cleanyourphone reapply`.")
     if data["reenabled"]:
-        print(f"Turned back on by the system ({len(data['reenabled'])}):")
+        print(f"Turned back on (by an update or by hand): {len(data['reenabled'])}")
         for package in data["reenabled"]:
             print(f"  {package}")
     if data["unsilenced"]:
@@ -253,6 +281,8 @@ def _silence_batches(serial: str, probe: Dict[str, Any], meta: Dict[str, Any], r
 
 def cmd_reapply(args: argparse.Namespace) -> int:
     serial = adb.pick_serial(args.serial)
+    if _bisect().in_progress(serial):
+        ui.die(SEARCH_REFUSAL)
     probe = phone.guard_writable(serial)
     folder, meta = phone.require_backup(serial, probe)
     data = scan(serial, probe)
@@ -424,12 +454,16 @@ def plan_rows(serial: str, rows: List[Dict[str, str]]) -> List[Dict[str, Any]]:
     sdk = int(probe.get("sdk") or 0)
     wants_silence = any(row["kind"] == "silenced" for row in rows)
     alarms = silence.alarm_packages(serial) if wants_silence and sdk >= silence.MIN_SDK else set()
+    applied = phone.load_applied(serial)
+    kept = {kind: _kept(applied, kind) for kind in ("disabled", "silenced")}
     planned = []
     for row in rows:
         package = row["package"]
         reason = protected.reason(package)
-        if reason:
-            blocked: Optional[str] = f"protected ({reason})"
+        if package in kept[row["kind"]]:
+            blocked: Optional[str] = "kept on: found by bisect"
+        elif reason:
+            blocked = f"protected ({reason})"
         elif package in never:
             blocked = "the matching profile marks it as never-touch"
         else:
@@ -479,7 +513,7 @@ def add_subparsers(sub: argparse._SubParsersAction) -> None:
     recheck_cmd.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
     recheck_cmd.set_defaults(func=cmd_recheck)
 
-    reapply = sub.add_parser("reapply", help="turn off again what the system turned back on (every guard applies)")
+    reapply = sub.add_parser("reapply", help="turn off again what was turned back on (by an update or by hand; every guard applies)")
     reapply.add_argument("--yes", action="store_true", help="actually change the phone")
     reapply.set_defaults(func=cmd_reapply)
 

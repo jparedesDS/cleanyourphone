@@ -161,7 +161,9 @@ shell command about two minutes more than `--timeout`. Exit `0`: restarted and `
 phone and accept the prompt), `wifi_dropped` (turn Wireless debugging on again and run
 `cleanyourphone connect --qr`) or `timeout`. Over Wi-Fi (an `IP:port` or mDNS serial) any end state
 other than `device` is `wifi_dropped`, and the command stops early once the phone has been gone or
-offline for 60 s. JSON: `{"status", "message", "next", "checks"}`.
+offline for 60 s. JSON: `{"status": "ok|verify_failed|offline|unauthorized|wifi_dropped|timeout",
+"message", "next", "checks": [{"check", "status", "detail"}]}`; `checks` is filled once the phone
+is back (`ok`, `verify_failed`) and `next` is null for `ok`.
 Without `--wait` it refuses and does nothing.
 
 ## Bisect
@@ -185,7 +187,7 @@ together. A found app stays on, leaves the journal with a `kept` note and is not
 ## After an update or a reset
 
 ```bash
-cleanyourphone recheck --json        # {"reenabled", "unsilenced", "protected_now", "fingerprint_changed"}
+cleanyourphone recheck --json        # {"reenabled", "unsilenced", "protected_now", "fingerprint_changed", "bisect_in_progress"}
 cleanyourphone backup                # an update changes the build: back up again first
 cleanyourphone reapply               # dry run; then: cleanyourphone reapply --yes
 cleanyourphone export --out mine.json
@@ -194,7 +196,10 @@ cleanyourphone import mine.json --json   # plan rows for this phone; apply with 
 
 `reapply` needs a backup for the current build, re-checks the protected list and roles, and skips
 packages an update removed. `import` refuses files over 1 MB or in another format (exit 2) and lists
-packages that are not installed, protected or role holders as blocked.
+packages that are not installed, protected, role holders or kept on after `bisect` as blocked
+(`"blocked": "kept on: found by bisect"`). While a `bisect` search is in progress, `recheck` does not
+list the apps it undid for a test (`"bisect_in_progress": true`) and `reapply` refuses until the
+search is finished or aborted.
 
 ## The wizard
 

@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import adb  # noqa: E402
 import bisect_search  # noqa: E402
 import checks  # noqa: E402
+import protected  # noqa: E402
 import test_silence as ts  # noqa: E402
 import test_simulation as sim  # noqa: E402
 
@@ -484,11 +485,33 @@ class ResumeAndHonestyTests(unittest.TestCase):
             import profiles
             with mock.patch.object(profiles, "never_for_phone", return_value={refused}):
                 code, out, err = sim.run_cli(device, "bisect", "abort")
+            # Now never-touch: dropped from the search and left on, never re-applied.
+            self.assertEqual(code, 0, out + err)
+            self.assertIn(f"SKIP {refused}: now protected (the matching profile marks it as never-touch); "
+                          f"leave it on; `cleanyourphone enable {refused}` clears the record", out)
+            self.assertNotIn("bisect abort", out + err)
+            self.assertEqual([i for i in items if is_undone(device, i)], [items[0]])
+            self.assertEqual(bisect(device, "status")[1]["state"], "aborted")
+
+    def test_abort_skips_a_reapply_the_phone_refuses_and_continues(self):
+        items = suspects(5)
+        refused = items[0][1]
+        with sim.simulated(ts.pixel(), backup=False) as device:
+            make_changes(device, items)
+            self.assertEqual(bisect(device, "start")[0], 0)
+            real = bisect_search.phone.disable_one
+
+            def disable_one(serial, package, *args, **kwargs):
+                if package == refused:
+                    raise SystemExit(2)  # e.g. pm disable-user refused by the phone
+                return real(serial, package, *args, **kwargs)
+
+            with mock.patch.object(bisect_search.phone, "disable_one", side_effect=disable_one):
+                code, out, err = sim.run_cli(device, "bisect", "abort")
             self.assertEqual(code, 2)
             self.assertIn(f"SKIP {refused}: it could not be changed again", out)
             self.assertIn("cleanyourphone restore", out)
             self.assertIn("still on: ", err)
-            self.assertIn(refused, err)
             self.assertEqual([i for i in items if is_undone(device, i)], [items[0]])
             self.assertEqual(bisect(device, "status")[1]["pending"], "abort")
             code, out, err = sim.run_cli(device, "restore")
@@ -625,6 +648,115 @@ class ResumeAndHonestyTests(unittest.TestCase):
             self.assertNotIn(package, adb.load_applied(device.serial).get("kept", {}))
             self.assertEqual(bisect(device, "status")[1]["state"], "aborted")
             self.assertTrue(is_undone(device, items[0]))
+
+
+UPDATER = "com.android.updater"
+WELLBEING = DISABLE[0]
+
+
+def protected_line_on(package):
+    return f"now protected ({protected.reason(package)}); leave it on; `cleanyourphone enable {package}` clears the record"
+
+
+class UpkeepDuringSearchTests(unittest.TestCase):
+    """recheck, doctor and reapply must not mistake apps undone for a test for apps turned back on."""
+
+    def test_apps_under_test_are_not_turned_back_on(self):
+        items = suspects(5)
+        with sim.simulated(ts.pixel(), backup=False) as device:
+            make_changes(device, items)
+            code, data, out, err = bisect(device, "start")
+            self.assertTrue(any(is_undone(device, i) for i in items))
+            code, out, err = sim.run_cli(device, "recheck", "--json")
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual(json.loads(out), {"reenabled": [], "unsilenced": [], "protected_now": [],
+                                               "fingerprint_changed": False, "bisect_in_progress": True})
+            code, out, err = sim.run_cli(device, "doctor")
+            self.assertNotIn("Turned on .", out)
+            code, out, err = sim.run_cli(device, "reapply", "--yes")
+            self.assertEqual(code, 2, out + err)
+            self.assertIn("finish or abort the search first: `cleanyourphone bisect status`", err)
+            self.assertTrue(any(is_undone(device, i) for i in items))
+            self.assertEqual(bisect(device, "abort")[0], 0)
+            code, out, err = sim.run_cli(device, "recheck", "--json")
+            self.assertFalse(json.loads(out)["bisect_in_progress"])
+
+    def test_an_app_turned_on_outside_the_test_is_still_reported(self):
+        items = suspects(5)
+        with sim.simulated(ts.pixel(), backup=False) as device:
+            make_changes(device, items)
+            code, data, out, err = bisect(device, "start")
+            outside = next(i for i in items if not is_undone(device, i))
+            self.assertEqual(outside[0], "silenced")
+            device.notifications[outside[1]] = True  # turned back on by hand, not by the search
+            code, out, err = sim.run_cli(device, "recheck", "--json")
+            data = json.loads(out)
+            self.assertEqual(data["unsilenced"], [outside[1]])
+            self.assertEqual(data["reenabled"], [])
+
+
+class ProtectedSuspectTests(unittest.TestCase):
+    def phone_with_updater(self):
+        device = ts.pixel()
+        device.enabled.add(UPDATER)
+        return device
+
+    def test_protected_suspect_is_dropped_at_start(self):
+        with sim.simulated(self.phone_with_updater(), backup=False) as device:
+            # An older version turned the updater off; an update turned it back on.
+            make_changes(device, [("disabled", UPDATER), ("disabled", WELLBEING)])
+            device.disabled.discard(UPDATER)
+            device.enabled.add(UPDATER)
+            code, out, err = sim.run_cli(device, "bisect", "start")
+            self.assertEqual(code, 0, out + err)
+            self.assertIn(f"SKIP {UPDATER}: {protected_line_on(UPDATER)}", out)
+            self.assertIn("Checking 1 change(s)", out)
+            self.assertNotIn(UPDATER, json.dumps(bisect(device, "status")[1]))
+            code, out, err = sim.run_cli(device, "bisect", "abort")
+            self.assertEqual(code, 0, out + err)
+            self.assertIn(UPDATER, device.enabled)  # never turned off again
+            self.assertIn(WELLBEING, device.disabled)
+            self.assertNotIn("bisect abort", out + err)
+
+    def test_protected_suspect_still_off_is_not_touched(self):
+        with sim.simulated(self.phone_with_updater(), backup=False) as device:
+            make_changes(device, [("disabled", UPDATER), ("disabled", WELLBEING)])
+            code, out, err = sim.run_cli(device, "bisect", "start")
+            self.assertIn(f"SKIP {UPDATER}: now protected", out)
+            self.assertIn(f"Turn it back on: cleanyourphone enable {UPDATER}", out)
+            self.assertIn(UPDATER, device.disabled)  # the search never changes it
+
+    def test_protected_mid_search_is_left_on_and_abort_finishes(self):
+        with sim.simulated(self.phone_with_updater(), backup=False) as device:
+            make_changes(device, [("disabled", UPDATER), ("disabled", WELLBEING)])
+            with mock.patch.dict(protected.EXACT):
+                del protected.EXACT[UPDATER]  # an older version: not protected yet
+                code, data, out, err = bisect(device, "start")
+            self.assertEqual(code, 0, out + err)
+            self.assertEqual(as_items(data["testing"]), [("disabled", UPDATER)])
+            self.assertIn(UPDATER, device.enabled)
+            code, out, err = sim.run_cli(device, "bisect", "abort")
+            self.assertNotIn(f"DISABLED {UPDATER}", out)
+            self.assertIn(UPDATER, device.enabled)
+            self.assertIn(WELLBEING, device.disabled)
+            self.assertNotIn("bisect abort", out + err)
+            self.assertNotIn("again", err)
+            self.assertIn(f"Left on because it is now protected: {UPDATER}", out)
+            self.assertEqual(bisect(device, "status")[1]["state"], "aborted")
+
+
+class NamesTests(unittest.TestCase):
+    def test_never_a_protected_label(self):
+        fake = [{"id": "x", "never": [{"package": "com.example.a", "why": "Protected by CleanYourPhone: Foo"}],
+                 "ask": [{"package": "com.example.b", "name": "Bee", "why": "Bee app: does things"},
+                         {"package": "com.example.c", "why": "Sea app: does things"}]}]
+        with mock.patch.object(bisect_search.profiles, "load_profiles", return_value=fake):
+            names = bisect_search.Names()
+            self.assertEqual(names("com.example.a"), "com.example.a")
+            self.assertEqual(names("com.example.b"), "Bee")
+            self.assertEqual(names("com.example.c"), "Sea app")
+            self.assertEqual(names("com.miui.msa.global"), "MIUI System Ads (MSA)")
+
 
 if __name__ == "__main__":
     unittest.main()

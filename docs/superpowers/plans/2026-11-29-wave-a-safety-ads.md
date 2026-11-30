@@ -27,8 +27,9 @@
 
 - `ads --json`: `{"brand": str, "sdk": int, "silence_supported": bool, "rows": [{"package", "kind", "action": "disable"|"silence", "name", "what", "breaks"}], "guides": [{"brand", "title", "steps": [str], "open": [{"package", "screen": "app"|"notifications"}]}]}` — texts in the `--lang` language.
 - `bisect <sub> --json`: `{"state": "idle"|"testing"|"found"|"not_caused"|"aborted", "testing": [{"kind": "disabled"|"silenced", "package"}], "remaining": int, "steps_left": int, "culprit": {"kind", "package", "name"} | null, "pending": "<answer>" | null, "together": [{"kind", "package"}]}`; `steps_left` is the worst case ceil(log2 n)+1 (1 when n=1).
-- `recheck --json`: `{"reenabled": [pkg], "unsilenced": [pkg], "protected_now": [{"package", "reason"}], "fingerprint_changed": bool}`.
+- `recheck --json`: `{"reenabled": [pkg], "unsilenced": [pkg], "protected_now": [{"package", "reason"}], "fingerprint_changed": bool, "bisect_in_progress": bool}`; while a search is in progress the apps it undid for a test are not listed, and `reapply` refuses.
 - `import FILE --json`: `{"rows": [{"package", "kind": "disabled"|"silenced", "why", "installed": bool, "blocked": str|null}]}`.
+- `reboot --wait --json`: `{"status": "ok"|"verify_failed"|"offline"|"unauthorized"|"wifi_dropped"|"timeout", "message": str, "next": str|null, "checks": [{"check", "status", "detail"}]}`; exit 0 for `ok`, 1 for `verify_failed`, 2 for the others; `checks` is filled only once the phone is back (`ok`, `verify_failed`); `next` is null for `ok`.
 - `doctor`/`connect` hints: `{"code", "message", "next"}`; codes `xiaomi_security_settings`, `oplus_permission_monitoring`.
 
 ## Review Focus

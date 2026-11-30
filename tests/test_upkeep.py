@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import adb  # noqa: E402
 import checks  # noqa: E402
 import phone  # noqa: E402
+import protected  # noqa: E402
 import upkeep  # noqa: E402
 import test_silence as ts  # noqa: E402
 import test_simulation as sim  # noqa: E402
@@ -97,7 +98,8 @@ class RecheckTests(unittest.TestCase):
             make_changes(device, disabled=[WELLBEING, TURBO], silenced=[GMAIL, YOUTUBE])
             data, _ = recheck_json(device)
             self.assertEqual(
-                data, {"reenabled": [], "unsilenced": [], "protected_now": [], "fingerprint_changed": False}
+                data, {"reenabled": [], "unsilenced": [], "protected_now": [], "fingerprint_changed": False,
+                       "bisect_in_progress": False}
             )
             turn_back_on(device, disabled=[WELLBEING], silenced=[GMAIL])
             data, _ = recheck_json(device)
@@ -107,6 +109,8 @@ class RecheckTests(unittest.TestCase):
             self.assertEqual(upkeep.recheck(device.serial), data)
             code, out, err = run(device, "recheck")
             self.assertEqual(code, 0, out + err)
+            self.assertIn("Turned back on (by an update or by hand): 1", out)
+            self.assertNotIn("by the system", out)
             self.assertIn(WELLBEING, out)
             self.assertIn(GMAIL, out)
             self.assertIn("cleanyourphone reapply", out)
@@ -180,7 +184,8 @@ class RecheckTests(unittest.TestCase):
             self.assertNotIn("It is on", out)
             turn_back_on(device, disabled=[UPDATER])
             code, out, err = run(device, "recheck")
-            self.assertIn(f"It is on; run `cleanyourphone enable {UPDATER}` to clear the old record", out)
+            self.assertIn(f"now protected ({protected.reason(UPDATER)}); leave it on; "
+                          f"`cleanyourphone enable {UPDATER}` clears the record", out)
             self.assertNotIn("it should be on", out)
 
 
@@ -467,7 +472,7 @@ class DoctorTests(unittest.TestCase):
             turn_back_on(device, disabled=[WELLBEING, TURBO], silenced=[GMAIL])
             code, out, err = run(device, "doctor")
             self.assertEqual(code, 0, out + err)
-            self.assertIn("Turned on .. 3 app(s) the system turned back on", out)
+            self.assertIn("Turned on .. 3 app(s) turned back on (by an update or by hand)", out)
             self.assertIn("Protected .. 1 app(s)", out)
             self.assertIn(f"cleanyourphone enable {UPDATER}", out)
 
@@ -487,6 +492,28 @@ class DoctorTests(unittest.TestCase):
             self.assertEqual(code, 0, out + err)
             self.assertIn("cannot identify this phone", out)
             self.assertNotIn("Turned on .", out)
+
+
+class KeptImportTests(unittest.TestCase):
+    def test_kept_packages_are_blocked(self):
+        with sim.simulated(ts.pixel(), backup=False) as device, tempfile.TemporaryDirectory() as temp:
+            make_changes(device, kept=[(WELLBEING, "disabled"), (GMAIL, "silenced")])
+            path = Path(temp) / "selection.json"
+            path.write_text(json.dumps({
+                "format": "cleanyourphone-selection/1", "brand": "google", "model": "Pixel 8", "android": "16",
+                "packages": [{"package": WELLBEING, "why": "ads"}, {"package": TURBO, "why": "ads"}],
+                "silenced": [{"package": GMAIL, "why": "spam"}, {"package": WELLBEING, "why": "spam"}],
+            }), encoding="utf-8")
+            code, out, err = run(device, "import", str(path), "--json")
+            self.assertEqual(code, 0, out + err)
+            rows = {(r["kind"], r["package"]): r for r in json.loads(out)["rows"]}
+            self.assertEqual(rows[("disabled", WELLBEING)]["blocked"], "kept on: found by bisect")
+            self.assertEqual(rows[("silenced", GMAIL)]["blocked"], "kept on: found by bisect")
+            self.assertIsNone(rows[("disabled", TURBO)]["blocked"])
+            self.assertIsNone(rows[("silenced", WELLBEING)]["blocked"])  # kept only as a disabled app
+            code, out, err = run(device, "import", str(path))
+            self.assertIn(f"BLOCKED {WELLBEING}: kept on: found by bisect", out)
+            self.assertNotIn(f"cleanyourphone disable {WELLBEING}", out)
 
 
 if __name__ == "__main__":

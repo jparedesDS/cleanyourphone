@@ -31,21 +31,25 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 try:  # imported as tools.bisect_search
-    from . import adb, catalog, checks, phone, profiles, silence, ui
+    from . import adb, catalog, checks, phone, profiles, protected, silence, ui, upkeep
 except ImportError:  # run from tools/
     import adb  # type: ignore
     import catalog  # type: ignore
     import checks  # type: ignore
     import phone  # type: ignore
     import profiles  # type: ignore
+    import protected  # type: ignore
     import silence  # type: ignore
     import ui  # type: ignore
+    import upkeep  # type: ignore
 
 KINDS = ("disabled", "silenced")
 JOURNAL_SECTION = {"disabled": "packages", "silenced": "silenced"}
 BATCH = 5
 TERMINAL = ("found", "not_caused", "aborted")
 FOUND_REASON = "found by bisect"
+# A profile `why` that only says the app is protected is not a name.
+NOT_A_NAME = "Protected by CleanYourPhone"
 
 
 def state_path() -> Path:
@@ -204,7 +208,8 @@ def suspects_from(applied: Dict[str, Any], last_session: bool) -> List[Dict[str,
 
 
 class Names:
-    """Plain names: the ads catalog first, then a matching profile, else the package."""
+    """Plain names: the ads catalog first, then a profile's `name` (or the start of its `why`), else
+    the package. Never a label that only says the app is protected."""
 
     def __init__(self, probe: Optional[Dict[str, Any]] = None):
         self.probe = probe or {}
@@ -224,7 +229,7 @@ class Names:
                     if not isinstance(item, dict) or not item.get("package"):
                         continue
                     text = str(item.get("name") or str(item.get("why", "")).split(":")[0]).strip()
-                    if text:
+                    if text and not text.startswith(NOT_A_NAME):
                         table[str(item["package"])] = text
         try:
             for entry in catalog.load_ads().get("entries", []):
@@ -315,7 +320,14 @@ def describe(entry: Optional[Dict[str, Any]], names: Names) -> str:
     if state == "aborted":
         if entry.get("ended_by") == "restore":
             return "The search was stopped: `restore` put everything back as before the cleanup."
-        return "The search was stopped. Every change is back in place, as before the search."
+        left_on = [item["package"] for item in entry.get("left_on") or [] if item.get("on")]
+        text = "The search was stopped. Every change is back in place, as before the search."
+        if left_on:
+            text = (
+                "The search was stopped. Every other change is back in place, as before the search.\n"
+                "Left on because it is now protected: " + ", ".join(left_on) + " (see the SKIP lines above)."
+            )
+        return text
     lines = []
     pending = _pending_answer(entry)
     if pending:
@@ -426,9 +438,24 @@ class Phone:
         return False
 
 
+def _now_blocked(ph: Phone, item: Dict[str, str], holders, ime) -> Optional[str]:
+    """Why a suspect must not be changed again now: protected, never-touch, a role holder, or (to
+    silence) an alarm app."""
+    package = item["package"]
+    return (
+        protected.reason(package)
+        or ("the matching profile marks it as never-touch" if package in ph.never else None)
+        or profiles.role_conflict(package, holders, ime)
+        or (silence.ALARM_REASON if item["kind"] == "silenced" and package in ph.alarms() else None)
+    )
+
+
 def prune(ph: Phone, entry: Dict[str, Any]) -> List[Dict[str, str]]:
-    """Drop suspects that are gone (uninstalled after an OTA) or no longer in the journal."""
+    """Drop suspects that are gone (uninstalled after an OTA), no longer in the journal, or now
+    protected / never-touch / a role holder. A dropped suspect is never changed again: one that is
+    on stays on, and the SKIP line says how to clear its record."""
     installed = ph.installed()
+    holders, ime = phone.guard_roles(ph.serial, ph.probe)
     drop = []
     for item in entry["suspects"]:
         package = item["package"]
@@ -438,6 +465,13 @@ def prune(ph: Phone, entry: Dict[str, Any]) -> List[Dict[str, str]]:
         elif package not in ph.applied.get(JOURNAL_SECTION[item["kind"]], {}) and not _found_kept(ph.applied, item):
             print(f"SKIP {package}: no longer in the undo record (changed by hand?); leaving it as it is")
             drop.append(item)
+        else:
+            reason = _now_blocked(ph, item, holders, ime)
+            if reason:
+                on = bool(ph.undone_now([item]))
+                print(f"SKIP {package}: {upkeep.protected_line(package, reason, on, item['kind'])}")
+                drop.append(item)
+                entry.setdefault("left_on", []).append({**item, "on": on})
     if drop:
         for field in ("suspects", "remaining", "testing", "undone", "together"):
             entry[field] = _without(entry.get(field) or [], drop)
