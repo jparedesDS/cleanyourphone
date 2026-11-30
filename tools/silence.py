@@ -30,6 +30,7 @@ KNOWN_CLOCKS = frozenset({
     "com.android.deskclock",
     "com.google.android.deskclock",
     "com.oneplus.deskclock",
+    "com.qualcomm.qti.poweroffalarm",
     "com.sec.android.app.clockpackage",
 })
 ALARM_REASON = "it shows your alarms; silencing it can hide the alarm screen"
@@ -128,7 +129,11 @@ def silence_one(
             print(f"SKIP {package}: nothing to silence")
             return False
         if recorded[package] is not True:
-            print(f"SKIP {package}: already silenced")
+            if adb.notification_grant(serial, package) is True:
+                # Off in the backup, on now: silencing it would make restore leave it off.
+                print(f"SKIP {package}: notifications were off at backup time; run `backup` again")
+            else:
+                print(f"SKIP {package}: already silenced")
             return False
 
     current = adb.notification_grant(serial, package)

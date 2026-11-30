@@ -177,5 +177,28 @@ class AdsOpenTests(unittest.TestCase):
         self.assertEqual(device.started, [])
 
 
+class SpanishLabelTests(unittest.TestCase):
+    def test_spanish_human_output_has_accented_labels(self):
+        device = xiaomi()
+        with sim.simulated(device, backup=False):
+            code, human, _ = sim.run_cli(device, "ads")
+            code_es, human_es, err = sim.run_cli(device, "ads", "--lang", "es")
+        self.assertEqual(code_es, 0, err)
+        self.assertNotEqual(human, human_es)
+        for label in ("Nombre: ", "  Acción: ", "  Qué es: ", "  Qué deja de funcionar: "):
+            self.assertIn(label, human_es)
+        for label in ("NAME:", "ACTION:", "WHAT IT IS:", "WHAT BREAKS:", "Accion", "Que es", "Que se rompe"):
+            self.assertNotIn(label, human_es)
+        self.assertIn("desactivar", human_es)
+
+    def test_spanish_empty_message_has_accents(self):
+        device = xiaomi()
+        device.enabled.difference_update({MSA, ANALYTICS, VIDEO, MIPICKS})
+        with sim.simulated(device, backup=False):
+            code, out, err = sim.run_cli(device, "ads", "--lang", "es")
+        self.assertEqual(code, 0, err)
+        self.assertIn("No hay fuentes de anuncios conocidas en este móvil.", out)
+
+
 if __name__ == "__main__":
     unittest.main()

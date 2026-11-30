@@ -560,7 +560,7 @@ def cmd_ads(args: argparse.Namespace) -> int:
         ui.print_json(result)
         return 0
     es = args.lang == "es"
-    labels = ("Nombre", "Accion", "Que es", "Que se rompe") if es else ("NAME", "ACTION", "WHAT IT IS", "WHAT BREAKS")
+    labels = ("Nombre", "Acción", "Qué es", "Qué deja de funcionar") if es else ("NAME", "ACTION", "WHAT IT IS", "WHAT BREAKS")
     verbs = {"disable": "desactivar", "silence": "silenciar"} if es else {"disable": "disable", "silence": "silence"}
     for row in rows:
         print(f"{labels[0]}: {row['name']} ({row['package']})")
@@ -568,7 +568,7 @@ def cmd_ads(args: argparse.Namespace) -> int:
         print(f"  {labels[2]}: {row['what']}")
         print(f"  {labels[3]}: {row['breaks']}")
     if not rows:
-        print("No hay fuentes de anuncios conocidas en este movil." if es else "No known ad sources on this phone.")
+        print("No hay fuentes de anuncios conocidas en este móvil." if es else "No known ad sources on this phone.")
     for guide in guides:
         print()
         print(guide["title"])

@@ -557,5 +557,42 @@ class ReviewLeftoverTests(unittest.TestCase):
             self.assertNotIn("notification", err)
 
 
+class FinalReviewTests(unittest.TestCase):
+    def test_off_at_backup_but_on_now_asks_for_a_new_backup(self):
+        device = pixel()
+        device.notifications[MUSIC] = False
+        with sim.simulated(device, backup=False):
+            backup(device)
+            device.notifications[MUSIC] = True  # turned on by hand after the backup
+            code, out, err = sim.run_cli(device, "silence", MUSIC)
+            self.assertEqual(code, 0, out + err)
+            self.assertIn(f"SKIP {MUSIC}: notifications were off at backup time; run `backup` again", out)
+            self.assertNotIn("already silenced", out)
+            self.assertTrue(device.notifications[MUSIC])
+            self.assertEqual(journal(device.serial).get("silenced", {}), {})
+
+    def test_unsilence_outside_the_journal_says_so(self):
+        device = pixel()
+        device.notifications[MUSIC] = False
+        with sim.simulated(device, backup=False):
+            backup(device)
+            code, out, err = sim.run_cli(device, "unsilence", MUSIC)
+            self.assertEqual(code, 0, out + err)
+            self.assertIn(f"NOTE: {MUSIC} was not silenced by CleanYourPhone", out)
+            self.assertIn(f"UNSILENCED {MUSIC}", out)
+            self.assertTrue(device.notifications[MUSIC])
+            # A journaled one gets no note.
+            backup(device)  # granted in this backup
+            code, out, err = sim.run_cli(device, "silence", MUSIC)
+            self.assertIn(f"SILENCED {MUSIC}", out)
+            code, out, err = sim.run_cli(device, "unsilence", MUSIC)
+            self.assertIn(f"UNSILENCED {MUSIC}", out)
+            self.assertNotIn("NOTE:", out)
+
+    def test_profile_alarm_app_is_a_known_clock(self):
+        import silence
+        self.assertIn("com.qualcomm.qti.poweroffalarm", silence.KNOWN_CLOCKS)
+
+
 if __name__ == "__main__":
     unittest.main()

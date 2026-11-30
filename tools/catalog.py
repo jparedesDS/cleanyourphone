@@ -183,7 +183,10 @@ def validate_ads(data: Dict[str, Any]) -> List[str]:
         if not isinstance(guide, dict):
             errors.append(f"{where}: must be an object")
             continue
-        if guide.get("brand") != "any" and guide.get("brand") not in BRANDS:
+        if guide.get("brand") == "any":
+            # `guides_for` shows a guide only on its own brand; "any" would never be shown.
+            errors.append(f"{where}: brand 'any' is not allowed for a guide; name one brand")
+        elif guide.get("brand") not in BRANDS:
             errors.append(f"{where}: unknown brand {guide.get('brand')!r}")
         _check_text(guide.get("title"), where, "title", errors)
         _check_steps(guide.get("steps"), where, errors)

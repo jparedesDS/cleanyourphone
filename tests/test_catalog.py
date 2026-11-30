@@ -270,5 +270,15 @@ class CatalogDirTest(unittest.TestCase):
             self.assertIn(str(bad), str(ctx.exception))
 
 
+class FinalReviewTests(unittest.TestCase):
+    def test_guide_for_any_brand_is_rejected(self):
+        # guides_for matches one brand exactly, so a guide for "any" would never be shown.
+        data = _sample()
+        data["guides"][0]["brand"] = "any"
+        errors = catalog.validate_ads(data)
+        self.assertTrue(any("guides[0]" in e and "any" in e for e in errors), errors)
+        self.assertEqual(catalog.guides_for(data, "xiaomi", "en"), [])
+
+
 if __name__ == "__main__":
     unittest.main()

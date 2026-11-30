@@ -890,6 +890,8 @@ def cmd_unsilence(args: argparse.Namespace) -> int:
         ui.die(silence.unsupported_message(list(dict.fromkeys(args.packages))))
     applied = load_applied(serial)
     for package in dict.fromkeys(args.packages):
+        if package not in (applied.get("silenced") or {}):
+            print(f"NOTE: {package} was not silenced by CleanYourPhone; turning its notifications on anyway.")
         silence.unsilence_one(serial, package, applied)
     return 0
 
@@ -1426,7 +1428,23 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def utf8_streams() -> None:
+    """Write UTF-8 when stdout/stderr are piped (an agent reads them): on Windows a pipe defaults to
+    the ANSI code page, which cannot print Spanish accents or symbols. A terminal is left alone."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            if stream.isatty():
+                continue
+            reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError, AttributeError):
+            pass
+
+
 def main(argv: Optional[List[str]] = None) -> int:
+    utf8_streams()
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
