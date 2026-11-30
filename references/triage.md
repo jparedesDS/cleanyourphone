@@ -87,9 +87,10 @@ Ask only about the ones that are in this phone's plan, one question per message.
 - VPN, private DNS apps, password managers, authenticators, banking, payments, work apps.
 - Accessibility services, parental controls, smartwatch companions, Find My Device.
 - Emergency alerts, cell broadcast, Android Auto, Wear OS, Nearby Share/Quick Share.
-- OTA/firmware updaters: keep them unless the person explicitly accepts updating by hand. The main
-  system updaters (Xiaomi, Samsung, Motorola, Oppo/OnePlus/Realme) are protected and never offered:
-  a phone that cannot update is less safe than one with a few extra apps.
+- OTA/firmware updaters: the main system updaters (Xiaomi, Samsung, Motorola, Oppo/OnePlus/Realme)
+  are protected and never offered, so never ask about them: a phone that cannot update is less safe
+  than one with a few extra apps. Ask "keep automatic updates, or update by hand?" only for an
+  updater that is not protected, and keep it unless the person explicitly accepts updating by hand.
 
 ## Never
 

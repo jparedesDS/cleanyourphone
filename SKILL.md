@@ -144,9 +144,9 @@ Open a file in `references/` only when a step sends you there. Not on disk: read
   it (unknown means keep). Android 8–12: mark `silence` rows "you do this on the phone". If they want more:
   "What bothers you most: ads, battery, slowness, storage, or all of it?" Then ask only what matters
   for the apps in this phone's plan, one per message, at most about 10; group similar apps ("Do you
-  use a smartwatch with this phone?"). A system updater in the plan: "Keep automatic system updates
-  (recommended), or update by hand?" Never ask the person to judge a package name. Show the plan as
-  a short table (app, why, what would stop working, action). Always end: "Shall I go ahead with these?"
+  use a smartwatch with this phone?"). An updater the CLI does not protect: "Keep its automatic updates
+  (recommended), or update by hand?" Never ask about protected ones or ask the person to judge a
+  package name. Plan as a short table (app, why, what would stop working, action). End: "Shall I go ahead with these?"
 - **Run**: only ads and spam: `cleanyourphone ads --json` (`--lang es` when you speak Spanish).
   More: `cleanyourphone plan --profile <profile-id>` (the id from `doctor`, or from
   `cleanyourphone profiles`), `cleanyourphone roles` and `cleanyourphone protected`. No profile, or
@@ -172,8 +172,8 @@ Open a file in `references/` only when a step sends you there. Not on disk: read
   and any already done is noted. Keep updaters unless they chose updating by hand.
 - **If it fails**:
   - A disable or silence prints `SecurityException` or `Error`, or the change did not happen: stop
-    and relay any `HINT:` line (Xiaomi: **USB debugging (Security settings)**; `references/triage.md`,
-    Brand notes). Otherwise the firmware refuses; there is nothing to debloat there.
+    and relay the hint at the end of the `error:` text (Xiaomi: **USB debugging (Security settings)**;
+    `references/triage.md`, Brand notes). No hint: the firmware refuses; nothing to debloat there.
   - `verify` fails, or the dialer, SMS, Home, keyboard, notifications, mobile data, Wi-Fi, Bluetooth
     or Play Services stops working: `cleanyourphone enable <the batch>` (silenced: `unsilence`) at
     once, then stop and open `references/recovery.md`.
