@@ -38,13 +38,14 @@ repository.
 | `SKILL.md` | The product: agent-agnostic procedure and safety rules. |
 | `PROMPT.md`, `PROMPT.es.md` | Short prompts for agents that do not load skills. |
 | `README.md`, `README.es.md` | Front page and Spanish translation. |
-| `tools/phone.py` | The CLI: `doctor`, `probe`, `backup`, `list`, `roles`, `plan`, `apply`, `wizard`, `connect`, `disable`, `enable`, `silence`, `unsilence`, `restore`, `verify`, `ads`, `bisect`, `recheck`, `reapply`, `export`, `import`, `battery`, `dns`, `report`, `profiles`, `protected`, `validate`. |
+| `tools/phone.py` | The CLI: `doctor`, `probe`, `backup`, `list`, `roles`, `plan`, `apply`, `wizard`, `connect`, `disable`, `enable`, `silence`, `unsilence`, `restore`, `verify`, `ads`, `bisect`, `recheck`, `reapply`, `export`, `import`, `reboot`, `battery`, `dns`, `report`, `profiles`, `protected`, `validate`. |
 | `tools/connect.py`, `tools/qr.py` | `cleanyourphone connect` (QR pairing, USB diagnosis) and its QR encoder. |
 | `tools/catalog.py` | Loads and validates `catalog/ads.json`; builds the `ads` rows and brand guides. |
 | `tools/brand_text.py` | Brand hints (en/es) for `doctor`, `connect` and refusals, e.g. Xiaomi's second USB switch. |
 | `tools/silence.py` | `silence` / `unsilence`: notification permission on Android 13+, alarm-app guard. |
 | `tools/bisect_search.py` | `bisect`: finds which change broke something; state per phone, resumable. |
 | `tools/upkeep.py` | `recheck`, `reapply`, `export`, `import`: after an update, a reset or for another phone. |
+| `tools/reboot.py` | `reboot --wait`: one restart, bounded waits, then `verify`. |
 | `catalog/` | `ads.json`: ad and spam sources and brand guides, written from scratch, each with a source. |
 | `references/` | Detail the guided 7-step `SKILL.md` links to: connect, triage, ads.md, recovery, dns, manual-adb, feedback. |
 | `tools/protected.py` | Packages that must never be disabled. Source of truth. |

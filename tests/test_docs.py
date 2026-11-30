@@ -56,7 +56,7 @@ class DocsTest(unittest.TestCase):
         cli = (ROOT / "docs" / "CLI.md").read_text(encoding="utf-8")
         for needle in ("`ads", "`ads open", "--notifications", "`silence", "`unsilence", "bisect start",
                        "bisect fixed", "bisect still-broken", "bisect status", "bisect abort",
-                       "`recheck", "`reapply", "`export", "`import"):
+                       "`recheck", "`reapply", "`export", "`import", "reboot --wait"):
             with self.subTest(document="docs/CLI.md", needle=needle):
                 self.assertIn(needle, cli)
         safety = (ROOT / "docs" / "SAFETY.md").read_text(encoding="utf-8")
@@ -66,9 +66,15 @@ class DocsTest(unittest.TestCase):
         for name in ("CLAUDE.md", "AGENTS.md"):
             text = (ROOT / name).read_text(encoding="utf-8")
             for needle in ("tools/catalog.py", "tools/brand_text.py", "tools/silence.py",
-                           "tools/bisect_search.py", "tools/upkeep.py", "`catalog/`", "ads.md"):
+                           "tools/bisect_search.py", "tools/upkeep.py", "`catalog/`", "ads.md",
+                           "tools/reboot.py", "`reboot`"):
                 with self.subTest(document=name, needle=needle):
                     self.assertIn(needle, text)
+
+    def test_ads_doc_points_to_the_ads_command(self):
+        head = (ROOT / "docs" / "ADS.md").read_text(encoding="utf-8").split(chr(10) + "## ", 1)[0]
+        self.assertIn("cleanyourphone ads", head)
+        self.assertIn("CLI.md", head)
 
     def test_serial_is_documented_as_a_global_option(self):
         for name in ("docs/CONNECT.md", "docs/TROUBLESHOOTING.md"):

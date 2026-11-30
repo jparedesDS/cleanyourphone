@@ -329,6 +329,9 @@ class UnidentifiedPhoneTests(unittest.TestCase):
             text = report.read_text(encoding="utf-8")
             self.assertIn("unknown", text)
             self.assertNotIn(WIFI_IP, text)
+            code, out, err = sim.run_cli(device, "--json", "report")
+            self.assertEqual(code, 0, out + err)
+            self.assertIs(json.loads(out[out.index("{"):])["identified"], False)
 
     def test_verify_warns_instead_of_aborting(self):
         device = self.phone()

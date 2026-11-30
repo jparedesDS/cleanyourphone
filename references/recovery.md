@@ -46,10 +46,13 @@ halves the list again. Every step goes through the same guards as `disable` and 
 4. The search ends with one of these, already put in place by the CLI; say it in plain words:
    - `found`: the app named in `culprit` stays on, every other change is back, and `ads` will not
      offer it again.
-   - `not_caused`: it still failed with every change undone, so CleanYourPhone did not cause it;
-     every change is back. If `together` is not empty, the problem went away only with those apps
-     on together: ask if they want to keep them all on (`cleanyourphone enable <package>` or
-     `cleanyourphone unsilence <package>`, one batch of at most 5).
+   - `not_caused` with a non-empty `together`: undoing those apps together made it work, but no
+     single one did; they may work together. Every change is back in place. Ask if they want to keep
+     them all on (`cleanyourphone enable <package>` or `cleanyourphone unsilence <package>`, at most
+     5 per batch). Do not say CleanYourPhone did not cause it.
+   - `not_caused` with an empty `together`: it still failed with every change undone, so
+     CleanYourPhone did not cause it; every change is back. Look for another cause (an update, a
+     setting, the app itself).
 
 **Resume.** Lost track, a new session, or the cable came out: `cleanyourphone bisect status` shows
 the current test and what to ask. `doctor` also prints a `Bisect` line while a search is open. If

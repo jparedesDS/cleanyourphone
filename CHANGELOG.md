@@ -25,6 +25,8 @@ All notable changes to CleanYourPhone are documented here. The format is based o
   and turn it off again through every guard. `export` and `import`: keep your choices in a file
   (no serial or fingerprint) and plan them on a phone after a reset.
 - `references/ads.md`: how the skill relays the ads list, silence and the brand guides.
+- `cleanyourphone reboot --wait`: restarts the phone once, waits a bounded time and checks it, with a
+  plain next step when the phone does not come back (locked, not authorised, Wi-Fi dropped).
 
 ### Changed
 

@@ -92,7 +92,8 @@ Override them with environment variables:
 | `bench snapshot [--label before\|after]` | Save RAM, processes, package counts, animation/refresh and DNS state. |
 | `bench compare BEFORE AFTER` | Compare two snapshots; writes a Markdown report. |
 | `bench list` | List saved snapshots, newest first. |
-| `battery`, `report` | Battery baselines and reporting helpers. `report` still writes a report (without backup or undo record) when the phone cannot be identified over Wi-Fi. |
+| `reboot --wait [--timeout SECONDS]` | Restarts the phone once, waits for it (default 180 s) and runs `verify` (0.5.0). See below. |
+| `battery`, `report` | Battery baselines and reporting helpers. `report` still writes a report (without backup or undo record, `"identified": false` in `--json`) when the phone cannot be identified over Wi-Fi. |
 | `profiles`, `protected`, `validate` | Catalog, protected list and profile validation. |
 
 Run `cleanyourphone --help` or `cleanyourphone <command> --help` for the full list.
@@ -142,6 +143,22 @@ role holders and alarm apps, at most five per call, a read-back check and the un
 that never asked to send notifications prints `SKIP <pkg>: nothing to silence`. `unsilence` runs
 `pm grant`. On Android 12 or older it stops with `silence_unsupported` and points to
 `ads open PKG --notifications`, where the person switches notifications off by hand (not recorded).
+
+## Reboot
+
+```bash
+cleanyourphone reboot --wait                 # sync, restart once, wait, then verify
+cleanyourphone --json reboot --wait --timeout 240
+```
+
+It replaces raw `adb reboot`, `adb wait-for-device` and `getprop sys.boot_completed` polling, which
+hang or time out in an agent's shell. Every wait is bounded: the command never waits longer than
+`--timeout` (default 180 s) before `verify`, and each adb call gets at most the time left; give the
+shell command about two minutes more than `--timeout`. Exit `0`: restarted and `verify` passed;
+`1`: restarted but a check failed (`verify_failed`); `2`: `offline`, `unauthorized` (unlock the
+phone and accept the prompt), `wifi_dropped` (turn Wireless debugging on again and run
+`cleanyourphone connect --qr`) or `timeout`. JSON: `{"status", "message", "next", "checks"}`.
+Without `--wait` it refuses and does nothing.
 
 ## Bisect
 

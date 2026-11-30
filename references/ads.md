@@ -23,20 +23,25 @@ Send one message with every row, in plain words, then one question:
 - `name`: what to call the app. The package name can go at the end in small print, or not at all.
 - `what`: what the app is, in one line.
 - `breaks`: what stops working. Say it as it is; "Nothing you use" is a fine answer.
-- `action`: say "turn off" for `disable` and "turn off its notifications" for `silence`.
+- `action`: say "turn off" for `disable` and "turn off its notifications" for `silence`. On Android
+  8 to 12 (`silence_supported` is false) a `silence` row is a step the person does on the phone: say
+  "you do this on the phone" ("lo haces tú en el teléfono").
 
 Then ask: "Untick anything you use. Shall I go ahead with the rest?" Wait for the answer. If they
-ask about one row, answer it and ask again; do not move on with a half-reviewed list. Only the rows
-still ticked go to Step 6. No rows: say the phone has no known ad sources from this list, then offer
+ask about one row, answer it and ask again; do not move on with a half-reviewed list. If they are
+unsure about a row, untick it: unknown means keep. Only the rows still ticked go to Step 6. No rows: say the phone has no known ad sources from this list, then offer
 the brand guide below or Private DNS (`references/dns.md`).
 
 Example in Spanish (one message):
 
 > Encontré estas fuentes de anuncios. Desmarca lo que uses:
-> 1. Anuncios del sistema MIUI: pone anuncios dentro de las apps de Xiaomi. Se rompe: nada que uses. (desactivar)
-> 2. GetApps: la tienda de Xiaomi; envía avisos para instalar juegos. (silenciar sus notificaciones)
+> 1. Anuncios del sistema MIUI: pone anuncios dentro de las apps de Xiaomi. Deja de funcionar: nada
+>    que uses. (desactivar)
+> 2. Mi Video: el reproductor de vídeo de Xiaomi; envía vídeos sugeridos y ofertas. Deja de funcionar:
+>    nada, los vídeos se siguen viendo sin sus avisos. (quitar sus avisos; en Android 12 o anterior lo
+>    haces tú en el teléfono y yo te abro la pantalla)
 >
-> ¿Sigo con el resto?
+> Si no estás seguro de alguna, desmárcala. ¿Sigo con el resto?
 
 ## Silence or disable
 
@@ -49,8 +54,9 @@ Example in Spanish (one message):
   `silence` stops with `silence_unsupported`. Each silence row becomes an "open this screen on your
   phone" step: say "I'll open the notification settings of <name> on your phone. Switch off its
   notifications and tell me when it's done.", run `cleanyourphone ads open <package> --notifications`,
-  wait for "done". Nothing is recorded: `restore` cannot undo it, the person switches it back on in
-  the same screen.
+  wait for "done". Nothing is recorded and there is nothing to verify: `restore` cannot undo it. In
+  the Step 7 report list these apart as "undo by hand: turn notifications back on in that app's
+  settings", and never say `restore` covers them.
 - `SKIP <package>: nothing to silence` means that app never asked to send notifications. Not a
   failure: note it and go on.
 

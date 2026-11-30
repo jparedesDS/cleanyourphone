@@ -374,7 +374,8 @@ def cmd_report(args: argparse.Namespace) -> int:
     print(f"Report written to {path}")
     if args.json:
         ui.print_json(
-            {"path": str(path), "packages": packages, "silenced": silenced, "checks": result, "dns": dns}
+            {"path": str(path), "identified": not unidentified, "packages": packages, "silenced": silenced,
+             "checks": result, "dns": dns}
         )
     return 1 if checks.has_failures(result) else 0
 

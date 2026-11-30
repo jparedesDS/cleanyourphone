@@ -509,6 +509,7 @@ class ReportTests(unittest.TestCase):
             code, out, err = sim.run_cli(device, "--json", "report")
             data = json.loads(out[out.index("{"):])
             self.assertIn(MUSIC, data["silenced"])
+            self.assertIs(data["identified"], True)
             text = Path(data["path"]).read_text(encoding="utf-8")
             self.assertIn("## Notifications silenced by this tool", text)
             self.assertIn(f"`{MUSIC}`", text)

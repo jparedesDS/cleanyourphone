@@ -23,7 +23,7 @@ from typing import Any, Dict, List, Optional, Tuple
 VERSION = "0.5.0"
 
 try:  # imported as tools.phone
-    from . import adb, brand_text, checks, connect, connect_text, extra, profiles, protected, silence, ui
+    from . import adb, brand_text, checks, connect, connect_text, extra, profiles, protected, reboot, silence, ui
 except ImportError:  # run as tools/phone.py
     import adb  # type: ignore
     import brand_text  # type: ignore
@@ -33,6 +33,7 @@ except ImportError:  # run as tools/phone.py
     import extra  # type: ignore
     import profiles  # type: ignore
     import protected  # type: ignore
+    import reboot  # type: ignore
     import silence  # type: ignore
     import ui  # type: ignore
 
@@ -1419,6 +1420,7 @@ def build_parser() -> argparse.ArgumentParser:
     verify.set_defaults(func=cmd_verify)
 
     extra.add_subparsers(sub)
+    reboot.add_subparsers(sub, _seconds)
     _bisect().add_subparsers(sub)
     _upkeep().add_subparsers(sub)
     return parser

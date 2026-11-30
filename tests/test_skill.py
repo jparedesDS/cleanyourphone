@@ -197,6 +197,36 @@ class SkillTest(unittest.TestCase):
             with self.subTest(step=7, needle=needle):
                 self.assertIn(needle, flat[7])
 
+    def test_fix_round_guidance(self):
+        """Restarts through `reboot --wait`, unsure rows unticked, manual steps undone by hand."""
+        text = skill_text()
+        steps = dict(step_sections(text))
+        flat = {number: " ".join(body.split()) for number, body in steps.items()}
+        self.assertIn("unknown means keep", flat[5])
+        self.assertIn("you do this on the phone", flat[5])
+        self.assertIn("cleanyourphone reboot --wait", flat[6])
+        self.assertIn("cleanyourphone reboot --wait", flat[7])
+        for raw in ("adb reboot", "wait-for-device", "sys.boot_completed", "adb shell sync"):
+            with self.subTest(raw=raw):
+                self.assertNotIn(raw, flat[7])
+        for needle in ("wifi_dropped", "cleanyourphone connect --qr", "scan the code again", "undo by hand",
+                       "adb kill-server", "Revocar autorizaciones de depuración USB", "NFC payment",
+                       "Wi-Fi calling", "smartwatch", "always call"):
+            with self.subTest(step=7, needle=needle):
+                self.assertIn(needle, flat[7])
+        self.assertIn("USB debugging (Security settings)", flat[2])
+        stops = " ".join(text.split("## Stop conditions", 1)[1].split(chr(10) + "## ", 1)[0].split())
+        self.assertIn("Unknown is not permission".lower(), stops.lower())
+        self.assertIn("Ajustes", stops)
+        self.assertIn("Never remove users with adb", stops)
+        rule7 = " ".join(text.split("7. **Reboot", 1)[1].split("8. **", 1)[0].split())
+        self.assertIn("more than 10", rule7)
+        self.assertIn("docs/BATTERY.md", text)
+        ads = " ".join((REFERENCES / "ads.md").read_text(encoding="utf-8").split())
+        self.assertIn("If they are unsure about a row, untick it: unknown means keep.", ads)
+        self.assertIn("Deja de funcionar:", ads)
+        self.assertIn("lo haces tú en el teléfono", ads)
+
     def test_recovery_has_the_bisect_flow(self):
         text = (REFERENCES / "recovery.md").read_text(encoding="utf-8")
         for needle in ("bisect start", "bisect fixed", "bisect still-broken", "bisect status",
