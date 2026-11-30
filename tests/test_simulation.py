@@ -145,6 +145,8 @@ class FakeDevice:
                 return self.result(out="".join(f"[{k}]: [{v}]\n" for k, v in sorted(self.props.items())))
             if key == "sys.boot_completed":
                 return self.result(out="1\n")
+            if key == "sys.user.0.ce_available":  # unlocked once since boot (`reboot --wait`)
+                return self.result(out="true\n")
             return self.result(out=str(self.props.get(key, "")) + "\n")
         if command == "dumpsys battery":
             return self.result(out="Current Battery Service state:\n  level: 82\n  status: 2\n  health: 2\n")

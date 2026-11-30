@@ -190,9 +190,14 @@ Every wait is bounded: the command never waits longer than
 shell command about two minutes more than `--timeout`. Exit `0`: restarted and `verify` passed;
 `1`: restarted but a check failed (`verify_failed`); `2`: `offline`, `unauthorized` (unlock the
 phone and accept the prompt), `wifi_dropped` (turn Wireless debugging on again and run
-`cleanyourphone connect --qr`), `timeout`, or `different_phone` (another phone came back after the restart: connect the one you were cleaning and run `cleanyourphone verify`). Over Wi-Fi (an `IP:port` or mDNS serial) any end state
+`cleanyourphone connect --qr`), `timeout`, `different_phone` (another phone came back after the restart: connect the one you were cleaning and run `cleanyourphone verify`), or `locked`
+(the phone booted but was not unlocked before `--timeout` ran out: unlock it and run
+`cleanyourphone verify`). On Android 9 and newer the command waits, within `--timeout`, for the
+first unlock after the restart (`sys.user.0.ce_available`): until then the SMS app, for one,
+cannot be read. It says once "Unlock the phone with your PIN, pattern or password." (`--lang es`:
+"Desbloquea el móvil con tu PIN, patrón o contraseña."; with `--json` on stderr). Over Wi-Fi (an `IP:port` or mDNS serial) any end state
 other than `device` is `wifi_dropped`, and the command stops early once the phone has been gone or
-offline for 60 s. JSON: `{"status": "ok|verify_failed|offline|unauthorized|wifi_dropped|timeout|different_phone",
+offline for 60 s. JSON: `{"status": "ok|verify_failed|offline|unauthorized|wifi_dropped|timeout|different_phone|locked",
 "message", "next", "checks": [{"check", "status", "detail"}]}`; `checks` is filled once the phone
 is back (`ok`, `verify_failed`) and `next` is null for `ok`.
 Without `--wait` it refuses and does nothing.

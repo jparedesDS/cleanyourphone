@@ -30,7 +30,7 @@ longer without making it safer or clearer is probably a bad change.
 | `tools/bisect_search.py` | `bisect start/fixed/still-broken/status/abort` and `bisect restart` (after the `unsure` state): finds which change broke something; state per device key, resumable. |
 | `tools/common.py` | `common [--all] [--json]`: low-risk apps from `catalog/packages.json` for any phone (SDK 23+); read-only. |
 | `tools/upkeep.py` | `recheck`, `reapply`, `export`, `import`: after an update, a reset or for another phone. |
-| `tools/reboot.py` | `reboot --wait [--timeout SECONDS]`: sync, one restart, bounded waits (each adb call bounded by the time left), then `verify`; plain reasons (`offline`, `unauthorized`, `wifi_dropped`, `timeout`, `different_phone`). |
+| `tools/reboot.py` | `reboot --wait [--timeout SECONDS]`: sync, one restart, bounded waits (each adb call bounded by the time left), then `verify`; plain reasons (`offline`, `unauthorized`, `wifi_dropped`, `timeout`, `different_phone`, `locked`: waits for the first unlock on Android 9+). |
 | `catalog/` | `ads.json`: ad and spam sources with en/es texts and brand guides; `packages.json`: common preinstalled apps with risk `low`/`care`/`expert`. Written from scratch; every entry has at least one source. Never copy UAD-ng or android-debloat-list text. |
 | `references/` | Detail the guided 7-step `SKILL.md` links to: `connect.md`, `triage.md`, `ads.md`, `common.md`, `recovery.md`, `dns.md`, `manual-adb.md`, `feedback.md`. |
 | `tools/protected.py` | The packages that must never be disabled, with a reason for each. Imported by the CLI and the tests. |

@@ -35,6 +35,10 @@ All notable changes to CleanYourPhone are documented here. The format is based o
   search says so, names no culprit and `restart` searches again without it. `--json` adds `dropped`.
   `verify` stays quiet about apps a search turned back on.
 - `reboot --wait` reports `different_phone` when another phone comes back after the restart.
+- `reboot --wait` waits, within `--timeout`, for the first unlock after the restart on Android 9+
+  (`sys.user.0.ce_available`) and asks once: "Unlock the phone with your PIN, pattern or
+  password." (`--lang es`). Never unlocked in time: new status `locked` (exit 2, nothing verified)
+  instead of `ok` with an SMS WARN. Callers must treat `locked` like the other non-ok statuses.
 - 19 new documented profiles for OPPO, vivo, TECNO, Infinix and Motorola (176 in all). realme and
   Honor have none yet: they use the generic profile plus `common`.
 
