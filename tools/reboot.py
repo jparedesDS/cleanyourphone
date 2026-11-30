@@ -7,11 +7,13 @@ time left.
 
 The command first waits SETTLE seconds (outside `--timeout`) so Android saves the changes.
 Outcomes (`status` in `--json`): `ok`; `verify_failed` (exit 1); `offline`, `unauthorized`,
-`wifi_dropped`, `timeout`, `different_phone` or `locked` (exit 2), each with a plain `message` and
+`wifi_dropped`, `timeout`, `different_phone`, `disconnected` or `locked` (exit 2), each with a plain `message` and
 the `next` step. `different_phone`: the phone that came back has another `adb.device_key`, so nothing
 is verified and the caller must stop (the app ends its test round). `locked`: the phone booted but
 was not unlocked once within `--unlock-timeout`; until then its apps' storage is closed and the SMS
-app, for one, cannot be read, so nothing is verified.
+app, for one, cannot be read, so nothing is verified. `disconnected`: the phone booted but its USB
+transport was gone (or offline) when the unlock budget ended, so it cannot be said whether it was
+unlocked; `unauthorized` is returned instead when adb lists it as such.
 """
 
 from __future__ import annotations
@@ -62,6 +64,8 @@ NEXT = {
                "references/recovery.md (safe mode). If it is on the lock screen, run: cleanyourphone verify",
     "different_phone": "Connect the phone you were cleaning, then run: cleanyourphone verify",
     "locked": "Unlock the phone with your PIN, pattern or password, then run: cleanyourphone verify",
+    "disconnected": "The phone is not connected. Check the cable, unlock the phone and accept 'Allow USB debugging' "
+                    "if it asks, then run: cleanyourphone verify",
 }
 MESSAGE = {
     "offline": "The phone came back but the connection is offline.",
@@ -70,6 +74,7 @@ MESSAGE = {
     "timeout": "The phone did not come back in time.",
     "different_phone": "This is not the same phone. Connect the phone you were cleaning.",
     "locked": "The phone restarted but was not unlocked in time, so it could not be checked.",
+    "disconnected": "The phone restarted but it dropped off the USB connection, so it could not be checked.",
 }
 
 
@@ -114,8 +119,19 @@ def _getprop(serial: str, name: str, deadline: float) -> Optional[str]:
     return (result.stdout or "").strip() if result.returncode == 0 else None
 
 
+def _unreachable(serial: str) -> str:
+    """Why adb did not answer: `unauthorized`, `disconnected` (not listed, offline, adb down), or
+    `locked` when the transport is listed as `device` (a slow answer, not a missing phone)."""
+    state = _state(serial, time.monotonic() + CALL)
+    if state == "unauthorized":
+        return "unauthorized"
+    return "locked" if state == "device" else "disconnected"
+
+
 def wait_for_unlock(serial: str, deadline: float, tell: Callable[[], None]) -> str:
-    """After boot, wait for the first unlock. Returns `ok` or `locked` (time ran out).
+    """After boot, wait for the first unlock. Returns `ok`, `locked` (time ran out, phone answering),
+    `unauthorized` or `disconnected` (time ran out and the last poll found the phone missing, offline
+    or not authorised).
 
     Android 8 and older, or an unreadable SDK, are not waited for: `verify` still reports what it
     cannot read there. `tell` runs once, the first time the phone is found locked.
@@ -127,16 +143,19 @@ def wait_for_unlock(serial: str, deadline: float, tell: Callable[[], None]) -> s
     if sdk < UNLOCK_SDK:
         return "ok"
     told = False
+    reach = "locked"
     while _left(deadline) > 0:
-        if _getprop(serial, UNLOCK_PROP, deadline) == "true":
+        value = _getprop(serial, UNLOCK_PROP, deadline)
+        if value == "true":
             return "ok"
+        reach = "locked" if value is not None else _unreachable(serial)
         if not told:
             tell()
             told = True
         pause = min(POLL, _left(deadline))
         if pause > 0:
             time.sleep(pause)
-    return "locked"
+    return reach
 
 
 def wait_for_boot(serial: str, timeout: float, after_boot: Optional[Callable[[], str]] = None) -> str:

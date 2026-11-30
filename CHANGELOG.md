@@ -39,7 +39,9 @@ All notable changes to CleanYourPhone are documented here. The format is based o
   booted, so a slow boot does not use it up), for the first unlock after the restart on Android 9+
   (`sys.user.0.ce_available`) and asks once: "Unlock the phone with your PIN, pattern or
   password." (`--lang es`). Never unlocked in time: new status `locked` (exit 2, nothing verified)
-  instead of `ok` with an SMS WARN. Callers must treat `locked` like the other non-ok statuses.
+  instead of `ok` with an SMS WARN. Callers must treat `locked` like the other non-ok statuses. A phone that drops off USB during the
+  unlock wait is `disconnected` (or `unauthorized` when adb says so), not `locked`: `locked` now
+  means the phone answered and was not unlocked.
 - On Android 10–13 the `roles` header and the `plan` note say what was read (`dumpsys role`, or the
   older Android commands) instead of "`cmd role` unavailable".
 - 19 new documented profiles for OPPO, vivo, TECNO, Infinix and Motorola (176 in all). realme and

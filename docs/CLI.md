@@ -191,14 +191,14 @@ from the moment the phone has booted) to unlock it, before `verify`; each adb ca
 shell command about two minutes more than `--timeout` plus `--unlock-timeout`. Exit `0`: restarted and `verify` passed;
 `1`: restarted but a check failed (`verify_failed`); `2`: `offline`, `unauthorized` (unlock the
 phone and accept the prompt), `wifi_dropped` (turn Wireless debugging on again and run
-`cleanyourphone connect --qr`), `timeout`, `different_phone` (another phone came back after the restart: connect the one you were cleaning and run `cleanyourphone verify`), or `locked`
-(the phone booted but was not unlocked within `--unlock-timeout`: unlock it and run
+`cleanyourphone connect --qr`), `timeout`, `different_phone` (another phone came back after the restart: connect the one you were cleaning and run `cleanyourphone verify`), `disconnected` (the phone booted but dropped off USB during the unlock wait, or is offline: check the cable, unlock it, accept "Allow USB debugging" if it asks, then `cleanyourphone verify`; `unauthorized` if adb says so), or `locked`
+(the phone booted, answers adb, but was not unlocked within `--unlock-timeout`: unlock it and run
 `cleanyourphone verify`). On Android 9 and newer the command waits, within `--unlock-timeout`, for the
 first unlock after the restart (`sys.user.0.ce_available`): until then the SMS app, for one,
 cannot be read. It says once "Unlock the phone with your PIN, pattern or password." (`--lang es`:
 "Desbloquea el móvil con tu PIN, patrón o contraseña."; with `--json` on stderr). Over Wi-Fi (an `IP:port` or mDNS serial) any end state
 other than `device` is `wifi_dropped`, and the command stops early once the phone has been gone or
-offline for 60 s. JSON: `{"status": "ok|verify_failed|offline|unauthorized|wifi_dropped|timeout|different_phone|locked",
+offline for 60 s. JSON: `{"status": "ok|verify_failed|offline|unauthorized|wifi_dropped|timeout|different_phone|disconnected|locked",
 "message", "next", "checks": [{"check", "status", "detail"}]}`; `checks` is filled once the phone
 is back (`ok`, `verify_failed`) and `next` is null for `ok`.
 Without `--wait` it refuses and does nothing.

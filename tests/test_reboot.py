@@ -42,7 +42,8 @@ class RebootingPhone:
     with sys.boot_completed empty, then it is back. `state_after` replaces `device` when set.
     `locked`: seconds after boot until the first unlock (sys.user.0.ce_available=true); None: never."""
 
-    def __init__(self, device, clock, down=20.0, booting=15.0, state_after="device", returns=True, locked=0.0):
+    def __init__(self, device, clock, down=20.0, booting=15.0, state_after="device", returns=True, locked=0.0,
+                 vanish=None, vanish_state=None):
         self.device = device
         self.clock = clock
         self.down = down
@@ -50,6 +51,8 @@ class RebootingPhone:
         self.state_after = state_after
         self.returns = returns
         self.locked = locked
+        self.vanish = vanish  # seconds after boot when the USB transport goes away
+        self.vanish_state = vanish_state  # ...or stays listed in this state (e.g. unauthorized)
         self.rebooted_at = None
         self.synced_at = None
         self.calls = []
@@ -76,6 +79,13 @@ class RebootingPhone:
             self.synced_at = self.clock.now
             return self.device.result(out="")
         phase = self.phase()
+        if self.vanish is not None and self.rebooted_at is not None and phase == "up" and self.clock.now >= (
+                self.rebooted_at + self.down + self.booting + self.vanish):
+            if args and args[0] == "devices":
+                row = f"{self.device.serial}\t{self.vanish_state} product:test\n" if self.vanish_state else ""
+                return self.device.result(out="List of devices attached\n" + row)
+            return self.device.result(1, err="error: device unauthorized.\n" if self.vanish_state
+                                      else f"error: device '{self.device.serial}' not found\n")
         if args and args[0] == "devices":
             if phase == "gone":
                 return self.device.result(out="List of devices attached\n")
@@ -311,6 +321,39 @@ class UnlockTests(unittest.TestCase):
         self.assertEqual(err.count(UNLOCK_ES), 1)
         self.assertLessEqual(clock.now - phone_.synced_at, 90 + reboot.DEFAULT_UNLOCK_TIMEOUT + 1e-6)
         self.assertEqual(reboot.DEFAULT_UNLOCK_TIMEOUT, 180.0)
+
+    def test_phone_vanishing_during_unlock_wait_is_disconnected(self):
+        for state in (None, "offline"):
+            with self.subTest(state=state):
+                clock = Clock()
+                device = pixel()
+                with sim.simulated(device):
+                    phone_ = RebootingPhone(device, clock, locked=None, vanish=10.0, vanish_state=state)
+                    code, out, err = run(phone_, clock, "--json", "reboot", "--wait", "--unlock-timeout", "60")
+                self.assertEqual(code, 2)
+                data = json.loads(out)
+                self.assertEqual(data["status"], "disconnected")
+                self.assertEqual(data["checks"], [])
+                self.assertIn("Allow USB debugging", data["next"])
+                self.assertIn("cleanyourphone verify", data["next"])
+
+    def test_unauthorized_during_unlock_wait_is_unauthorized(self):
+        clock = Clock()
+        device = pixel()
+        with sim.simulated(device):
+            phone_ = RebootingPhone(device, clock, locked=None, vanish=10.0, vanish_state="unauthorized")
+            code, out, err = run(phone_, clock, "--json", "reboot", "--wait", "--unlock-timeout", "60")
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(out)["status"], "unauthorized")
+
+    def test_reachable_but_locked_stays_locked(self):
+        clock = Clock()
+        device = pixel()
+        with sim.simulated(device):
+            phone_ = RebootingPhone(device, clock, locked=None)
+            code, out, err = run(phone_, clock, "--json", "reboot", "--wait", "--unlock-timeout", "30")
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(out)["status"], "locked")
 
     def test_unlock_wait_has_its_own_budget(self):
         """A slow boot must not eat the time the owner has to unlock."""

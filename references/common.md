@@ -47,7 +47,7 @@ with "Always": the fix is in `references/triage.md` (Android 5 to 7).
    back: connect the phone you were cleaning and run `cleanyourphone verify`. When it says "Unlock the
    phone with your PIN, pattern or password", pass that on: it waits for the first unlock before it
    checks. Any other failure (exit 2: `offline`, `unauthorized`, `wifi_dropped`, `timeout`,
-   `locked` (not unlocked within `--unlock-timeout`); exit 1: `verify_failed`) ends the
+   `disconnected` (the phone dropped off USB: cable, unlock, accept "Allow USB debugging"), `locked` (not unlocked within `--unlock-timeout`); exit 1: `verify_failed`) ends the
    round: do its `Next:` line, apply no more batches, then `cleanyourphone verify` or
    `cleanyourphone restore`.
 4. If all four work, apply the remaining batches (each followed by `verify`), then one final
