@@ -87,7 +87,9 @@ Ask only about the ones that are in this phone's plan, one question per message.
 - VPN, private DNS apps, password managers, authenticators, banking, payments, work apps.
 - Accessibility services, parental controls, smartwatch companions, Find My Device.
 - Emergency alerts, cell broadcast, Android Auto, Wear OS, Nearby Share/Quick Share.
-- OTA/firmware updaters: keep them unless the person explicitly accepts updating by hand.
+- OTA/firmware updaters: keep them unless the person explicitly accepts updating by hand. The main
+  system updaters (Xiaomi, Samsung, Motorola, Oppo/OnePlus/Realme) are protected and never offered:
+  a phone that cannot update is less safe than one with a few extra apps.
 
 ## Never
 
@@ -97,7 +99,10 @@ and telephony, providers, permission controller, package installer, Play Service
 WebView, extension services, emergency alerts, IMS and carrier config, eSIM/NFC, Bluetooth, Wi-Fi
 and network stack, certificates and VPN dialogs, the file picker, and the OEM equivalents (Samsung
 Knox/Pay/Pass, Xiaomi Security/PowerKeeper/Permission Center, Huawei system manager, ColorOS/OPPO
-security and battery). If a package matches, refuse. No override.
+security and battery). It also protects packages that left phones in a boot loop with other debloat
+tools, and resource or overlay APKs (names ending in `.resources`). A newer CLI can protect a package
+you disabled earlier: `cleanyourphone recheck` lists it under `protected_now`; turn it back on with
+`cleanyourphone enable <package>`. If a package matches, refuse. No override.
 
 ## Brand notes
 

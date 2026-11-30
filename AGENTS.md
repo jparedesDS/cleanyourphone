@@ -22,9 +22,15 @@ longer without making it safer or clearer is probably a bad change.
 | `PROMPT.md`, `PROMPT.es.md` | The short prompt people paste into an agent that does not support skills, in English and Spanish. |
 | `README.md`, `README.es.md` | Front page and Spanish translation. |
 | `CLAUDE.md` | Short Claude Code entry point. `AGENTS.md` remains canonical. |
-| `tools/phone.py` | Cross-platform ADB CLI: `doctor`, `probe`, `backup`, `list`, `roles`, `plan`, `apply`, `wizard`, `connect`, `disable`, `enable`, `restore`, `verify`, `battery`, `dns`, `report`, `profiles`, `protected`, `validate`. Stdlib only. |
+| `tools/phone.py` | Cross-platform ADB CLI: `doctor`, `probe`, `backup`, `list`, `roles`, `plan`, `apply`, `wizard`, `connect`, `disable`, `enable`, `silence`, `unsilence`, `restore`, `verify`, `ads`, `bisect`, `recheck`, `reapply`, `export`, `import`, `battery`, `dns`, `report`, `profiles`, `protected`, `validate`. Stdlib only. |
 | `tools/connect.py`, `tools/qr.py` | `cleanyourphone connect`: QR pairing, USB diagnosis and the event codes; `qr.py` is a small QR encoder. Stdlib only. |
-| `references/` | Detail the guided 7-step `SKILL.md` links to: `connect.md`, `triage.md`, `recovery.md`, `dns.md`, `manual-adb.md`, `feedback.md`. |
+| `tools/catalog.py` | Loads and validates `catalog/ads.json` and builds the `ads` rows and brand guides for a phone. |
+| `tools/brand_text.py` | Brand hints in English and Spanish (`xiaomi_security_settings`, `oplus_permission_monitoring`) for `doctor`, `connect` and refusals. |
+| `tools/silence.py` | `silence` / `unsilence`: revoke or grant `POST_NOTIFICATIONS` on Android 13+, never on alarm apps or role holders. |
+| `tools/bisect_search.py` | `bisect start/fixed/still-broken/status/abort`: finds which change broke something; state per device key, resumable. |
+| `tools/upkeep.py` | `recheck`, `reapply`, `export`, `import`: after an update, a reset or for another phone. |
+| `catalog/` | `ads.json`: ad and spam sources with en/es texts and brand guides. Written from scratch; every entry has at least one source. Never copy UAD-ng or android-debloat-list text. |
+| `references/` | Detail the guided 7-step `SKILL.md` links to: `connect.md`, `triage.md`, `ads.md`, `recovery.md`, `dns.md`, `manual-adb.md`, `feedback.md`. |
 | `tools/protected.py` | The packages that must never be disabled, with a reason for each. Imported by the CLI and the tests. |
 | `pyproject.toml` | Installs the same CLI as `cleanyourphone` and `cyp`; source stays in `tools/`. |
 | `profiles/` | One JSON file per model/firmware. `verification`, `sources`, `disable`, `ask`, `never`. |

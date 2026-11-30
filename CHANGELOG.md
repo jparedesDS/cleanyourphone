@@ -6,6 +6,36 @@ All notable changes to CleanYourPhone are documented here. The format is based o
 
 ## [Unreleased]
 
+## 0.5.0 - Unreleased
+
+### Added
+
+- `cleanyourphone ads`: shows the ad and spam sources on this phone from a new catalog written from
+  scratch (`catalog/ads.json`), with what each app is and what stops working, in English or Spanish,
+  plus step-by-step guides for each brand's own ad switches. `ads open` opens an app's info or
+  notification screen on the phone. It never changes anything by itself.
+- `cleanyourphone silence` / `unsilence`: on Android 13 and newer, turn off an app's notifications
+  instead of the whole app. Never on alarm apps, the dialer, SMS app, launcher or keyboard.
+  `restore` turns them back on too.
+- Brand hints: `doctor`, `connect` and refused changes explain brand settings in plain words, such
+  as Xiaomi's "USB debugging (Security settings)" and Oppo/Realme/OnePlus permission monitoring.
+- `cleanyourphone bisect`: when something stops working later, finds which change caused it, one
+  short test at a time, and can be resumed or stopped (`bisect abort`) at any point.
+- `cleanyourphone recheck` and `reapply`: after a system update, see what the phone turned back on
+  and turn it off again through every guard. `export` and `import`: keep your choices in a file
+  (no serial or fingerprint) and plan them on a phone after a reset.
+- `references/ads.md`: how the skill relays the ads list, silence and the brand guides.
+
+### Changed
+
+- `SKILL.md` offers "only the ads and spam" first in Step 5: one checklist the person unticks, safe
+  for anyone on any phone. Step 6 silences on Android 13+, opens the notification screen on 8 to 12,
+  and reboots after the first 10 packages. Step 7 explains `bisect`, `recheck` and `export`.
+- The protected list grew: system updaters, packages that left phones in a boot loop with other
+  tools, and resource and overlay packages.
+- `report` writes a report and exits normally when the phone cannot be identified over Wi-Fi, like
+  `doctor`, instead of stopping.
+
 ## 0.4.0 - Unreleased
 
 ### Added

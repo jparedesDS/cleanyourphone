@@ -165,12 +165,44 @@ class SkillTest(unittest.TestCase):
             "manual-adb.md": ("pm list packages -f", "dumpsys device_policy", "animator_duration_scale",
                               "pm disable-user --user 0"),
             "feedback.md": ("scripts/feedback.py --yes", "explicit permission", "cleanyourphone.org/#feedback"),
+            "ads.md": ("ads --json", "ads open", "--notifications", "silence_supported", "Google Play",
+                       "Nothing is recorded"),
         }
         for name, needles in expected.items():
             text = (REFERENCES / name).read_text(encoding="utf-8")
             for needle in needles:
                 with self.subTest(file=name, needle=needle):
                     self.assertIn(needle, text)
+
+    def test_wave_a_guidance(self):
+        """Only ads and spam first; silence, the 10-package reboot, bisect, recheck and export."""
+        text = skill_text()
+        steps = dict(step_sections(text))
+        flat = {number: " ".join(body.split()) for number, body in steps.items()}
+        for needle in ("ads --json", "references/ads.md", "cleanyourphone silence", "bisect",
+                       "recheck", "reapply", "export"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, text)
+        self.assertIn("HINT:", flat[3])
+        offer = ("If you're not sure what to remove, we can remove only the ads and spam. You'll see the "
+                 "list and untick anything you use.")
+        self.assertIn(offer, flat[5])
+        self.assertIn("ads --json", flat[5])
+        self.assertLess(flat[5].index(offer), flat[5].index("What bothers you most"))
+        for needle in ("cleanyourphone silence", "Android 13", "ads open <package> --notifications",
+                       "More than 10", "reboot"):
+            with self.subTest(step=6, needle=needle):
+                self.assertIn(needle, flat[6])
+        for needle in ("bisect start", "recheck", "reapply", "export", "backup"):
+            with self.subTest(step=7, needle=needle):
+                self.assertIn(needle, flat[7])
+
+    def test_recovery_has_the_bisect_flow(self):
+        text = (REFERENCES / "recovery.md").read_text(encoding="utf-8")
+        for needle in ("bisect start", "bisect fixed", "bisect still-broken", "bisect status",
+                       "bisect abort", "pending", "¿Sigue fallando?", "up to", "cleanyourphone restore"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, text)
 
 
 if __name__ == "__main__":

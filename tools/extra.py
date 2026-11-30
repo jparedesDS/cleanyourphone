@@ -304,8 +304,14 @@ def cmd_battery(args: argparse.Namespace) -> int:
 def cmd_report(args: argparse.Namespace) -> int:
     serial = adb.pick_serial(args.serial)
     probe = adb.probe_device(serial)
-    folder, meta = adb.latest_backup(serial)
-    applied = adb.load_applied(serial)
+    unidentified = ""
+    try:
+        folder, meta = adb.latest_backup(serial)
+        applied = adb.load_applied(serial)
+    except adb.UnknownDeviceError as exc:
+        # Read-only, like doctor: report what can be read instead of aborting.
+        unidentified = str(exc)
+        folder, meta, applied = None, None, {}
     result = checks.verify_checks(serial)
     dns = adb.dns_status(serial)
 
@@ -317,7 +323,8 @@ def cmd_report(args: argparse.Namespace) -> int:
         f"- Android: {probe['android']} (SDK {probe['sdk']})",
         f"- Build: {probe['build']}",
         f"- Fingerprint: `{probe['fingerprint']}`",
-        f"- Backup: `{folder}`" if folder else "- Backup: none",
+        f"- Backup: `{folder}`" if folder else ("- Backup: unknown (cannot identify this phone; connect by USB once)"
+                                                if unidentified else "- Backup: none"),
         f"- Managed: {'unknown' if probe['managed'] is None else ('yes' if probe['managed'] else 'no')}",
         f"- Private DNS: `{dns['mode']}`" + (f" `{dns['specifier']}`" if dns["specifier"] else ""),
         "",
@@ -332,7 +339,7 @@ def cmd_report(args: argparse.Namespace) -> int:
                 f"| `{package}` | {record.get('why', '')} | {record.get('at', '')} | {record.get('profile', '')} |"
             )
     else:
-        lines.append("(none)")
+        lines.append("unknown (cannot identify this phone)" if unidentified else "(none)")
 
     lines += ["", "## Notifications silenced by this tool", ""]
     silenced = applied.get("silenced", {})
@@ -341,7 +348,7 @@ def cmd_report(args: argparse.Namespace) -> int:
         for package, record in sorted(silenced.items()):
             lines.append(f"| `{package}` | {record.get('why', '')} | {record.get('at', '')} |")
     else:
-        lines.append("(none)")
+        lines.append("unknown (cannot identify this phone)" if unidentified else "(none)")
 
     lines += ["", "## Verification", "", "| Check | Status | Detail |", "|---|---|---|"]
     for check in result:
@@ -362,6 +369,8 @@ def cmd_report(args: argparse.Namespace) -> int:
     path = (folder / "report.md") if folder else (adb.STATE_DIR / "report.md")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines), encoding="utf-8")
+    if unidentified:
+        print(f"NOTE: {unidentified} The report has no backup or undo record.")
     print(f"Report written to {path}")
     if args.json:
         ui.print_json(

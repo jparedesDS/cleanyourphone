@@ -711,7 +711,7 @@ class CommandTest(unittest.TestCase):
         self.assertNotIn("Connect the phone by USB", out.getvalue())
 
     def test_version(self):
-        self.assertEqual(phone.VERSION, "0.4.0")
+        self.assertEqual(phone.VERSION, "0.5.0")
 
 
 if __name__ == "__main__":
