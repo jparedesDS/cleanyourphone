@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional, Set
 
 try:  # imported as tools.checks
     from . import adb, protected, ui
@@ -12,10 +12,14 @@ except ImportError:  # run from tools/
     import ui  # type: ignore
 
 
-def verify_checks(serial: str, read_only: bool = False) -> List[Dict[str, str]]:
+def verify_checks(
+    serial: str, read_only: bool = False, search_undone: Optional[Set[str]] = None
+) -> List[Dict[str, str]]:
     """Health checks. `read_only` (the `verify` and `report` commands): a role that the legacy
     reads (no `cmd role`) cannot read is a WARN, not a FAIL. After a change (batches, bisect,
     restart) it stays a FAIL, so a role that became unreadable rolls the batch back.
+    `search_undone`: disabled apps a `bisect` search turned back on for a test; they are not
+    reported as re-enabled.
     """
     checks: List[Dict[str, str]] = []
 
@@ -126,13 +130,17 @@ def verify_checks(serial: str, read_only: bool = False) -> List[Dict[str, str]]:
         else:
             add("Protected packages", "PASS", "none disabled")
 
-    reenabled = sorted(package for package in applied if package not in disabled)
+    on_for_test = {package for package in applied if package not in disabled and package in (search_undone or set())}
+    reenabled = sorted(package for package in applied if package not in disabled and package not in on_for_test)
     if unidentified:
         add("Recorded changes", "WARN", f"journal and backup not read: {unidentified}")
     elif reenabled:
         add("Recorded changes", "WARN", "re-enabled since the change (OTA?): " + ", ".join(reenabled[:8]))
     elif applied:
-        add("Recorded changes", "PASS", f"{len(applied)} package(s) still disabled")
+        detail = f"{len(applied) - len(on_for_test)} package(s) still disabled"
+        if on_for_test:
+            detail += f"; {len(on_for_test)} on for a test of the search in progress"
+        add("Recorded changes", "PASS", detail)
     else:
         add("Recorded changes", "PASS", "no packages disabled by this tool")
 

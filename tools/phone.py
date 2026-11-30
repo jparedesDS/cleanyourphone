@@ -1176,13 +1176,24 @@ def cmd_restore(args: argparse.Namespace) -> int:
     return 0
 
 
+SEARCH_NOTE = "NOTE: a search for what broke is in progress (cleanyourphone bisect status)"
+
+
 def cmd_verify(args: argparse.Namespace) -> int:
     serial = adb.pick_serial(args.serial)
-    result = checks.verify_checks(serial, read_only=True)
+    try:
+        # Apps a `bisect` search turned back on for a test are not "turned back on".
+        under_test = _upkeep().under_test(serial)
+    except (adb.AdbError, adb.StateError):
+        under_test = None
+    search_undone = {package for kind, package in under_test or () if kind == "disabled"}
+    result = checks.verify_checks(serial, read_only=True, search_undone=search_undone)
     if args.json:
         ui.print_json(result)
     else:
         checks.print_checks(result)
+    if under_test is not None:
+        print(SEARCH_NOTE, file=sys.stderr if args.json else sys.stdout)
     return 1 if checks.has_failures(result) else 0
 
 
