@@ -336,7 +336,11 @@ El catálogo completo, modelo a modelo, está en [docs/PROFILES.md](docs/PROFILE
 | **Redmi** | 56 | 0 | 1 |
 | **POCO** | 16 | 0 | 0 |
 | **OnePlus** | 8 | 1 | 0 |
-| **Motorola** | 1 | 0 | 0 |
+| **Motorola** | 6 | 0 | 0 |
+| **OPPO** | 4 | 0 | 0 |
+| **vivo** | 5 | 0 | 0 |
+| **TECNO** | 2 | 0 | 0 |
+| **Infinix** | 3 | 0 | 0 |
 | **Genérico** | 1 | 0 | 0 |
 
 ¿Quieres añadir el tuyo? Lee [profiles/README.md](profiles/README.md). Un perfil `device` necesita

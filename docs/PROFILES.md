@@ -1,6 +1,6 @@
 # Profile catalog
 
-CleanYourPhone ships **157 profiles** across 7 brands. A `device` profile was
+CleanYourPhone ships **176 profiles** across 11 brands. A `device` profile was
 tested on a real phone and can auto-apply only on the build listed in `tested`. A
 `documented` profile comes from a primary firmware dump, never auto-applies and only asks.
 
@@ -12,7 +12,11 @@ tested on a real phone and can auto-apply only on the build listed in `tested`. 
 | **Redmi** | 56 | 0 | 1 |
 | **POCO** | 16 | 0 | 0 |
 | **OnePlus** | 8 | 1 | 0 |
-| **Motorola** | 1 | 0 | 0 |
+| **Motorola** | 6 | 0 | 0 |
+| **OPPO** | 4 | 0 | 0 |
+| **vivo** | 5 | 0 | 0 |
+| **TECNO** | 2 | 0 | 0 |
+| **Infinix** | 3 | 0 | 0 |
 | **Generic** | 1 | 0 | 0 |
 
 ## Full catalog
@@ -174,5 +178,24 @@ tested on a real phone and can auto-apply only on the build listed in `tested`. 
 | `poco-x6-pro-5g` | POCO X6 Pro 5G (2311DRK48G) | 16 | documented | From the `duchamp` firmware dump; ask only, no auto-apply. |
 | `poco-x7-pro` | POCO X7 Pro (2412DPC0AG) | 16 | documented | From the `rodin` firmware dump; ask only, no auto-apply. |
 | `poco-x8-pro` | POCO X8 Pro (2511FPC34G) | 16 | documented | From the `klee` firmware dump; ask only, no auto-apply. |
+| `motorola-moto-e22` | Moto E22 | 12 | documented | From the `borag` firmware dump; ask only, no auto-apply. |
+| `motorola-moto-g13-g23` | Moto G13 / G23 | 14 | documented | From the `penangf` firmware dump; ask only, no auto-apply. |
+| `motorola-moto-g22` | Moto G22 | 12 | documented | From the `hawaiip` firmware dump; ask only, no auto-apply. |
+| `motorola-moto-g34-5g` | Moto G34 5G | 14 | documented | From the `fogos` firmware dump; ask only, no auto-apply. |
+| `motorola-moto-g54-5g` | Moto G54 5G | 14 | documented | From the `cancunf` firmware dump; ask only, no auto-apply. |
 | `motorola-moto-g75-5g` | Moto G75 5G | 16 | documented | From the `paros` firmware dump; ask only, no auto-apply. |
+| `oppo-a17` | OPPO A17 (CPH2477) | 12 | documented | From the `OP56F5` firmware dump; ask only, no auto-apply. |
+| `oppo-a38` | OPPO A38 (CPH2579) | 14 | documented | From the `OP5759L1` firmware dump; ask only, no auto-apply. |
+| `oppo-a58` | OPPO A58 (CPH2577) | 14 | documented | From the `OP574FL1` firmware dump; ask only, no auto-apply. |
+| `oppo-a79-5g` | OPPO A79 5G (CPH2557) | 14 | documented | From the `OP573DL1` firmware dump; ask only, no auto-apply. |
+| `vivo-y02t` | vivo Y02t (V2254) | 13 | documented | From the `V2254` firmware dump; ask only, no auto-apply. |
+| `vivo-y12s` | vivo Y12s (V2026) | 11 | documented | From the `2026` firmware dump; ask only, no auto-apply. |
+| `vivo-y15a` | vivo Y15A (V2134) | 12 | documented | From the `2120` firmware dump; ask only, no auto-apply. |
+| `vivo-y16` | vivo Y16 (V2204) | 12 | documented | From the `V2204` firmware dump; ask only, no auto-apply. |
+| `vivo-y20` | vivo Y20 (V2027) | 11 | documented | From the `2027` firmware dump; ask only, no auto-apply. |
+| `tecno-camon-20-pro-5g` | TECNO Camon 20 Pro 5G (TECNO CK8n) | 14 | documented | From the `TECNO-CK8n` firmware dump; ask only, no auto-apply. |
+| `tecno-spark-10-5g` | TECNO Spark 10 5G (TECNO KI8) | 13 | documented | From the `TECNO-KI8` firmware dump; ask only, no auto-apply. |
+| `infinix-hot-20` | Infinix Hot 20 (Infinix X6826) | 12 | documented | From the `Infinix-X6826` firmware dump; ask only, no auto-apply. |
+| `infinix-hot-20s` | Infinix Hot 20S (Infinix X6827) | 12 | documented | From the `Infinix-X6827` firmware dump; ask only, no auto-apply. |
+| `infinix-smart-7` | Infinix Smart 7 (Infinix X6515) | 12 | documented | From the `Infinix-X6515` firmware dump; ask only, no auto-apply. |
 | `generic-android` | Any Android 8+ | 8–16 | reference | Reference only; no auto-apply. |

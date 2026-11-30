@@ -1,0 +1,332 @@
+{
+  "id": "vivo-y16",
+  "brand": "vivo",
+  "model": "V2204",
+  "marketing_name": "vivo Y16",
+  "android": [
+    "12"
+  ],
+  "fingerprint_regex": "^vivo/V2204[^/]*/V2204:",
+  "auto_apply": false,
+  "verification": "documented",
+  "sources": [
+    {
+      "title": "Android Dumps: dumps/vivo/v2204",
+      "url": "https://dumps.tadiphone.dev/dumps/vivo/v2204/tree/?h=full_k65v1_64_bsp-user-12-SP1A.210812.003-compiler02171720-release-keys",
+      "retrieved": "2026-11-30",
+      "note": "Firmware dump of the vivo Y16 (V2204), branch full_k65v1_64_bsp-user-12-SP1A.210812.003-compiler02171720-release-keys."
+    },
+    {
+      "title": "Dump system/system/build.prop (build metadata)",
+      "url": "https://dumps.tadiphone.dev/dumps/vivo/v2204/plain/system/system/build.prop?h=full_k65v1_64_bsp-user-12-SP1A.210812.003-compiler02171720-release-keys",
+      "retrieved": "2026-11-30",
+      "note": "Model, Android version and fingerprint. This archive has no README.md."
+    },
+    {
+      "title": "Dump all_files.txt (APK and permission inventory)",
+      "url": "https://dumps.tadiphone.dev/dumps/vivo/v2204/plain/all_files.txt?h=full_k65v1_64_bsp-user-12-SP1A.210812.003-compiler02171720-release-keys",
+      "retrieved": "2026-11-30",
+      "note": "Every ask package is backed by an APK path or a per-package file listed here."
+    }
+  ],
+  "tested": [],
+  "disable": [],
+  "ask": [
+    {
+      "package": "com.facebook.appmanager",
+      "why": "Installs and updates Facebook apps in the background.",
+      "breaks": "Nothing you use. Facebook apps still update from the Play Store."
+    },
+    {
+      "package": "com.facebook.services",
+      "why": "Background helper for preloaded Facebook apps.",
+      "breaks": "Nothing you use. The Facebook app works without it."
+    },
+    {
+      "package": "com.facebook.system",
+      "why": "Puts Facebook apps on the phone during setup.",
+      "breaks": "Nothing you use."
+    },
+    {
+      "package": "com.google.android.apps.tachyon",
+      "why": "Google's app for video calls and meetings.",
+      "breaks": "Meet calls from this app, and the video-call button some phone apps show."
+    },
+    {
+      "package": "com.google.android.feedback",
+      "why": "Sends crash reports and feedback about apps to Google.",
+      "breaks": "Nothing you use. Apps just stop offering to send feedback."
+    },
+    {
+      "package": "com.google.android.youtube",
+      "why": "Google's video app.",
+      "breaks": "Only the YouTube app and its downloads."
+    },
+    {
+      "package": "com.google.ar.lens",
+      "why": "Searches with the camera: point it at text or objects.",
+      "breaks": "Only the separate Lens app. The Google app can still do it."
+    },
+    {
+      "package": "com.google.android.apps.googleassistant",
+      "why": "The shortcut that opens Google Assistant.",
+      "breaks": "The assistant icon and its voice shortcut."
+    },
+    {
+      "package": "com.google.android.apps.maps",
+      "why": "Maps, directions and navigation.",
+      "breaks": "Navigation, and map links from other apps and from Android Auto."
+    },
+    {
+      "package": "com.google.android.apps.nbu.files",
+      "why": "File manager and storage cleaner.",
+      "breaks": "On many phones this is the only way to browse downloads and files."
+    },
+    {
+      "package": "com.google.android.apps.photos",
+      "why": "Gallery and photo backup to your Google account.",
+      "breaks": "Photo backup, and on some phones the only gallery."
+    },
+    {
+      "package": "com.google.android.gm",
+      "why": "Google's email app.",
+      "breaks": "Email on this phone and its new-mail alerts."
+    },
+    {
+      "package": "com.google.android.googlequicksearchbox",
+      "why": "Google search, the search bar on the home screen, Discover and voice search.",
+      "breaks": "The search bar, voice search and the assistant on many phones."
+    },
+    {
+      "package": "com.google.android.projection.gearhead",
+      "why": "Shows the phone's apps on a car screen.",
+      "breaks": "Android Auto in the car."
+    },
+    {
+      "package": "com.vivo.calculator",
+      "why": "The phone's calculator.",
+      "breaks": "Only this calculator."
+    },
+    {
+      "package": "com.vivo.compass",
+      "why": "A compass app.",
+      "breaks": "Only the compass."
+    },
+    {
+      "package": "com.vivo.widgetweather",
+      "why": "The weather widget on the home screen.",
+      "breaks": "Only that widget."
+    }
+  ],
+  "never": [
+    {
+      "package": "com.android.bluetoothsettings",
+      "why": "Bluetooth stack: earbuds, car, wearables"
+    },
+    {
+      "package": "com.android.carrierconfig",
+      "why": "Carrier configuration: APN, VoLTE, MMS"
+    },
+    {
+      "package": "com.android.cellbroadcastreceiver",
+      "why": "Emergency alerts (cell broadcast)"
+    },
+    {
+      "package": "com.android.cellbroadcastreceiver.module",
+      "why": "Emergency alerts (cell broadcast)"
+    },
+    {
+      "package": "com.android.cellbroadcastservice",
+      "why": "Emergency alert service"
+    },
+    {
+      "package": "com.android.certinstaller",
+      "why": "Certificate installer"
+    },
+    {
+      "package": "com.android.contacts",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
+      "package": "com.android.dialer",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
+      "package": "com.android.emergency",
+      "why": "Emergency information and emergency dialer"
+    },
+    {
+      "package": "com.android.incallui",
+      "why": "In-call UI"
+    },
+    {
+      "package": "com.android.keychain",
+      "why": "Certificate store: banking, VPN, enterprise Wi-Fi"
+    },
+    {
+      "package": "com.android.launcher3",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
+      "package": "com.android.location.fused",
+      "why": "Fused location provider"
+    },
+    {
+      "package": "com.android.mms",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
+      "package": "com.android.mms.service",
+      "why": "MMS service"
+    },
+    {
+      "package": "com.android.packageinstaller",
+      "why": "Package installer"
+    },
+    {
+      "package": "com.android.permissioncontroller",
+      "why": "Permission controller"
+    },
+    {
+      "package": "com.android.phone",
+      "why": "Telephony service: calls, mobile data, SIM"
+    },
+    {
+      "package": "com.android.providers.calendar",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.providers.contacts",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.providers.downloads",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.providers.downloads.ui",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.providers.media",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.providers.media.module",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.providers.partnerbookmarks",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.providers.telephony",
+      "why": "Android content providers: telephony, contacts, media, settings, downloads"
+    },
+    {
+      "package": "com.android.server.telecom",
+      "why": "Telecom: call routing and in-call UI"
+    },
+    {
+      "package": "com.android.settings",
+      "why": "Android Settings"
+    },
+    {
+      "package": "com.android.settings.intelligence",
+      "why": "Android Settings module"
+    },
+    {
+      "package": "com.android.shell",
+      "why": "ADB shell and system commands"
+    },
+    {
+      "package": "com.android.systemui",
+      "why": "System UI: status bar, notifications, lock screen, navigation"
+    },
+    {
+      "package": "com.android.systemui.plugin.globalactions.wallet",
+      "why": "System UI module"
+    },
+    {
+      "package": "com.android.vending",
+      "why": "Google Play Store"
+    },
+    {
+      "package": "com.android.vpndialogs",
+      "why": "VPN consent dialog"
+    },
+    {
+      "package": "com.bbk.launcher2",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
+      "package": "com.google.android.apps.messaging",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
+      "package": "com.google.android.cellbroadcastreceiver",
+      "why": "Emergency alerts (cell broadcast)"
+    },
+    {
+      "package": "com.google.android.cellbroadcastservice",
+      "why": "Emergency alert service"
+    },
+    {
+      "package": "com.google.android.configupdater",
+      "why": "Security and carrier config updater"
+    },
+    {
+      "package": "com.google.android.contacts",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
+      "package": "com.google.android.dialer",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
+      "package": "com.google.android.ext.services",
+      "why": "Google ext services"
+    },
+    {
+      "package": "com.google.android.ext.shared",
+      "why": "Google ext shared"
+    },
+    {
+      "package": "com.google.android.gms",
+      "why": "Play Services: push, banking, backups, location, Play Integrity"
+    },
+    {
+      "package": "com.google.android.gms.location.history",
+      "why": "Play Services module"
+    },
+    {
+      "package": "com.google.android.gsf",
+      "why": "Google Services Framework: accounts and push"
+    },
+    {
+      "package": "com.google.android.ims",
+      "why": "IMS: VoLTE, Wi-Fi calling and RCS"
+    },
+    {
+      "package": "com.google.android.inputmethod.latin",
+      "why": "Can hold the dialer, SMS, Home or keyboard role"
+    },
+    {
+      "package": "com.google.android.networkstack",
+      "why": "Network stack: Wi-Fi, mobile data, captive portals"
+    },
+    {
+      "package": "com.google.android.networkstack.tethering",
+      "why": "Network stack module"
+    },
+    {
+      "package": "com.google.android.packageinstaller",
+      "why": "Package installer"
+    },
+    {
+      "package": "com.google.android.permissioncontroller",
+      "why": "Permission controller"
+    }
+  ],
+  "notes": "Documented from the `V2204` firmware dump (dumps/vivo/v2204, Android 12). Not tested on a physical phone; region and carrier builds may differ. No auto-apply: ask before every package. Each ask package was found in the dump, by reading the APK's AndroidManifest.xml or by a per-package file in all_files.txt; why/breaks text comes from catalog/packages.json."
+}
