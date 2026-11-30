@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import io
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -95,6 +96,59 @@ class ValidateTests(unittest.TestCase):
         ads = {"entries": [{"package": "com.example.app"}]}
         errors = catalog.validate_packages(doc(entry(risk="care")), ads=ads, profile_list=[])
         self.assertTrue(any("ads.json" in e for e in errors), errors)
+
+
+    def test_profile_source_paths_exist(self):
+        errors = self.check(doc(entry(sources=["profiles/nowhere/missing-phone.json"])))
+        self.assertTrue(any("source file does not exist" in e for e in errors), errors)
+        self.assertEqual(self.check(doc(entry(sources=["profiles/google/pixel-8.json"]))), [])
+        shipped = catalog.load_packages()
+        for item in shipped["entries"]:
+            for source in item["sources"]:
+                if source.startswith("profiles/"):
+                    self.assertTrue((ROOT / source).is_file(), (item["package"], source))
+
+
+VENDOR_PREFIXES = (
+    "com.miui.", "com.xiaomi.", "com.samsung.", "com.sec.", "com.oplus.", "com.coloros.",
+    "com.heytap.", "com.transsion.", "com.huawei.", "com.hihonor.", "com.vivo.", "com.motorola.",
+)
+
+
+class ShippedCatalogTests(unittest.TestCase):
+    """Rules for the shipped `catalog/packages.json` content."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.data = catalog.load_packages()
+        cls.entries = cls.data["entries"]
+        cls.device_profiles = set()
+        for path in (ROOT / "profiles").rglob("*.json"):
+            if path.name == "schema.json":
+                continue
+            profile = json.loads(path.read_text(encoding="utf-8"))
+            if profile.get("verification") == "device":
+                cls.device_profiles.add(path.relative_to(ROOT).as_posix())
+
+    def test_catalog_has_at_least_250_entries(self):
+        self.assertGreaterEqual(len(self.entries), 250)
+
+    def test_every_low_entry_has_a_non_profile_source_or_a_device_profile_source(self):
+        self.assertTrue(self.device_profiles)
+        for item in self.entries:
+            if item["risk"] != "low":
+                continue
+            ok = [s for s in item["sources"]
+                  if not s.startswith("profiles/") or s in self.device_profiles]
+            self.assertTrue(ok, f"{item['package']}: low needs a web source or a device profile")
+
+    def test_any_entries_are_not_vendor_frameworks(self):
+        for item in self.entries:
+            if "any" in item["brands"]:
+                self.assertFalse(item["package"].startswith(VENDOR_PREFIXES), item["package"])
+
+    def test_shipped_catalog_validates(self):
+        self.assertEqual(catalog.validate_packages(self.data), [])
 
 
 class NameAndFilterTests(unittest.TestCase):

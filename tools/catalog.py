@@ -449,6 +449,10 @@ def validate_packages(
                 )
                 if not ok:
                     errors.append(f"{where}: source must be a profiles/...json path or https URL: {source!r}")
+                elif source.startswith("profiles/") and not (
+                    profiles.PROFILES_DIR / source[len("profiles/"):]
+                ).is_file():
+                    errors.append(f"{where}: source file does not exist: {source}")
     return errors
 
 

@@ -530,7 +530,7 @@ class ResumeAndHonestyTests(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn(f"SKIP {gm}: its notifications could not be turned off again", out)
             self.assertNotIn(f"SILENCED {gm}", out)
-            self.assertIn(f"still on: Gmail preload ({gm})", err)
+            self.assertIn(f"still on: {catalog.name_for(gm)} ({gm})", err)
             self.assertIn("cleanyourphone restore", err)
             self.assertTrue(device.notifications[gm])
             self.assertEqual(bisect(device, "status")[1]["pending"], "still-broken")
