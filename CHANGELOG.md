@@ -28,7 +28,8 @@ All notable changes to CleanYourPhone are documented here. The format is based o
   one, `plan`, `common` and every change refuse until the person presses Home, picks the launcher and
   taps "Always". Android 5 is read-only: only `doctor`, `probe`, `list` and `report` work; `plan` and
   `common` exit 2 and nothing changes. Android 10 and newer with an unreadable role service still
-  refuses.
+  refuses. Android 10–13 whose `cmd role` has no `get-role-holders` (`Unknown command`) use the
+  older role reads again, as in 0.5; from Android 14 that answer refuses.
 - `bisect restart` and the `unsure` state: when an app in a search can no longer be changed, the
   search says so, names no culprit and `restart` searches again without it. `--json` adds `dropped`.
   `verify` stays quiet about apps a search turned back on.

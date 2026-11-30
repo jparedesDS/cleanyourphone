@@ -34,6 +34,9 @@ ROLES = {
     "EMERGENCY": "android.app.role.EMERGENCY",
 }
 
+# The first SDK whose `cmd role` has `get-role-holders` (Android 14).
+ROLE_HOLDERS_SDK = 34
+
 PROPS = [
     "ro.product.brand",
     "ro.product.manufacturer",
@@ -428,10 +431,9 @@ def _shell_or_empty(command: str, serial: str) -> str:
 def _cmd_role_missing(text: str) -> bool:
     """True when the output says the `cmd role` interface does not exist on this build."""
     low = text.lower()
-    return any(
+    return _role_subcommand_missing(text) or any(
         marker in low
         for marker in (
-            "unknown command",
             "unknown role",
             "cmd: not found",
             "cmd not found",
@@ -440,6 +442,11 @@ def _cmd_role_missing(text: str) -> bool:
             "can't find service: role",
         )
     )
+
+
+def _role_subcommand_missing(text: str) -> bool:
+    """True when the role service answered but has no `get-role-holders` (Android 10-13)."""
+    return "unknown command" in text.lower()
 
 
 def resolve_activity_package(
@@ -466,10 +473,10 @@ def resolve_activity_package(
 def role_holders(serial: str, sdk: Optional[int] = None) -> Tuple[Dict[str, List[str]], bool]:
     """Return role -> package list and whether `cmd role` worked (Android 10+).
 
-    A read failure raises AdbError. Only a genuinely missing `cmd role` interface (older Android)
-    falls back to the legacy reads, which leave out every role they cannot read for certain. The
-    caller must check `missing_roles` and that every holder is enabled before changing a package.
-    `sdk` (from the probe) picks the legacy reads; it is read from the phone when not given.
+    A read failure raises AdbError. Only a genuinely missing `cmd role` interface (no role service
+    before Android 10, no `get-role-holders` before Android 14) falls back to the legacy reads,
+    which leave out every role they cannot read for certain. The caller must check `missing_roles`
+    and that every holder is enabled before changing a package. `sdk` (from the probe) picks the legacy reads; it is read from the phone when not given.
     """
     holders: Dict[str, List[str]] = {}
     supported = True
@@ -487,7 +494,12 @@ def role_holders(serial: str, sdk: Optional[int] = None) -> Tuple[Dict[str, List
                     sdk = 0
             # The role service exists from Android 10 (SDK 29). There, or on an unknown version, a
             # missing one is a failure to read (e.g. system_server still starting), never "older".
-            if not 0 < sdk < 29:
+            # `get-role-holders` arrived in Android 14 (SDK 34; packages/modules/Permission
+            # RoleShellCommand.java: absent at android-13.0.0_r83, present at android-14.0.0_r1).
+            # On 10-13 the service answers "Unknown command: get-role-holders" and only the legacy
+            # reads can stand in. From 14 on that answer is a failed read.
+            newest = ROLE_HOLDERS_SDK if _role_subcommand_missing(combined) else 29
+            if not 0 < sdk < newest:
                 raise AdbError(f"cannot read role {name}: the role service is unavailable ({combined})")
             supported = False
             break
@@ -499,7 +511,9 @@ def role_holders(serial: str, sdk: Optional[int] = None) -> Tuple[Dict[str, List
         ):
             raise AdbError(f"cannot read role {name}: {combined}")
         packages: List[str] = []
-        for line in out.splitlines():
+        # Android 12+ (packages/modules/Permission RoleShellCommand) prints every holder on one
+        # line joined by ";", or an empty line when the role has none.
+        for line in out.replace(";", "\n").splitlines():
             line = line.strip()
             if not line or line.lower().startswith("error"):
                 continue

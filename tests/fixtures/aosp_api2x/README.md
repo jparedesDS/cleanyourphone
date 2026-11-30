@@ -15,7 +15,9 @@ Tags used: `android-6.0.1_r81` (SDK 23), `android-7.0.0_r1` (SDK 24), `android-7
 (`services/core/java/com/android/server/role/RoleManagerService.java`: HTTP 404 at
 `android-8.1.0_r1` and `android-9.0.0_r1`, present at `android-10.0.0_r1`). On SDK ≥ 29, or when
 the SDK cannot be read, `Can't find service: role` is a failed read and every write, `ads` and
-`common` refuse (`test_sdk_29_role_service_unavailable_refuses`).
+`common` refuse (`test_sdk_29_role_service_unavailable_refuses`). The one exception is
+`Unknown command: get-role-holders` on SDK 29–33, a role service without that subcommand:
+see `tests/fixtures/oneplus_api30/README.md`.
 
 ## Which read each SDK uses
 

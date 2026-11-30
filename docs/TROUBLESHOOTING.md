@@ -169,11 +169,13 @@ On-screen keyboard.
 
 ### `cmd role` is unknown
 
-Android 9 and older do not have `cmd role`. The CLI then reads each role with the older commands:
+Android 9 and older do not have `cmd role`, and Android 10–13 may answer
+`Unknown command: get-role-holders` (the command arrived in Android 14). The CLI then reads each role with the older commands:
 the dialer from `telecom get-default-dialer`, SMS from `sms_default_application`, and Home from the
 resolved HOME activity (Android 7 and newer) or, on Android 6, only from a Home app chosen with
 "Always" (`dumpsys package preferred`). If one of them cannot be read, every change refuses (exit 2);
-there is no weaker fallback. On Android 10 and newer a missing role service also refuses.
+there is no weaker fallback. On Android 10 and newer a missing role service
+(`Can't find service: role`) also refuses, and so does `Unknown command` on Android 14 and newer.
 
 ### Android 6: "cannot read the current HOME app"
 

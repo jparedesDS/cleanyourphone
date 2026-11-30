@@ -119,7 +119,9 @@ you disabled earlier: `cleanyourphone recheck` lists it under `protected_now`; t
   current HOME app". It is expected, not a fault. Fix: the person presses Home; if the phone asks
   which app to use, they pick their launcher and tap "Always" (or Settings → Apps → ⚙ → Home app).
   Then run the command again. No choice is offered: say nothing can be changed on this phone and stop.
-- Android 10 and newer with an unreadable role service: the CLI refuses; do not work around it.
+- Android 10–13 without `cmd role get-role-holders`: roles are read with the older commands, as on
+  Android 9. Android 10 and newer with an unreadable role service: the CLI refuses; do not work
+  around it.
 - realme and Honor have no documented profile: use the generic profile and `cleanyourphone common`.
 
 ## Brand notes

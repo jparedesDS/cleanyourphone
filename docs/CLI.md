@@ -162,7 +162,8 @@ Android support: 6 and newer can change apps; 5 is read-only (only `doctor`, `pr
 `report` work; `plan` and `common` exit 2); 6–7 are not yet tested on a real phone, and `plan`
 shows that label (`plan --json`: `tested_android`). On Android 6 the Home app is read only from a
 Home app chosen with "Always"; without one, `plan`, `common` and every change exit 2
-([TROUBLESHOOTING](TROUBLESHOOTING.md)). Android 10 and newer with an unreadable role service refuses. `plan` and `report` JSON carry
+([TROUBLESHOOTING](TROUBLESHOOTING.md)). Android 10–13 without `cmd role get-role-holders` use the older role reads; Android 10 and newer
+with an unreadable role service, or 14 and newer without that command, refuse. `plan` and `report` JSON carry
 `name` (`{en, es}`) when the catalog knows the package.
 
 ## Silence
