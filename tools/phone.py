@@ -501,6 +501,7 @@ def cmd_probe(args: argparse.Namespace) -> int:
         probe["device_key"] = adb.device_key(serial)
     except adb.AdbError:
         probe["device_key"] = None
+    probe["unlocked"] = adb.owner_unlocked(serial, probe.get("sdk"))
     probe["profiles"] = [p["id"] for p in device_profiles]
     probe["documented_profiles"] = [p["id"] for p in exact if profiles.verification_level(p) == "documented"]
     probe["auto_apply_profiles"] = [p["id"] for p in device_profiles if profiles.build_matches(p, probe)]

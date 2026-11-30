@@ -387,6 +387,28 @@ class SimulationTests(unittest.TestCase):
             self.assertEqual(key, adb.device_key(device.serial))
             self.assertNotIn(device.serial, key)
 
+    def test_probe_json_reports_unlocked(self):
+        profile = profiles.load_profile("google-pixel-8")
+        device = device_for(profile)
+        with simulated(device):
+            code, out, err = run_cli(device, "--json", "probe")
+            self.assertIs(json.loads(out)["unlocked"], True)
+            self.assertIs(adb.owner_unlocked(device.serial, 27), None)  # no signal below Android 9
+            with mock.patch.object(adb, "getprop", return_value=""):
+                self.assertIs(adb.owner_unlocked(device.serial, 30), False)
+            real = adb.getprop
+
+            def flaky(serial, key):
+                if key == "sys.user.0.ce_available":
+                    raise adb.AdbError("gone")
+                return real(serial, key)
+
+            with mock.patch.object(adb, "getprop", side_effect=flaky):
+                self.assertIs(adb.owner_unlocked(device.serial, 30), None)
+                code, out, err = run_cli(device, "--json", "probe")
+                self.assertEqual(code, 0, out + err)
+                self.assertIsNone(json.loads(out)["unlocked"])
+
     def test_probe_json_device_key_is_null_when_unidentifiable(self):
         profile = profiles.load_profile("google-pixel-8")
         device = device_for(profile)

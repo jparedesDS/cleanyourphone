@@ -66,7 +66,7 @@ Override them with environment variables:
 |---|---|
 | `connect --qr\|--usb\|--code` | Connects the phone and explains problems in plain words (0.4.0). See below. |
 | `doctor` | Checks ADB, the phone, the backup and exact profile matches. |
-| `probe` | Prints model, Android, fingerprint, roles and profile matches. With the global `--json` it also has `device_key`: a hash that identifies the physical phone (the same over USB and Wi-Fi), or `null` when a Wi-Fi phone cannot be identified. It never holds a raw serial number. |
+| `probe` | Prints model, Android, fingerprint, roles and profile matches. With the global `--json` it also has `device_key`: a hash that identifies the physical phone (the same over USB and Wi-Fi), or `null` when a Wi-Fi phone cannot be identified. It never holds a raw serial number. `unlocked` is `true` once the owner has unlocked the phone since its last restart (`sys.user.0.ce_available`), `false` before, and `null` below Android 9 or when adb cannot read it. |
 | `backup` | Saves package lists, roles, settings, IME, device policy and a redacted `getprop`. |
 | `plan --profile ID` | Shows `DISABLE`, `ASK`, `BLOCKED`, `SKIP` and `MISSING` rows without changing anything. |
 | `apply --profile ID --yes` | Applies a tested device profile's `disable` list in batches of five. |

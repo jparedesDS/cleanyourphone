@@ -215,6 +215,21 @@ def getprop(serial: str, key: str) -> str:
     return shell(f"getprop {key}", serial=serial).strip()
 
 
+def owner_unlocked(serial: str, sdk: Any) -> Optional[bool]:
+    """Is the owner's storage open (`sys.user.0.ce_available`)? None below Android 9 or when adb cannot read it;
+    an empty answer means locked.
+
+    It is "true" from the first unlock after a restart. Never raises: a probe must not fail on it.
+    """
+    try:
+        if int(sdk) < 28:
+            return None
+        value = getprop(serial, "sys.user.0.ce_available")
+    except (AdbError, TypeError, ValueError):
+        return None
+    return value == "true"  # empty before the first unlock
+
+
 def parse_battery(text: str) -> Dict[str, Any]:
     def number(key: str) -> Optional[int]:
         match = re.search(rf"(?m)^\s*{re.escape(key)}:\s*(-?\d+)", text)
